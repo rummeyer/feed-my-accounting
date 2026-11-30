@@ -15,7 +15,7 @@ import (
 
 // The customers' invoices come back from the mailboxes: sevDesk sends a copy of each one sent,
 // "Kopie von Rechnung Nr. 0203 …", with the invoice, 0203.pdf, and the work log attached to the
-// draft. Found by rules as the further senders' receipts are, a rule each — its name the customer
+// draft — as of 0203 in the invoice's PDF itself, behind it: taken apart, as two files again. Found by rules as the further senders' receipts are, a rule each — its name the customer
 // — the invoice is stored in the storage's folder for invoices beside its work log, named as it
 // is, 11_2026_Rechnung_0203.pdf, and given to Paperless with the customer as correspondent. The
 // work log too goes to the folder, should it not be there yet. Nothing is mailed: the books have
@@ -75,10 +75,26 @@ func invoicesIn(rule mailreceipts.Rule, messages []email.Message) []customerInvo
 					continue
 				}
 				month := months[inv.Number]
+				data := a.Data
+				// The work log behind the invoice, in the same PDF: the invoice alone, and the
+				// work log on its own, as when it came as an attachment of its own.
+				if invoice, workLog, logMonth, ok := splitWorkLog(a.Data); ok {
+					data = invoice
+					if month == "" {
+						month = logMonth
+					}
+					wl := customerInvoice{Customer: rule.Name, Date: msg.Date, Number: inv.Number, WorkLog: true,
+						File: email.Attachment{Filename: fmt.Sprintf("%s_Rechnung_%s_WorkLog.pdf", month, inv.Number), Data: workLog}}
+					if months[inv.Number] == "" && !seen[wl.File.Filename] {
+						seen[wl.File.Filename] = true
+						invoiceLog.Printf("%s: %q, %s: the work log behind the invoice → %s", rule.Name, msg.Subject, a.Filename, wl.File.Filename)
+						out = append(out, wl)
+					}
+				}
 				if month == "" {
 					month = msg.Date.Local().Format("01_2006")
 				}
-				inv.File = email.Attachment{Filename: fmt.Sprintf("%s_Rechnung_%s.pdf", month, inv.Number), Data: a.Data}
+				inv.File = email.Attachment{Filename: fmt.Sprintf("%s_Rechnung_%s.pdf", month, inv.Number), Data: data}
 			}
 			found = true
 			// The same mail in two folders, or two mailboxes: once.

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Invoices from the mailbox: the invoice alone.** sevDesk sends an invoice with its work log behind it in one PDF since 0203 — the work log attached to the draft. The copy is taken apart again: the invoice alone, still an e-invoice with its `xrechnung.xml` and metadata, stored and given to Paperless as `11_2026_Rechnung_0203.pdf`; the work log, from the page that begins *Zeitnachweis*, as `11_2026_Rechnung_0203_WorkLog.pdf`, should it not be there yet. With [pdfcpu](https://github.com/pdfcpu/pdfcpu).
+
 ## [1.30.0] - 2026-11-30
 
 ### Added
