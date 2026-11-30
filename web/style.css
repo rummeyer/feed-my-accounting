@@ -485,7 +485,11 @@ ul.rows.closing li { display: block; }
 ul.rows.closing li.open .closing-head .source { color: var(--bad); }
 ul.rows.rules li { flex-wrap: wrap; }
 ul.rows.rules li input.grow { min-width: 140px; }
-.closing-lines .doc .unsend { font-size: 16px; line-height: 1; padding: 0 4px; }
+.closing-lines .doc .unsend { padding: 0 2px; line-height: 0; align-self: center; }
+/* (paper plane): send again — in the text's colour. */
+.closing-lines .doc .unsend svg path { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+.closing-lines .doc .unsend:hover { opacity: .7; }
+.closing-lines .doc .unsend-gap { width: 20px; flex: none; }
 /* A row's removal, on every page: a ×, as the receipts' above. */
 button.link.row-x { font-size: 22px; line-height: 1; padding: 0 4px; letter-spacing: 0; color: var(--bad); }
 button.link.row-x:hover { opacity: .7; }

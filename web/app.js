@@ -2002,9 +2002,25 @@ $('closing-next').addEventListener('click', () => { closingMonth.setMonth(closin
 // again with the next run — gone from the ledger, they would else be gone from the list.
 const unsent = [];
 
-/** (×): the receipt out of the ledger, at once — several in a row, the next run sends them all. */
+/** A paper plane, 16 × 16: send again. */
+function planeIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '16');
+  svg.setAttribute('height', '16');
+  svg.setAttribute('aria-hidden', 'true');
+  const wing = document.createElementNS(ns, 'path');
+  wing.setAttribute('d', 'M1.5 7.2 14.5 1.5 10.6 14.5 7.6 9.1Z');
+  const fold = document.createElementNS(ns, 'path');
+  fold.setAttribute('d', 'M7.6 9.1 14.5 1.5');
+  svg.append(wing, fold);
+  return svg;
+}
+
+/** (paper plane): the receipt out of the ledger, at once — several in a row, the next run sends them all. */
 function unsendButton(row, doc, id) {
-  const b = button('×', 'link unsend', async () => {
+  const b = button('', 'link unsend', async () => {
     b.disabled = true;
     try {
       await api('DELETE', '/api/sent', { source: row.source, id });
@@ -2014,7 +2030,8 @@ function unsendButton(row, doc, id) {
     }
     loadClosing();
   });
-  b.title = T('Erneut senden: aus dem Verzeichnis nehmen – der nächste Lauf schickt den Beleg noch einmal', 'Send again: take it out of the ledger – the next run sends it once more');
+  b.append(planeIcon());
+  b.title = T('Erneut senden', 'Send again');
   b.setAttribute('aria-label', b.title);
   return b;
 }
@@ -2049,10 +2066,7 @@ function privateButton(row, doc, id) {
     loadClosing();
   });
   b.append(noEntryIcon());
-  b.title = doc.private
-    ? T('Privat-Markierung aufheben: wieder ein Beleg der Firma', 'Take the private mark off: the company\'s receipt again')
-    : T('Privat bezahlt – nicht abrechenbar: nie wieder senden, nicht ins ZIP für den Steuerberater, aus Paperless löschen. In sevDesk von Hand löschen.',
-      'Paid privately – not the company\'s: never sent again, not in the tax adviser\'s zip, deleted from Paperless. Delete it in sevDesk by hand.');
+  b.title = doc.private ? T('Markierung als privat aufheben', 'Unmark as private') : T('Als privat markieren', 'Mark as private');
   b.setAttribute('aria-label', b.title);
   b.setAttribute('aria-pressed', String(Boolean(doc.private)));
   return b;
@@ -2107,8 +2121,9 @@ function renderClosing(data) {
       lines.push(el('div', d.private ? 'doc private' : 'doc', el('span', 'grow', d.name), !d.filed && el('span', 'muted', shortWhen(d.at)),
         // A draft in sevDesk is made once; a receipt taken out goes again with the next run — not
         // one paid privately.
-        r.job !== 'harvest-invoice' && privateButton(r, d, id),
-        r.job !== 'harvest-invoice' && !d.private && unsendButton(r, d, id), priv || filed));
+        // Private: no paper plane, its place kept so the dates line up.
+        r.job !== 'harvest-invoice' && (d.private ? el('span', 'unsend-gap') : unsendButton(r, d, id)),
+        r.job !== 'harvest-invoice' && privateButton(r, d, id), priv || filed));
     }
     for (const d of unsent.filter((u) => u.source === r.source && u.month === data.month)) {
       lines.push(el('div', 'doc unsent', el('span', 'grow', d.name), el('span', 'muted', T('geht beim nächsten Lauf erneut', 'goes again with the next run'))));

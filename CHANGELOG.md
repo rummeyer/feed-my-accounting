@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Paid privately** on *Abschluss*: a red no-entry sign (⃠) beside a receipt's × marks it *privat*. It stays in the ledger, struck through as *privat – nicht gebucht*: no run sends it again, from the mail or found in the storage, and its × is refused until the mark is taken off with a second click. It is left out of the tax adviser's zip, by its file or its name; still waiting for Paperless, it is taken out of the queue; uploaded already, it is moved to Paperless's trash — at once, or once Paperless answers (`feed-my-accounting-paperless/delete`).
+- **Paid privately** on *Abschluss*: a red no-entry sign (⃠), last beside a receipt, marks it *privat*. It stays in the ledger, struck through as *privat – nicht gebucht*: no run sends it again, from the mail or found in the storage, and sending it again is refused until the mark is taken off with a second click. It is left out of the tax adviser's zip, by its file or its name; still waiting for Paperless, it is taken out of the queue; uploaded already, it is moved to Paperless's trash — at once, or once Paperless answers (`feed-my-accounting-paperless/delete`).
+
+### Changed
+
+- *Abschluss*: a receipt is sent again by a paper plane, no longer an ×; the tooltips are short — *Erneut senden*, *Als privat markieren*.
 
 ## [1.29.2] - 2026-11-26
 
