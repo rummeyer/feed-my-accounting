@@ -412,6 +412,9 @@ func scheduledLoginRun(cfg *Config, site string, now time.Time) time.Time {
 // invoice as this one's is not there yet, the run on the 21st would be held back, and this
 // month's invoice never fetched. The schedule has the say: with it on, nothing by hand.
 func manualGate(cfg *Config, site string, now time.Time) error {
+	if cfg.LoginTest {
+		return nil
+	}
 	if err := loginGate(cfg, site, now); err != nil {
 		return err
 	}

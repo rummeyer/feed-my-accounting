@@ -134,3 +134,24 @@ func TestGateInDays(t *testing.T) {
 		t.Errorf("a day early: not held back")
 	}
 }
+
+// The login test lifts the gate for logins by hand and notes none: the schedule's runs stay as
+// planned.
+func TestLoginTestLiftsTheGateAndNotesNothing(t *testing.T) {
+	cfg := &Config{dir: t.TempDir(), LoginTest: true}
+	now := time.Now()
+	recordLogin(cfg, "vodafone", now.Add(-time.Hour))
+	if err := manualGate(cfg, "vodafone", now); err != nil {
+		t.Fatalf("gate closed in the login test: %v", err)
+	}
+	if err := withLogin(cfg, "vodafone", func() error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(readLogins(cfg)["vodafone"]); got != 1 {
+		t.Errorf("%d logins noted, want the one of before", got)
+	}
+	cfg.LoginTest = false
+	if manualGate(cfg, "vodafone", now) == nil {
+		t.Error("the gate open with the test off")
+	}
+}

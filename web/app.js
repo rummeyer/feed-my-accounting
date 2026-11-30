@@ -210,7 +210,7 @@ async function loadOverview() {
     const gate = overview.gates?.[note.dataset.gate] ?? {};
     const button = document.querySelector(`[data-send="${note.dataset.gate}"]`);
     if (button) button.disabled = !!gate.closed;
-    note.textContent = !gate.closed ? ''
+    note.textContent = gate.test ? T('Testmodus: Login-Sperre aus', 'Test mode: login gate off') : !gate.closed ? ''
       : gate.scheduled ? T(`per Zeitplan am ${day(gate.scheduled)}`, `by schedule on ${day(gate.scheduled)}`)
         : gate.next ? T(`manuell ab ${day(gate.next)} möglich`, `by hand from ${day(gate.next)}`) : '';
     note.title = gate.closed ? T('Nur eine Anmeldung in 28 Tagen: mehr sperrt Vodafone.', 'One login in 28 days only: more and Vodafone blocks it.') : '';

@@ -214,7 +214,7 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 	gates := map[string]any{}
 	for _, site := range []string{"amazon", "vodafone"} {
 		now := time.Now()
-		gate := map[string]any{"closed": manualGate(cfg, site, now) != nil}
+		gate := map[string]any{"closed": manualGate(cfg, site, now) != nil, "test": cfg.LoginTest}
 		if at := scheduledLoginRun(cfg, site, now); !at.IsZero() {
 			gate["scheduled"] = at
 		} else if next := nextLogin(cfg, site, now); !next.IsZero() {

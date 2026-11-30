@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **vodafone-invoice: Eingeloggt bleiben.** The browser profile is kept beside `config.yaml` (`feed-my-accounting-vodafone-browser/`) and *Eingeloggt bleiben* ticked at the login, as a person does: a click on its label, the overlay it opens — *bis zu 180 Tage* — closed with its ×. MeinVodafone keeps the login up to 180 days, and the runs after go on without one. *Eingeloggt bleiben (bis 180 Tage)* in *Belege › Vodafone* (`stayLoggedIn`), on by default; off, a fresh browser each run as before. Tested on a copy of the form and on MeinVodafone's own login page, nothing typed or sent (`VODAFONE_PAGE=1 go test ./vodafone-invoice -run OnVodafonesPage`).
 
+- **Login test**: `loginTest: true` in `config.yaml` lifts the login gate for logins by hand — Amazon's and Vodafone's *Per Mail senden* on, *Testmodus: Login-Sperre aus* beside them — and such logins are not noted, the schedule's runs going on as planned. Only for a test, switched off after: Vodafone blocks logins that come too often.
+
 ### Fixed
 
 - **Amazon asked for a one-time code again each time**, "Diesen Browser merken" ticked: the browser was killed at the end of a run, and Chrome writes its cookies to the profile only every 30 seconds or when it closes — a run ending seconds after the code lost the login and the remembered browser with it. It is now closed as a person closes it, which writes them first. The same had made Vodafone's kept profile carry stale bot-check cookies (17.11.2026): it can be kept again.

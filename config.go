@@ -280,6 +280,10 @@ type Config struct {
 	HarvestInvoice   HarvestInvoiceConfig    `yaml:"harvest-invoice"`
 	Web              WebConfig               `yaml:"web,omitempty"`
 	Schedule         []ScheduleEntry         `yaml:"schedule,omitempty"`
+	// LoginTest lifts the login gate for logins by hand, to test them: Amazon's and Vodafone's
+	// send buttons on, and the logins not noted — the schedule's runs go on as planned. Only
+	// in config.yaml, switched off again after the test: Vodafone blocks logins too often.
+	LoginTest bool `yaml:"loginTest,omitempty"`
 
 	dir string // the folder the configuration is in, where the logo is kept beside it
 }

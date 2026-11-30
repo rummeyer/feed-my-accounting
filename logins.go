@@ -112,6 +112,10 @@ func nextLogin(cfg *Config, site string, now time.Time) time.Time {
 // live view: no code given, nobody there at the schedule's run (17.11.2026). Then no login
 // was made, and one by hand, with the code, may follow at once.
 func withLogin(cfg *Config, site string, run func() error) error {
+	if cfg.LoginTest {
+		log.Printf("%s: login test, not counted as a login", siteName(site))
+		return run()
+	}
 	at := time.Now()
 	recordLogin(cfg, site, at)
 	err := run()
