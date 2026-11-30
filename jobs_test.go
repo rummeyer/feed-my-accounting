@@ -1,6 +1,7 @@
 package main
 
 import (
+	"time"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -37,5 +38,24 @@ func TestClearKeepsTheRunningJob(t *testing.T) {
 	j.Clear()
 	if list := j.List(); len(list) != 1 || list[0].ID != "b" {
 		t.Errorf("after Clear: %+v", list)
+	}
+}
+
+// A stop waits for the run going, and no run starts after.
+func TestDrainWaitsForTheRun(t *testing.T) {
+	j := NewJobs("")
+	release := make(chan struct{})
+	if _, err := j.Start("x", "x", func() ([]File, error) { <-release; return nil, nil }); err != nil {
+		t.Fatal(err)
+	}
+	if j.Drain(50 * time.Millisecond) {
+		t.Fatal("drained with the run still going")
+	}
+	close(release)
+	if !j.Drain(2 * time.Second) {
+		t.Fatal("not drained after the run")
+	}
+	if _, err := j.Start("y", "y", func() ([]File, error) { return nil, nil }); err == nil {
+		t.Error("a run started after the drain")
 	}
 }

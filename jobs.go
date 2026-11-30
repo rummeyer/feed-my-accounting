@@ -54,6 +54,21 @@ const keepJobs = 50 // the oldest goes when a new one comes
 
 var errBusy = errors.New("another job is running: wait for it to finish")
 
+// Drain waits up to d for the run going to end, and then lets no other start: for a shutdown
+// that does not cut a run off — its browser killed with the login's cookies unwritten
+// (30.11.2026). False if the run is still going after d.
+func (j *Jobs) Drain(d time.Duration) bool {
+	done := make(chan struct{})
+	go func() { j.run.Lock(); close(done) }()
+	select {
+	case <-done:
+		return true
+	case <-time.After(d):
+		go func() { <-done; j.run.Unlock() }() // not kept once it comes: nobody waits for it now
+		return false
+	}
+}
+
 // NewJobs are the runs kept in path, read back as they were saved: a run still running when the
 // server stopped counts as interrupted, and its PDFs, kept in memory only, as gone.
 func NewJobs(path string) *Jobs {

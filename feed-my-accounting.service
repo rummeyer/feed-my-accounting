@@ -13,6 +13,8 @@ WorkingDirectory=/home/pi/feed-my-accounting
 ExecStart=/home/pi/feed-my-accounting/feed-my-accounting --config /home/pi/feed-my-accounting/config.yaml serve
 Restart=on-failure
 RestartSec=10
+# A stop waits for the run going (up to 14 minutes), so a login's browser is not killed.
+TimeoutStopSec=15min
 
 [Install]
 WantedBy=multi-user.target

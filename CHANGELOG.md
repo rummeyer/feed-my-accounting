@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A restart cut a run off**: stopping the service — a deploy's restart — killed the run going, its browser with it, and the page asked for a run it no longer knew (*no such job*). A stop now waits for the run to end, up to 14 minutes, and starts no other meanwhile; the systemd unit gives it 15 (`TimeoutStopSec`).
+
 - **Amazon asked for a one-time code again each time**, "Diesen Browser merken" ticked: the browser was killed at the end of a run, and Chrome writes its cookies to the profile only every 30 seconds or when it closes — a run ending seconds after the code lost the login and the remembered browser with it. It is now closed as a person closes it, which writes them first. The same had made Vodafone's kept profile carry stale bot-check cookies (17.11.2026): it can be kept again.
 
 ### Changed

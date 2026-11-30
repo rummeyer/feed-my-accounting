@@ -16,6 +16,8 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -77,7 +79,34 @@ func runServe(configPath string) error {
 	go s.scheduler()
 	httpServer := &http.Server{Addr: cfg.Web.Listen, Handler: s.handler(), ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("feed-my-accounting %s: web interface on %s, config %s", version, cfg.Web.Listen, configPath)
-	return httpServer.ListenAndServe()
+	go s.stopGently(httpServer)
+	if err := httpServer.ListenAndServe(); err != http.ErrServerClosed {
+		return err
+	}
+	select {} // stopGently exits
+}
+
+// stopWait is how long a stop waits for the run going: its live view's 10 minutes and more.
+// The systemd unit's TimeoutStopSec is longer.
+const stopWait = 14 * time.Minute
+
+// stopGently, on SIGTERM or Ctrl-C, lets the run going end before the process does — a deploy's
+// restart killed a Vodafone run half way (30.11.2026) — and starts no other meanwhile.
+func (s *server) stopGently(httpServer *http.Server) {
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, syscall.SIGTERM, os.Interrupt)
+	<-stop
+	if job := s.jobs.Running(); job != nil {
+		log.Printf("Stopping: waiting for %q to finish", job.Title)
+	}
+	if !s.jobs.Drain(stopWait) {
+		log.Printf("Stopping: the run did not finish in %v", stopWait)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = httpServer.Shutdown(ctx)
+	log.Printf("Stopped")
+	os.Exit(0)
 }
 
 // handler is the web interface: the page, and its API — behind the login where one is set.
