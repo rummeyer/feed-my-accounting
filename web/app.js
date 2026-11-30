@@ -2053,6 +2053,20 @@ function noEntryIcon() {
   return svg;
 }
 
+/** (✓): the mark "paid privately", to take off again — a green tick. */
+function tickIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '16');
+  svg.setAttribute('height', '16');
+  svg.setAttribute('aria-hidden', 'true');
+  const tick = document.createElementNS(ns, 'path');
+  tick.setAttribute('d', 'M2.5 8.5 L6.5 12.5 L13.5 3.5');
+  svg.append(tick);
+  return svg;
+}
+
 /** (⃠): the receipt paid privately — or the mark taken off. Marked, it never goes again, is left
  *  out of the tax adviser's zip, and is deleted from Paperless. */
 function privateButton(row, doc, id) {
@@ -2066,7 +2080,7 @@ function privateButton(row, doc, id) {
     }
     loadClosing();
   });
-  b.append(noEntryIcon());
+  b.append(doc.private ? tickIcon() : noEntryIcon());
   b.title = doc.private ? T('Markierung als privat aufheben', 'Unmark as private') : T('Als privat markieren', 'Mark as private');
   b.setAttribute('aria-label', b.title);
   b.setAttribute('aria-pressed', String(Boolean(doc.private)));

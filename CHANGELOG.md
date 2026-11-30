@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The work log's logo where sevDesk puts it on the invoice, scaled to 66 % there: 50 mm wide, 8 mm from the top, its right edge in line with the text — no longer 57.6 mm, 4.8 mm from the top.
-- *Abschluss*: a receipt marked private shows its no-entry sign in green — a click takes the mark off — the others in red.
+- *Abschluss*: a receipt marked private shows a green tick in place of the red no-entry sign — a click takes the mark off.
 - *Abschluss*: a receipt is sent again by a paper plane, no longer an ×; the tooltips are short — *Erneut senden*, *Als privat markieren*.
 
 ## [1.29.2] - 2026-11-26
