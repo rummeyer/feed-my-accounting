@@ -494,12 +494,16 @@ ul.rows.rules li input.grow { min-width: 140px; }
 button.link.row-x { font-size: 22px; line-height: 1; padding: 0 4px; letter-spacing: 0; color: var(--bad); }
 button.link.row-x:hover { opacity: .7; }
 .closing-lines .doc.unsent .grow { text-decoration: line-through; color: var(--muted); }
-/* (⃠): paid privately — a red ring with a stroke through; filled pale while marked. */
-.closing-lines .doc .private { padding: 0 2px; line-height: 0; align-self: center; margin-left: -8px; /* close to the plane before it */ }
-.closing-lines .doc .private svg circle { fill: none; stroke: var(--bad); stroke-width: 2; }
-.closing-lines .doc .private svg line { stroke: var(--bad); stroke-width: 2; stroke-linecap: round; }
-.closing-lines .doc .private.on svg circle { fill: color-mix(in srgb, var(--bad) 18%, transparent); }
-.closing-lines .doc .private:hover { opacity: .7; }
+/* (⃠): paid privately — a faint grey ring with a stroke through, to click; marked, a solid red
+   sign with a white stroke, as on the road. */
+.closing-lines .doc .private { padding: 0 2px; line-height: 0; align-self: center; margin-left: -8px; /* close to the plane before it */ opacity: .45; }
+.closing-lines .doc .private svg circle { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.closing-lines .doc .private svg line { stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; }
+.closing-lines .doc .private:hover { opacity: 1; }
+.closing-lines .doc .private:hover svg circle, .closing-lines .doc .private:hover svg line { stroke: var(--bad); }
+.closing-lines .doc .private.on { opacity: 1; }
+.closing-lines .doc .private.on svg circle { fill: var(--bad); stroke: var(--bad); }
+.closing-lines .doc .private.on svg line { stroke: #fff; stroke-width: 2; }
 .closing-lines .doc.private .grow { text-decoration: line-through; color: var(--muted); }
 
 /* The month's state: one of the three icons shown. */

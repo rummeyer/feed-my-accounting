@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The work log's logo where sevDesk puts it on the invoice, scaled to 66 % there: 50 mm wide, 8 mm from the top, its right edge in line with the text — no longer 57.6 mm, 4.8 mm from the top.
+- *Abschluss*: the no-entry sign is a faint grey ring to click, a solid red sign with a white stroke once marked private — the two told apart at a glance.
 - *Abschluss*: a receipt is sent again by a paper plane, no longer an ×; the tooltips are short — *Erneut senden*, *Als privat markieren*.
 
 ## [1.29.2] - 2026-11-26
