@@ -86,6 +86,11 @@ func TestInvoicesInTakesTheWorkLogApart(t *testing.T) {
 	if n, _ := pdfFacts(t, got[1].File.Data); n != 1 {
 		t.Errorf("the invoice stored has %d pages, want 1", n)
 	}
+	// Taken apart anew on the next run, other bytes: Paperless knows them by the PDF they came from.
+	again := invoicesIn(rule, []email.Message{msg})
+	if got[1].Key == "" || again[1].Key != got[1].Key || again[0].Key != got[0].Key || got[0].Key == got[1].Key {
+		t.Errorf("keys %q %q, then %q %q", got[0].Key, got[1].Key, again[0].Key, again[1].Key)
+	}
 	// The work log attached as well, as by hand: that one, once.
 	msg.Attachments = append(msg.Attachments, email.Attachment{Filename: "12_2026_Rechnung_0205_WorkLog.pdf", Data: []byte("%PDF log")})
 	got = invoicesIn(rule, []email.Message{msg})

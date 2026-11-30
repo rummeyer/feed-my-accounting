@@ -68,6 +68,14 @@ func queueForPaperless(dir, source string, files []email.Attachment) error {
 
 // queueOneForPaperless puts one file in the queue, as w says; not one Paperless took before.
 func queueOneForPaperless(dir string, w paperlessWaiting, data []byte) error {
+	sum := sha256.Sum256(data)
+	return queueKeyedForPaperless(dir, w, data, hex.EncodeToString(sum[:]))
+}
+
+// queueKeyedForPaperless is queueOneForPaperless with what tells the file from others given:
+// for a part of a PDF, made anew on each run and so never twice the same bytes, the whole's
+// SHA-256 with the part's name.
+func queueKeyedForPaperless(dir string, w paperlessWaiting, data []byte, id string) error {
 	if len(data) == 0 {
 		return nil
 	}
@@ -75,8 +83,6 @@ func queueOneForPaperless(dir string, w paperlessWaiting, data []byte) error {
 	if err := os.MkdirAll(queue, 0o700); err != nil {
 		return err
 	}
-	sum := sha256.Sum256(data)
-	id := hex.EncodeToString(sum[:])
 	if uploadedBefore(queue, id) {
 		return nil
 	}

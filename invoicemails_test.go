@@ -82,13 +82,16 @@ func TestStoreInvoiceToPaperless(t *testing.T) {
 		}
 	}
 	flushPaperless(cfg)
-	if len(fake.documents) != 1 {
-		t.Fatalf("%d uploaded, want the invoice only", len(fake.documents))
+	if len(fake.documents) != 2 {
+		t.Fatalf("%d uploaded, want the invoice and its work log", len(fake.documents))
 	}
 	d := fake.documents[0]
 	if d["title"][0] != "Rechnung 0203 Acme GmbH" || d["created"][0] != "2026-11-30" ||
 		len(d["tags"]) != 1 || d["tags"][0] != "2" || d["correspondent"] == nil {
 		t.Errorf("uploaded: %v", d)
+	}
+	if title := fake.documents[1]["title"][0]; title != "Zeitnachweis zu Rechnung 0203 Acme GmbH" {
+		t.Errorf("the work log's title: %q", title)
 	}
 	// Taken once: the next run's the same file is not queued again.
 	if err := storeInvoice(cfg, invoice); err != nil {

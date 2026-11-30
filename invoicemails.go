@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log"
@@ -18,7 +20,7 @@ import (
 // draft — as of 0203 in the invoice's PDF itself, behind it: taken apart, as two files again. Found by rules as the further senders' receipts are, a rule each — its name the customer
 // — the invoice is stored in the storage's folder for invoices beside its work log, named as it
 // is, 11_2026_Rechnung_0203.pdf, and given to Paperless with the customer as correspondent. The
-// work log too goes to the folder, should it not be there yet. Nothing is mailed: the books have
+// work log too goes to the folder, should it not be there yet, and to Paperless. Nothing is mailed: the books have
 // them from sevDesk. Into the folder with rclone used, to Paperless with Paperless used.
 
 // invoiceLog is the invoices' log, "[rechnungen] " first, as the modules' are.
@@ -40,6 +42,9 @@ type customerInvoice struct {
 	Date     time.Time // the mail's: the day it was sent
 	WorkLog  bool
 	File     email.Attachment
+	// Key is what Paperless knows it by: for one taken from a PDF with both, the PDF's SHA-256
+	// and which part — its own bytes differ from run to run. Empty: its SHA-256.
+	Key string
 }
 
 // invoicesIn are the invoices of the mails a rule found, with their work logs, named after
@@ -78,13 +83,17 @@ func invoicesIn(rule mailreceipts.Rule, messages []email.Message) []customerInvo
 				data := a.Data
 				// The work log behind the invoice, in the same PDF: the invoice alone, and the
 				// work log on its own, as when it came as an attachment of its own.
+				key := ""
 				if invoice, workLog, logMonth, ok := splitWorkLog(a.Data); ok {
 					data = invoice
+					sum := sha256.Sum256(a.Data)
+					key = hex.EncodeToString(sum[:])
 					if month == "" {
 						month = logMonth
 					}
 					wl := customerInvoice{Customer: rule.Name, Date: msg.Date, Number: inv.Number, WorkLog: true,
-						File: email.Attachment{Filename: fmt.Sprintf("%s_Rechnung_%s_WorkLog.pdf", month, inv.Number), Data: workLog}}
+						File: email.Attachment{Filename: fmt.Sprintf("%s_Rechnung_%s_WorkLog.pdf", month, inv.Number), Data: workLog},
+						Key:  key + "-worklog"}
 					if months[inv.Number] == "" && !seen[wl.File.Filename] {
 						seen[wl.File.Filename] = true
 						invoiceLog.Printf("%s: %q, %s: the work log behind the invoice → %s", rule.Name, msg.Subject, a.Filename, wl.File.Filename)
@@ -95,6 +104,9 @@ func invoicesIn(rule mailreceipts.Rule, messages []email.Message) []customerInvo
 					month = msg.Date.Local().Format("01_2006")
 				}
 				inv.File = email.Attachment{Filename: fmt.Sprintf("%s_Rechnung_%s.pdf", month, inv.Number), Data: data}
+				if key != "" {
+					inv.Key = key + "-invoice"
+				}
 			}
 			found = true
 			// The same mail in two folders, or two mailboxes: once.
@@ -157,18 +169,27 @@ func invoiceMails(cfg *Config, month time.Time, store bool, found *[]email.Attac
 	return errors.Join(errs...)
 }
 
-// storeInvoice puts an invoice in the storage's folder for invoices, and in Paperless's queue,
-// as far as they are used — the work log only in the folder.
+// storeInvoice puts an invoice, or its work log, in the storage's folder for invoices, and in
+// Paperless's queue, as far as they are used.
 func storeInvoice(cfg *Config, inv customerInvoice) error {
-	if cfg.Paperless.Enabled && cfg.dir != "" && !inv.WorkLog {
+	if cfg.Paperless.Enabled && cfg.dir != "" {
+		title := "Rechnung " + inv.Number + " " + inv.Customer
+		if inv.WorkLog {
+			title = "Zeitnachweis zu Rechnung " + inv.Number + " " + inv.Customer
+		}
 		w := paperlessWaiting{
 			Name:    inv.File.Filename,
 			Source:  inv.Customer,
-			Title:   "Rechnung " + inv.Number + " " + inv.Customer,
+			Title:   title,
 			Created: inv.Date.Local().Format("2006-01-02"),
 			Invoice: true,
 		}
-		if err := queueOneForPaperless(cfg.dir, w, inv.File.Data); err != nil {
+		key := inv.Key
+		if key == "" {
+			sum := sha256.Sum256(inv.File.Data)
+			key = hex.EncodeToString(sum[:])
+		}
+		if err := queueKeyedForPaperless(cfg.dir, w, inv.File.Data, key); err != nil {
 			paperlessLog.Printf("WARNING: not queued for Paperless: %v", err)
 		}
 	}
