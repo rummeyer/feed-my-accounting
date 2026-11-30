@@ -373,13 +373,22 @@ func mailReceipts(cfg *Config, month time.Time, send bool, found *[]email.Attach
 // say: the web interface's, set as it starts; nil on the command line, where nobody is asked.
 var liveView *browser.Live
 
-// vodafoneConfig is the vodafone-invoice module's configuration, from the whole.
+// vodafoneBrowser is the folder beside the configuration where MeinVodafone's login stays.
+const vodafoneBrowser = "feed-my-accounting-vodafone-browser"
+
+// vodafoneConfig is the vodafone-invoice module's configuration, from the whole: with
+// StayLoggedIn, its browser profile kept beside the configuration.
 func vodafoneConfig(cfg *Config) vodafone.Config {
+	profile := ""
+	if cfg.dir != "" && cfg.VodafoneInvoice.StayLoggedIn != nil && *cfg.VodafoneInvoice.StayLoggedIn {
+		profile = filepath.Join(cfg.dir, vodafoneBrowser)
+	}
 	return vodafone.Config{
 		Mail:                belegeMail(cfg),
 		Username:            cfg.VodafoneInvoice.Username,
 		Password:            cfg.VodafoneInvoice.Password,
 		FallbackToLastMonth: *cfg.VodafoneInvoice.FallbackToLastMonth,
+		Profile:             profile,
 		Live:                liveView,
 	}
 }

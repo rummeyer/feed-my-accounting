@@ -36,6 +36,9 @@ type Config struct {
 	Username            string // Vodafone portal username
 	Password            string // Vodafone portal password
 	FallbackToLastMonth bool   // if false, skip sending when current month invoice not yet available
+	// Profile keeps the browser's cookies from run to run, and "Eingeloggt bleiben" is ticked at
+	// the login: the next run finds the login still there. Empty: a fresh browser each run.
+	Profile string
 	// Live asks someone to log in by hand — a captcha, say, or no password stored — in the web
 	// interface's live view. Nil, as on the command line: such a login fails.
 	Live *browser.Live
@@ -102,9 +105,15 @@ func Send(cfg Config, attachments []email.Attachment) error {
 // Collect downloads the current Vodafone invoices — MeinVodafone has the current month's, or with
 // FallbackToLastMonth the last one — without sending them.
 func Collect(cfg Config) ([]email.Attachment, error) {
-	// A fresh browser each run, nothing kept: a profile kept carried Vodafone's bot check's
-	// cookies from run to run, and logins it had taken for a robot with them (17.11.2026).
-	ctx, cancel := browser.NewContext(browser.WithGermanLocale(), browser.WithWindowSize(1000, 760), browser.WithTimeout(10*time.Minute+browser.WaitForHand))
+	// A fresh browser each run, unless a profile is kept. A kept one carried Vodafone's bot
+	// check's cookies from run to run, and logins were taken for a robot with them (17.11.2026)
+	// — back when the browser was killed at the end of a run, before Chrome had written the
+	// cookies of the run's login: what was kept was the stale ones of before.
+	opts := []browser.Option{browser.WithGermanLocale(), browser.WithWindowSize(1000, 760), browser.WithTimeout(10*time.Minute + browser.WaitForHand)}
+	if cfg.Profile != "" {
+		opts = append(opts, browser.WithProfile(cfg.Profile))
+	}
+	ctx, cancel := browser.NewContext(opts...)
 	defer cancel()
 
 	logger.Println("Logging in to Vodafone...")
@@ -199,6 +208,10 @@ func login(ctx context.Context, cfg Config) error {
 			return err
 		}
 	}
+	if cfg.Profile != "" {
+		// Eingeloggt bleiben, kept in the profile: the next run needs no login.
+		logger.Printf("Eingeloggt bleiben: %s", stayLoggedIn(ctx))
+	}
 	if err := browser.Pause(ctx, 800*time.Millisecond, 2*time.Second); err != nil {
 		return err
 	}
@@ -235,6 +248,73 @@ func login(ctx context.Context, cfg Config) error {
 	}
 	// Neither in nor told why: a captcha, say, or a question not known yet.
 	return byHand(ctx, cfg.Live, "asks")
+}
+
+// The login form's "Eingeloggt bleiben" (30.11.2026): a checkbox with its label, and on ticking
+// it an overlay over the whole page — "bis zu 180 Tage" — closed by its "schließen" button.
+const (
+	stayLabel   = `//label[contains(normalize-space(.), "Eingeloggt bleiben")]`
+	stayBoxJS   = `(() => { const l = [...document.querySelectorAll('label')].find((l) => /eingeloggt bleiben/i.test(l.innerText || l.textContent || '')); const b = l && (l.control || l.querySelector('input[type=checkbox]')); return b ? (b.checked ? 'on' : 'off') : 'missing'; })()`
+	stayOverlay = `dialog.ws10-overlay[open] .ws10-overlay__close button, dialog.ws10-overlay[open] button[aria-label=schließen]`
+	overlayOpen = `!!document.querySelector('dialog.ws10-overlay[open]')`
+)
+
+// stayLoggedIn ticks "Eingeloggt bleiben" as a person does — a click on its label, a look at
+// the overlay it opens, a click on its close button — and says how it went: "ticked",
+// "already" ticked, "missing" — no such box — or why not. Never an error: the login goes on
+// without, only the next run then has to log in again.
+func stayLoggedIn(ctx context.Context) string {
+	look := func() string {
+		var state string
+		if err := chromedp.Run(ctx, chromedp.Evaluate(stayBoxJS, &state)); err != nil {
+			return "missing"
+		}
+		return state
+	}
+	switch look() {
+	case "on":
+		return "already"
+	case "missing":
+		return "missing"
+	}
+	click, done := context.WithTimeout(ctx, 5*time.Second)
+	err := chromedp.Run(click, chromedp.Click(stayLabel, chromedp.BySearch, chromedp.NodeVisible))
+	done()
+	if err != nil {
+		return fmt.Sprintf("not clicked: %v", err)
+	}
+	// The overlay, read for a moment, then closed; it covers the form and its button.
+	for i := 0; i < 6; i++ {
+		if err := browser.Pause(ctx, 500*time.Millisecond, 900*time.Millisecond); err != nil {
+			return err.Error()
+		}
+		var open bool
+		chromedp.Run(ctx, chromedp.Evaluate(overlayOpen, &open))
+		if !open {
+			continue
+		}
+		if err := browser.Pause(ctx, 1500*time.Millisecond, 3*time.Second); err != nil {
+			return err.Error()
+		}
+		click, done := context.WithTimeout(ctx, 5*time.Second)
+		err := chromedp.Run(click, chromedp.Click(stayOverlay, chromedp.ByQuery, chromedp.NodeVisible))
+		done()
+		if err != nil {
+			return fmt.Sprintf("overlay not closed: %v", err)
+		}
+		for j := 0; j < 10 && open; j++ {
+			time.Sleep(300 * time.Millisecond)
+			chromedp.Run(ctx, chromedp.Evaluate(overlayOpen, &open))
+		}
+		if open {
+			return "overlay still open"
+		}
+		break
+	}
+	if look() != "on" {
+		return "not ticked"
+	}
+	return "ticked"
 }
 
 // loginPage looks at the login page every second, up to d, for what it shows: "form", the login

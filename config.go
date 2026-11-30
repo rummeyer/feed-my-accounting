@@ -209,6 +209,9 @@ type VodafoneInvoiceConfig struct {
 	Username            string `yaml:"username"`
 	Password            string `yaml:"password"`
 	FallbackToLastMonth *bool  `yaml:"fallbackToLastMonth,omitempty"` // default: true
+	// StayLoggedIn keeps the browser beside the configuration and ticks "Eingeloggt bleiben":
+	// MeinVodafone keeps the login up to 180 days. Default: true.
+	StayLoggedIn *bool `yaml:"stayLoggedIn,omitempty"`
 }
 
 // HarvestInvoiceConfig is the Kundenrechnung's: the Harvest API, and the sevDesk login and what
@@ -465,6 +468,10 @@ func applyDefaults(cfg *Config) {
 	if cfg.VodafoneInvoice.FallbackToLastMonth == nil {
 		t := true
 		cfg.VodafoneInvoice.FallbackToLastMonth = &t
+	}
+	if cfg.VodafoneInvoice.StayLoggedIn == nil {
+		t := true
+		cfg.VodafoneInvoice.StayLoggedIn = &t
 	}
 	if cfg.HarvestInvoice.SkipExisting == nil {
 		t := true

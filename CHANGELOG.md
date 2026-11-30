@@ -11,9 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Paid privately** on *Abschluss*: a red no-entry sign (⃠), last beside a receipt, marks it *privat*. It stays in the ledger, struck through as *privat – nicht gebucht*: no run sends it again, from the mail or found in the storage, and sending it again is refused until the mark is taken off with a second click. It is left out of the tax adviser's zip, by its file or its name; still waiting for Paperless, it is taken out of the queue; uploaded already, it is moved to Paperless's trash — at once, or once Paperless answers (`feed-my-accounting-paperless/delete`).
 
+- **vodafone-invoice: Eingeloggt bleiben.** The browser profile is kept beside `config.yaml` (`feed-my-accounting-vodafone-browser/`) and *Eingeloggt bleiben* ticked at the login, as a person does: a click on its label, the overlay it opens — *bis zu 180 Tage* — closed with its ×. MeinVodafone keeps the login up to 180 days, and the runs after go on without one. *Eingeloggt bleiben (bis 180 Tage)* in *Belege › Vodafone* (`stayLoggedIn`), on by default; off, a fresh browser each run as before. Tested on a copy of the form and on MeinVodafone's own login page, nothing typed or sent (`VODAFONE_PAGE=1 go test ./vodafone-invoice -run OnVodafonesPage`).
+
 ### Fixed
 
-- **Amazon and Vodafone asked for a one-time code again each time**, "Diesen Browser merken" ticked: the browser was killed at the end of a run, and Chrome writes its cookies to the profile only every 30 seconds or when it closes — a run ending seconds after the code lost the login and the remembered browser with it. It is now closed as a person closes it, which writes them first.
+- **Amazon asked for a one-time code again each time**, "Diesen Browser merken" ticked: the browser was killed at the end of a run, and Chrome writes its cookies to the profile only every 30 seconds or when it closes — a run ending seconds after the code lost the login and the remembered browser with it. It is now closed as a person closes it, which writes them first. The same had made Vodafone's kept profile carry stale bot-check cookies (17.11.2026): it can be kept again.
 
 ### Changed
 
