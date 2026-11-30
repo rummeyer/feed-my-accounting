@@ -80,12 +80,34 @@ func NewContext(opts ...Option) (context.Context, context.CancelFunc) {
 		chromedp.WithErrorf(filteredLogf),
 		chromedp.WithLogf(filteredLogf),
 	)
+	browserCtx := ctx
 	ctx, timeoutCancel := context.WithTimeout(ctx, timeout)
 
 	return ctx, func() {
+		// Closed as a person closes it, not killed: Chrome writes its cookies to the profile
+		// only every 30 seconds, and when it closes. Killed seconds after a login, it lost the
+		// login and "remember this browser" with it — Amazon asked for a code each month
+		// (17.11.2026, 30.11.2026).
+		closeGracefully(browserCtx)
 		timeoutCancel()
 		ctxCancel()
 		allocCancel()
+	}
+}
+
+// closeGracefully asks the browser to close, and waits for it, a few seconds at most.
+func closeGracefully(ctx context.Context) {
+	if ctx.Err() != nil || chromedp.FromContext(ctx) == nil || chromedp.FromContext(ctx).Browser == nil {
+		return
+	}
+	done := make(chan struct{})
+	go func() {
+		_ = chromedp.Cancel(ctx)
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
 	}
 }
 

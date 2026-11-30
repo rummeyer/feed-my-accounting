@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Paid privately** on *Abschluss*: a red no-entry sign (⃠), last beside a receipt, marks it *privat*. It stays in the ledger, struck through as *privat – nicht gebucht*: no run sends it again, from the mail or found in the storage, and sending it again is refused until the mark is taken off with a second click. It is left out of the tax adviser's zip, by its file or its name; still waiting for Paperless, it is taken out of the queue; uploaded already, it is moved to Paperless's trash — at once, or once Paperless answers (`feed-my-accounting-paperless/delete`).
 
+### Fixed
+
+- **Amazon and Vodafone asked for a one-time code again each time**, "Diesen Browser merken" ticked: the browser was killed at the end of a run, and Chrome writes its cookies to the profile only every 30 seconds or when it closes — a run ending seconds after the code lost the login and the remembered browser with it. It is now closed as a person closes it, which writes them first.
+
 ### Changed
 
 - *Abschluss*: a receipt is sent again by a paper plane, no longer an ×; the tooltips are short — *Erneut senden*, *Als privat markieren*.
