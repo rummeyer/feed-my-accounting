@@ -32,12 +32,13 @@ var logColumns = []struct {
 	width float64
 }{{"Kunde", 36}, {"Projekt", 72}, {"Tätigkeit", 28}, {"Mitarbeiter", 30}, {"Stunden", 20}}
 
-// The logo as sevDesk places it on the invoices (Rechnung 0201, 30.09.2026): 57.6 mm wide, its
-// top 4.8 mm from the page's, its right edge 18 mm from the page's — so that the same file looks
-// the same on both. Its height by its proportions, no taller than logoMaxHeight.
+// The logo as sevDesk places it on the invoices, scaled to 66 % there (Rechnung 0204,
+// 30.11.2026): 50 mm wide, its top 8 mm from the page's, its right edge 18 mm from the page's,
+// in line with the text beneath — so that the same file looks the same on both. Its height by
+// its proportions, no taller than logoMaxHeight.
 const (
-	logoWidth     = 57.6
-	logoTop       = 4.8
+	logoWidth     = 50.0
+	logoTop       = 8.0
 	logoRight     = 18.0
 	logoMaxHeight = 40.0
 )

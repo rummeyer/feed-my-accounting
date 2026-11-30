@@ -12,7 +12,7 @@ import (
 	"github.com/go-pdf/fpdf"
 )
 
-// logoPixels is the logo's width in the PDF: 57.6 mm at 300 dpi, enough for print. An uploaded
+// logoPixels is the most the logo keeps across: over 300 dpi at its 50 mm, enough for print. An uploaded
 // logo is often four times that, and the work log would carry it whole — a megabyte for a page
 // of text (12.11.2026).
 const logoPixels = 680
