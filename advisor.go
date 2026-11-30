@@ -83,6 +83,26 @@ func monthReceipts(ac ArchiveConfig, month time.Time) ([]email.Attachment, error
 	return files, nil
 }
 
+// leaveOutPrivate is the receipts without those marked private on the closing page, by their
+// file or their name: paid privately, they are not the books'.
+func leaveOutPrivate(cfg *Config, files []email.Attachment) []email.Attachment {
+	d, err := ledgerOf(cfg).Data()
+	if err != nil {
+		archiveLog.Printf("ledger: %v — the zip may hold receipts marked private", err)
+		return files
+	}
+	hashes, names := privateDocs(d)
+	kept := files[:0:0]
+	for _, f := range files {
+		if hashes[hashOf(f.Data)] || names[filepath.Base(f.Filename)] {
+			archiveLog.Printf("%s: marked private, not in the zip", f.Filename)
+			continue
+		}
+		kept = append(kept, f)
+	}
+	return kept
+}
+
 // zipped is the files in one zip: Belege_11_2026.zip.
 func zipped(files []email.Attachment, month time.Time) (email.Attachment, error) {
 	var buf bytes.Buffer
@@ -115,6 +135,7 @@ func informAdvisor(cfg *Config, month time.Time, withZip bool) ([]File, error) {
 		if err != nil {
 			return nil, err
 		}
+		receipts = leaveOutPrivate(cfg, receipts)
 		if len(receipts) == 0 {
 			return nil, fmt.Errorf("no receipts of %s in the storage: nothing to zip", month.Format("01/2006"))
 		}

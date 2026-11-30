@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -90,6 +91,94 @@ func queueOneForPaperless(dir string, w paperlessWaiting, data []byte) error {
 	return os.WriteFile(filepath.Join(queue, id+".json"), meta, 0o600)
 }
 
+// dropFromPaperless takes a receipt out of the queue by its SHA-256, if it still waits there;
+// whether it did. One Paperless took already is its to delete.
+func dropFromPaperless(dir, hash string) bool {
+	if dir == "" || hash == "" {
+		return false
+	}
+	queue := filepath.Join(dir, paperlessQueue)
+	pdf := filepath.Join(queue, hash+".pdf")
+	if _, err := os.Stat(pdf); err != nil {
+		return false
+	}
+	// The meta file first: a PDF without one is never uploaded.
+	_ = os.Remove(filepath.Join(queue, hash+".json"))
+	return os.Remove(pdf) == nil
+}
+
+// paperlessDelete is the list of receipts to take out of Paperless, beside the queue: their file
+// names, a line each — marked private, kept there until Paperless answers.
+const paperlessDelete = "delete"
+
+// paperlessDeletions are the receipts waiting to be deleted from Paperless.
+func paperlessDeletions(queue string) []string {
+	raw, err := os.ReadFile(filepath.Join(queue, paperlessDelete))
+	if err != nil {
+		return nil
+	}
+	var names []string
+	for _, line := range strings.Split(string(raw), "\n") {
+		if line = strings.TrimSpace(line); line != "" && !slices.Contains(names, line) {
+			names = append(names, line)
+		}
+	}
+	return names
+}
+
+// writeDeletions saves the list of receipts to delete from Paperless; none, no file.
+func writeDeletions(queue string, names []string) error {
+	path := filepath.Join(queue, paperlessDelete)
+	if len(names) == 0 {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		return nil
+	}
+	if err := os.MkdirAll(queue, 0o700); err != nil {
+		return err
+	}
+	return os.WriteFile(path, []byte(strings.Join(names, "\n")+"\n"), 0o600)
+}
+
+// queuePaperlessDelete notes a receipt to delete from Paperless by its file name.
+func queuePaperlessDelete(dir, name string) error {
+	paperlessMu.Lock()
+	defer paperlessMu.Unlock()
+	queue := filepath.Join(dir, paperlessQueue)
+	names := paperlessDeletions(queue)
+	if slices.Contains(names, name) {
+		return nil
+	}
+	return writeDeletions(queue, append(names, name))
+}
+
+// unqueuePaperlessDelete takes a receipt off the list: deleted, or no longer marked private.
+func unqueuePaperlessDelete(queue, name string) {
+	names := slices.DeleteFunc(paperlessDeletions(queue), func(n string) bool { return n == name })
+	if err := writeDeletions(queue, names); err != nil {
+		paperlessLog.Printf("deletions: %v", err)
+	}
+}
+
+// deleteByName moves the documents uploaded under a file name to Paperless's trash; how many.
+func (p *paperless) deleteByName(name string) (int, error) {
+	var found struct {
+		Results []struct {
+			ID int `json:"id"`
+		} `json:"results"`
+	}
+	if err := p.call(http.MethodGet, "/api/documents/?fields=id&original_filename__iexact="+url.QueryEscape(name), "", nil, &found); err != nil {
+		return 0, err
+	}
+	for _, d := range found.Results {
+		if err := p.call(http.MethodDelete, fmt.Sprintf("/api/documents/%d/", d.ID), "", nil, nil); err != nil {
+			return 0, err
+		}
+	}
+	return len(found.Results), nil
+}
+
 // paperlessUnreachable is Paperless not answering: the NAS off, as a rule. The receipts wait.
 var paperlessUnreachable = errors.New("Paperless not reachable")
 
@@ -104,7 +193,8 @@ func flushPaperless(cfg *Config) {
 	defer paperlessMu.Unlock()
 	queue := filepath.Join(cfg.dir, paperlessQueue)
 	metas, _ := filepath.Glob(filepath.Join(queue, "*.json"))
-	if len(metas) == 0 {
+	deletions := paperlessDeletions(queue)
+	if len(metas) == 0 && len(deletions) == 0 {
 		return
 	}
 	if pc.URL == "" || pc.Token == "" {
@@ -113,6 +203,23 @@ func flushPaperless(cfg *Config) {
 	}
 	sort.Slice(metas, func(i, j int) bool { return modTime(metas[i]).Before(modTime(metas[j])) })
 	p := &paperless{cfg: pc, client: paperlessClient(), ids: map[string]int{}}
+	// Receipts marked private first: out of Paperless, into its trash.
+	for _, name := range deletions {
+		n, err := p.deleteByName(name)
+		if errors.Is(err, paperlessUnreachable) {
+			paperlessLog.Printf("%s: %d deletion(s) wait for it", err, len(paperlessDeletions(queue)))
+			return
+		}
+		if err != nil {
+			paperlessLog.Printf("deleting %s: %v", name, err)
+			continue
+		}
+		paperlessLog.Printf("%s: marked private, %d document(s) moved to Paperless's trash", name, n)
+		unqueuePaperlessDelete(queue, name)
+	}
+	if len(metas) == 0 {
+		return
+	}
 	done := 0
 	for _, meta := range metas {
 		err := p.uploadWaiting(meta)

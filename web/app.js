@@ -2019,6 +2019,45 @@ function unsendButton(row, doc, id) {
   return b;
 }
 
+/** The no-entry sign: a red ring with a stroke through, 16 × 16. */
+function noEntryIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '16');
+  svg.setAttribute('height', '16');
+  svg.setAttribute('aria-hidden', 'true');
+  const ring = document.createElementNS(ns, 'circle');
+  ring.setAttribute('cx', '8'); ring.setAttribute('cy', '8'); ring.setAttribute('r', '6.5');
+  const bar = document.createElementNS(ns, 'line');
+  bar.setAttribute('x1', '3.4'); bar.setAttribute('y1', '3.4'); bar.setAttribute('x2', '12.6'); bar.setAttribute('y2', '12.6');
+  svg.append(ring, bar);
+  return svg;
+}
+
+/** (⃠): the receipt paid privately — or the mark taken off. Marked, it never goes again, is left
+ *  out of the tax adviser's zip, and is deleted from Paperless. */
+function privateButton(row, doc, id) {
+  const b = button('', `link private${doc.private ? ' on' : ''}`, async () => {
+    b.disabled = true;
+    try {
+      const res = await api('POST', '/api/sent/private', { source: row.source, id, private: !doc.private });
+      if (!doc.private && res.paperlessDropped) tell(T('Aus der Paperless-Warteschlange genommen.', 'Taken out of the Paperless queue.'));
+    } catch (err) {
+      tell(err.message);
+    }
+    loadClosing();
+  });
+  b.append(noEntryIcon());
+  b.title = doc.private
+    ? T('Privat-Markierung aufheben: wieder ein Beleg der Firma', 'Take the private mark off: the company\'s receipt again')
+    : T('Privat bezahlt – nicht abrechenbar: nie wieder senden, nicht ins ZIP für den Steuerberater, aus Paperless löschen. In sevDesk von Hand löschen.',
+      'Paid privately – not the company\'s: never sent again, not in the tax adviser\'s zip, deleted from Paperless. Delete it in sevDesk by hand.');
+  b.setAttribute('aria-label', b.title);
+  b.setAttribute('aria-pressed', String(Boolean(doc.private)));
+  return b;
+}
+
 /** A time short: 30.11.2026, 07:00. */
 const shortWhen = (iso) => new Date(iso).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
@@ -2050,9 +2089,11 @@ function renderClosing(data) {
 
   $('closing').replaceChildren(...data.rows.map((r) => {
     const sent = r.docs.length;
-    // Filed by hand: found in the storage, booked by hand rather than sent.
-    const filed = r.docs.filter((d) => d.filed).length;
-    const counted = [sent - filed && T(`${sent - filed} gesendet`, `${sent - filed} sent`), filed && T(`${filed} von Hand`, `${filed} by hand`)].filter(Boolean).join(', ');
+    // Filed by hand: found in the storage, booked by hand rather than sent. Private: paid privately.
+    const priv = r.docs.filter((d) => d.private).length;
+    const filed = r.docs.filter((d) => d.filed && !d.private).length;
+    const booked = sent - filed - priv;
+    const counted = [booked && T(`${booked} gesendet`, `${booked} sent`), filed && T(`${filed} von Hand`, `${filed} by hand`), priv && T(`${priv} privat`, `${priv} private`)].filter(Boolean).join(', ');
     const state = sent ? el('span', 'badge ok', r.source === 'Kundenrechnung' ? T('Entwurf angelegt', 'draft created') : counted)
       : !never(r.checked) ? el('span', 'badge ok', T('nichts gefunden', 'nothing found'))
         : r.open ? el('span', 'badge failed', T('offen', 'open'))
@@ -2062,9 +2103,12 @@ function renderClosing(data) {
       const id = d.hash || d.name;
       // Filed by hand: said on a line of its own beneath the name, the date being the finding's.
       const filed = d.filed && el('span', 'filed muted', d.filed === d.name ? T('von Hand abgelegt', 'filed by hand') : T(`von Hand abgelegt als ${d.filed}`, `filed by hand as ${d.filed}`));
-      lines.push(el('div', 'doc', el('span', 'grow', d.name), !d.filed && el('span', 'muted', shortWhen(d.at)),
-        // A draft in sevDesk is made once; a receipt taken out goes again with the next run.
-        r.job !== 'harvest-invoice' && unsendButton(r, d, id), filed));
+      const priv = d.private && el('span', 'filed muted', T('privat – nicht gebucht, wird nie wieder gesendet', 'private – not booked, never sent again'));
+      lines.push(el('div', d.private ? 'doc private' : 'doc', el('span', 'grow', d.name), !d.filed && el('span', 'muted', shortWhen(d.at)),
+        // A draft in sevDesk is made once; a receipt taken out goes again with the next run — not
+        // one paid privately.
+        r.job !== 'harvest-invoice' && privateButton(r, d, id),
+        r.job !== 'harvest-invoice' && !d.private && unsendButton(r, d, id), priv || filed));
     }
     for (const d of unsent.filter((u) => u.source === r.source && u.month === data.month)) {
       lines.push(el('div', 'doc unsent', el('span', 'grow', d.name), el('span', 'muted', T('geht beim nächsten Lauf erneut', 'goes again with the next run'))));

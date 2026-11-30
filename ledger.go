@@ -36,6 +36,10 @@ type SentDoc struct {
 	At     time.Time `json:"at"`
 	// Filed is a receipt not sent but found in the storage, put there by hand — booked by hand.
 	Filed string `json:"filed,omitempty"` // its name there
+	// Private is a receipt paid privately: not the company's to book. It stays in the ledger, so
+	// it is never sent again, cannot be taken out to go again, and is left out of the tax
+	// adviser's zip.
+	Private bool `json:"private,omitempty"`
 }
 
 // ledgerData is the ledger's file: what was sent, when each source last looked at a month, and
@@ -148,6 +152,9 @@ func (l *Ledger) Sent(source string, a email.Attachment) (string, bool, error) {
 	if !ok {
 		return "", false, nil
 	}
+	if doc.Private {
+		return "marked private — not booked", true, nil
+	}
 	if doc.Filed != "" {
 		return "filed by hand as " + doc.Filed, true, nil
 	}
@@ -223,13 +230,54 @@ func (l *Ledger) Inform(month time.Time) error {
 	})
 }
 
+// errPrivate is a receipt marked private asked to go again: the mark must go first.
+var errPrivate = errors.New("marked private")
+
+// isDoc says whether doc is the receipt of source by id: its hash, or its name for one without.
+func isDoc(doc SentDoc, source, id string) bool {
+	return doc.Source == source && (doc.Hash == id || doc.Hash == "" && doc.Name == id)
+}
+
+// SetPrivate marks a receipt as paid privately, or takes the mark off; the receipt as it is then.
+func (l *Ledger) SetPrivate(source, id string, private bool) (SentDoc, bool, error) {
+	var found SentDoc
+	ok := false
+	err := l.change(func(d *ledgerData) {
+		for i := range d.Docs {
+			if isDoc(d.Docs[i], source, id) {
+				d.Docs[i].Private = private
+				found, ok = d.Docs[i], true
+			}
+		}
+	})
+	return found, ok, err
+}
+
+// privateDocs are the receipts marked private, by hash and by name: the zip leaves them out.
+func privateDocs(d ledgerData) (hashes, names map[string]bool) {
+	hashes, names = map[string]bool{}, map[string]bool{}
+	for _, doc := range d.Docs {
+		if doc.Private {
+			if doc.Hash != "" {
+				hashes[doc.Hash] = true
+			}
+			names[doc.Name] = true
+		}
+	}
+	return hashes, names
+}
+
 // Forget takes a receipt out of the ledger, by its hash, or by name for one without: it may be
-// mailed again.
+// mailed again. Not one marked private: errPrivate.
 func (l *Ledger) Forget(source, id string) (bool, error) {
-	found := false
+	found, private := false, false
 	err := l.change(func(d *ledgerData) {
 		d.Docs = slices.DeleteFunc(d.Docs, func(doc SentDoc) bool {
-			gone := doc.Source == source && (doc.Hash == id || doc.Hash == "" && doc.Name == id)
+			if doc.Private && isDoc(doc, source, id) {
+				private = true
+				return false
+			}
+			gone := isDoc(doc, source, id)
 			if gone {
 				found = true
 				// Past the storage too: what is filed by hand there goes all the same.
@@ -238,6 +286,9 @@ func (l *Ledger) Forget(source, id string) (bool, error) {
 			return gone
 		})
 	})
+	if err == nil && private {
+		return false, errPrivate
+	}
 	return found, err
 }
 

@@ -490,6 +490,13 @@ ul.rows.rules li input.grow { min-width: 140px; }
 button.link.row-x { font-size: 22px; line-height: 1; padding: 0 4px; letter-spacing: 0; color: var(--bad); }
 button.link.row-x:hover { opacity: .7; }
 .closing-lines .doc.unsent .grow { text-decoration: line-through; color: var(--muted); }
+/* (⃠): paid privately — a red ring with a stroke through; filled pale while marked. */
+.closing-lines .doc .private { padding: 0 2px; line-height: 0; align-self: center; }
+.closing-lines .doc .private svg circle { fill: none; stroke: var(--bad); stroke-width: 2; }
+.closing-lines .doc .private svg line { stroke: var(--bad); stroke-width: 2; stroke-linecap: round; }
+.closing-lines .doc .private.on svg circle { fill: color-mix(in srgb, var(--bad) 18%, transparent); }
+.closing-lines .doc .private:hover { opacity: .7; }
+.closing-lines .doc.private .grow { text-decoration: line-through; color: var(--muted); }
 
 /* The month's state: one of the three icons shown. */
 .closing-state { display: flex; align-items: center; gap: 14px; margin: 4px 0 10px; }

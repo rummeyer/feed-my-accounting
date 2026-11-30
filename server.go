@@ -135,6 +135,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("POST /api/harvest/draft", s.harvestDraft)
 	mux.HandleFunc("GET /api/closing", s.getClosing)
 	mux.HandleFunc("DELETE /api/sent", s.forgetSent)
+	mux.HandleFunc("POST /api/sent/private", s.privateSent)
 	mux.HandleFunc("POST /api/notify/test", s.testNotify)
 	mux.HandleFunc("POST /api/advisor/send", s.advisorSend)
 	mux.HandleFunc("GET /api/jobs", s.listJobs)
@@ -1249,6 +1250,8 @@ func (s *server) forgetSent(w http.ResponseWriter, r *http.Request) {
 	}
 	found, err := ledgerOf(cfg).Forget(in.Source, in.ID)
 	switch {
+	case errors.Is(err, errPrivate):
+		fail(w, http.StatusConflict, errors.New(say(r, "als privat markiert – erst die Markierung aufheben", "marked private – take the mark off first")))
 	case err != nil:
 		fail(w, http.StatusInternalServerError, err)
 	case !found:
@@ -1256,6 +1259,51 @@ func (s *server) forgetSent(w http.ResponseWriter, r *http.Request) {
 	default:
 		reply(w, map[string]bool{"ok": true})
 	}
+}
+
+// privateSent marks a receipt as paid privately, or takes the mark off. Marked, it is never sent
+// again and is left out of the tax adviser's zip; one still waiting for Paperless stays out of it.
+func (s *server) privateSent(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Source  string `json:"source"`
+		ID      string `json:"id"` // its hash, or its name for one without
+		Private bool   `json:"private"`
+	}
+	if !read(w, r, &in) {
+		return
+	}
+	cfg, err := s.config()
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	doc, found, err := ledgerOf(cfg).SetPrivate(in.Source, in.ID, in.Private)
+	switch {
+	case err != nil:
+		fail(w, http.StatusInternalServerError, err)
+		return
+	case !found:
+		fail(w, http.StatusNotFound, errors.New(say(r, "nicht im Verzeichnis", "not in the ledger")))
+		return
+	}
+	// Out of Paperless too: still waiting there, it never goes; uploaded, it is deleted — now, or
+	// once Paperless answers.
+	waiting := false
+	if cfg.Paperless.Enabled && cfg.dir != "" {
+		if in.Private {
+			waiting = doc.Hash != "" && dropFromPaperless(cfg.dir, doc.Hash)
+			if err := queuePaperlessDelete(cfg.dir, filepath.Base(doc.Name)); err != nil {
+				log.Printf("paperless: %v", err)
+			}
+			go flushPaperless(cfg)
+		} else {
+			paperlessMu.Lock()
+			unqueuePaperlessDelete(filepath.Join(cfg.dir, paperlessQueue), filepath.Base(doc.Name))
+			paperlessMu.Unlock()
+		}
+	}
+	log.Printf("ledger: %s %s marked %s", doc.Source, doc.Name, map[bool]string{true: "private", false: "the company's again"}[in.Private])
+	reply(w, map[string]bool{"ok": true, "paperlessDropped": waiting})
 }
 
 // testNotify sends a notification to see that they arrive, with the settings as saved.
