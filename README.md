@@ -108,7 +108,7 @@ feed-my-accounting serve          # http://<host>:8595
 ```
 
 <p align="center">
-  <img src="docs/closing.png" alt="The Abschluss card for November 2026 with made-up receipts: a road block, the month under way, still open the Kundenrechnung and the tax adviser's invoice; source by source the receipts sent — travel expenses, Apple, Vodafone, Anthropic, Strato — an Amazon invoice filed by hand, each with a paper plane to send it again and the next scheduled run; beneath, the tax adviser to be told, with all receipts as a zip" width="760">
+  <img src="docs/closing.png" alt="The Abschluss card for November 2026 with made-up receipts: a road block, the month under way, still open the Kundenrechnung and the tax adviser's invoice; source by source the receipts sent — travel expenses, Apple, Vodafone, Strato — an Amazon invoice filed by hand, an Anthropic invoice struck through as paid privately, each with a paper plane to send it again and last a red no-entry sign to mark it private, and the next scheduled run; beneath, the tax adviser to be told, with all receipts as a zip" width="760">
 </p>
 
 <p align="center">
