@@ -499,7 +499,7 @@ button.link.row-x:hover { opacity: .7; }
 .closing-lines .doc .private { padding: 0 2px; line-height: 0; align-self: center; margin-left: -8px; /* close to the plane before it */ }
 .closing-lines .doc .private svg circle { fill: none; stroke: var(--bad); stroke-width: 2; }
 .closing-lines .doc .private svg line { stroke: var(--bad); stroke-width: 2; stroke-linecap: round; }
-.closing-lines .doc .private.on svg circle { stroke: var(--ok); fill: color-mix(in srgb, var(--ok) 18%, transparent); }
+.closing-lines .doc .private.on svg circle { stroke: var(--ok); }
 .closing-lines .doc .private.on svg line { stroke: var(--ok); }
 .closing-lines .doc .private:hover { opacity: .7; }
 .closing-lines .doc.private .grow { text-decoration: line-through; color: var(--muted); }
