@@ -1,0 +1,368 @@
+package harvest
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"math"
+	"os"
+	"time"
+
+	"feed-my-accounting/internal/browser"
+	"feed-my-accounting/internal/pdfdoc"
+
+	"github.com/chromedp/chromedp"
+)
+
+var logger = log.New(os.Stderr, "[harvest-invoice] ", log.LstdFlags)
+
+// SetLogOutput redirects this package's log output to the given writer.
+func SetLogOutput(w io.Writer) { logger.SetOutput(w) }
+
+// Config holds all configuration for the harvest-invoice module.
+type Config struct {
+	SkipExisting bool
+	Harvest      HarvestAPI    `yaml:"harvest"`
+	SevDesk      SevDeskConfig `yaml:"sevdesk"`
+	Month        time.Time     // the month to invoice; zero is the current one
+}
+
+// hoursPerWorkday are the hours a workday has at least.
+const hoursPerWorkday = 8
+
+// bookedDays counts the days with time entries: each of them a workday of 8 hours at least, so
+// fewer hours in the month is a day booked short. Not the month's workdays — four days a week at
+// a client counted as five warned every month (19.11.2026).
+func bookedDays(entries []Entry) int {
+	days := map[string]bool{}
+	for _, e := range entries {
+		if e.Hours > 0 {
+			days[e.Date.Format(time.DateOnly)] = true
+		}
+	}
+	return len(days)
+}
+
+// HarvestAPI is the access to the Harvest API v2: a personal access token from
+// id.getharvest.com/developers — on every plan, the free one too.
+type HarvestAPI struct {
+	Token     string `yaml:"token"`
+	AccountID string `yaml:"accountId"` // empty: the token's Harvest account
+	Client    string `yaml:"client"`    // client in Harvest; empty: the sevDesk client's name
+	Person    string `yaml:"-"`         // whose hours, as Harvest names them; empty: everyone's
+	Logo      string `yaml:"-"`         // the company's logo, PNG or JPEG, for the work log; empty: its name
+	Company   string `yaml:"-"`         // the company's name; empty: Harvest's account's
+}
+
+// Run reads the month's time entries of the client from the Harvest API, makes their work log,
+// and creates a sevDesk draft invoice for their hours via browser automation — unless sevDesk has
+// one for the month already. The work log is attached to the draft, the new one or the one there,
+// as "0203_WorkLog.pdf"; an invoice no longer a draft is left as it is. The work log comes back
+// either way, once made.
+func Run(cfg Config) (*pdfdoc.Document, error) {
+	report, log, err := monthReport(cfg)
+	if err != nil {
+		return nil, err
+	}
+
+	ctx, cancel := browser.NewContext(browser.WithGermanLocale())
+	defer cancel()
+
+	// Guard: check if sevDesk already has an invoice for this client+period
+	existing, sevdeskLoggedIn, err := alreadyInvoiced(ctx, cfg, report)
+	if err != nil {
+		return log, err
+	}
+	if existing != nil {
+		return withNumber(log, report.PeriodFrom, existing), attachTo(ctx, existing, log)
+	}
+
+	logger.Println("Creating sevDesk invoice...")
+	if err := createInvoice(ctx, cfg.SevDesk, report, sevdeskLoggedIn); err != nil {
+		return log, fmt.Errorf("creating sevDesk invoice: %w", err)
+	}
+	draft := newDraft(ctx, report)
+	return withNumber(log, report.PeriodFrom, draft), attachTo(ctx, draft, log)
+}
+
+// ErrNotAttached is the draft there, but the work log not attached to it: to do by hand, or by
+// running again.
+var ErrNotAttached = errors.New("the draft is there, the work log not attached")
+
+// attachTo attaches the work log to the invoice, the Rechnungen list showing it, if it is a
+// draft with a number: one sent is not changed.
+func attachTo(ctx context.Context, invoice *invoiceRow, log *pdfdoc.Document) error {
+	switch {
+	case invoice == nil:
+		return fmt.Errorf("%w: the new draft not found in the list", ErrNotAttached)
+	case !invoice.draft():
+		logger.Printf("Invoice %s is %s, not a draft: the work log not attached", invoice.number(), invoice.Status)
+		return nil
+	}
+	if err := attachWorkLog(ctx, invoice, log.Data); err != nil {
+		return fmt.Errorf("%w: %w", ErrNotAttached, err)
+	}
+	return nil
+}
+
+// newDraft is the draft just saved, as the Rechnungen list shows it with its number. The list
+// may not have it yet: it is opened again, three times at most.
+func newDraft(ctx context.Context, report *ReportData) *invoiceRow {
+	var found *invoiceRow
+	for try := 1; try <= 3; try++ {
+		row, err := findInvoice(ctx, report.ClientName, report.PeriodFrom, report.PeriodTo)
+		if err != nil {
+			logger.Printf("The new draft in the list (%d/3): %v", try, err)
+		} else if row != nil {
+			found = row
+			if row.number() != "" || row.next != "" {
+				return row
+			}
+		}
+		if try < 3 {
+			time.Sleep(5 * time.Second)
+			_ = chromedp.Run(ctx, chromedp.Reload())
+			time.Sleep(5 * time.Second)
+		}
+	}
+	return found
+}
+
+// withNumber is the work log named after the invoice it goes with: "11_2026_Rechnung_0203_WorkLog.pdf".
+// A draft without a number of its own is named after the number to come. Without an invoice, or
+// a number, it keeps its name.
+func withNumber(log *pdfdoc.Document, from time.Time, invoice *invoiceRow) *pdfdoc.Document {
+	number := ""
+	if invoice != nil {
+		number = invoice.number()
+		if number == "" && invoice.next != "" {
+			number = invoice.next
+			logger.Printf("The draft shows no number: taking the next one, %s", number)
+		}
+	}
+	if number == "" {
+		logger.Printf("Work log stays %s: no invoice number found in sevDesk's list", log.Filename)
+		return log
+	}
+	named := *log
+	named.Filename = WorkLogName(from, number)
+	logger.Printf("Work log named after invoice %s: %s", number, named.Filename)
+	return &named
+}
+
+// WorkLogOnly makes the month's work log, and nothing in sevDesk.
+func WorkLogOnly(cfg Config) (*pdfdoc.Document, error) {
+	_, log, err := monthReport(cfg)
+	return log, err
+}
+
+// monthReport is the month's report from the Harvest API — the client's hours in it — and its
+// work log. Before the sevDesk check, which is slower, so that an empty month stops early.
+func monthReport(cfg Config) (*ReportData, *pdfdoc.Document, error) {
+	if cfg.Harvest.Token == "" {
+		return nil, nil, fmt.Errorf("no Harvest API token: set harvest.token")
+	}
+	month := cfg.Month
+	if month.IsZero() {
+		month = time.Now()
+	}
+	from := time.Date(month.Year(), month.Month(), 1, 0, 0, 0, 0, time.Local)
+	report := &ReportData{PeriodFrom: from, PeriodTo: from.AddDate(0, 1, -1), ClientName: cfg.SevDesk.ClientName}
+	client := cfg.Harvest.Client
+	if client == "" {
+		client = cfg.SevDesk.ClientName
+	}
+	if client == "" {
+		return nil, nil, fmt.Errorf("no client: set harvest.client or sevdesk.clientName")
+	}
+	if report.ClientName == "" {
+		report.ClientName = client
+	}
+	who := ""
+	if cfg.Harvest.Person != "" {
+		who = ", " + cfg.Harvest.Person + "'s"
+	}
+	logger.Printf("Reading the time entries of %s%s for %s from the Harvest API...", client, who, from.Format("01/2006"))
+	entries, err := APIEntries(cfg.Harvest, client, cfg.Harvest.Person, report.PeriodFrom, report.PeriodTo)
+	if err != nil {
+		return nil, nil, err
+	}
+	var booked float64
+	for _, e := range entries {
+		booked += e.Hours
+	}
+	report.TotalHours = booked
+	logger.Printf("Period: %s – %s, %d time entries, %.2f hours", report.PeriodFrom.Format("02.01.2006"), report.PeriodTo.Format("02.01.2006"), len(entries), report.TotalHours)
+
+	var account Company
+	days := bookedDays(entries)
+	short := days > 0 && booked < float64(days*hoursPerWorkday)
+	// The budgets are a warning only: without them, the work log all the same.
+	var over, ours []Budget
+	if budgets, err := APIBudgets(cfg.Harvest); err != nil {
+		logger.Printf("Project budgets not checked: %v", err)
+	} else {
+		over = overBudget(budgets, entries, from, time.Now())
+		ours = budgetsOf(budgets, entries, from, time.Now())
+	}
+	if cfg.Harvest.Company == "" || short || len(over) > 0 {
+		if account, err = APICompany(cfg.Harvest); err != nil {
+			return nil, nil, err
+		}
+	}
+	if short {
+		logger.Printf("WARNING: %.2f hours, fewer than %d days booked × %d h = %d h: check the time entries in Harvest, %s/time",
+			booked, days, hoursPerWorkday, days*hoursPerWorkday, account.BaseURI)
+	}
+	// Beyond the budget is not billed: the draft takes what the budgets have room for.
+	if in, beyond := Billable(entries, ours); beyond > 0 {
+		logger.Printf("WARNING: %.2f h of %.2f h beyond the budget: not billable, the draft takes %.2f h", beyond, booked, in)
+		report.TotalHours = in
+	}
+	for _, b := range over {
+		logger.Printf("WARNING: %s", budgetWarning(b, account.BaseURI))
+	}
+	company := cfg.Harvest.Company
+	if company == "" {
+		company = account.Name
+	}
+	data, err := WorkLog(company, cfg.Harvest.Logo, report.PeriodFrom, report.PeriodTo, entries, ours)
+	if err != nil {
+		return nil, nil, fmt.Errorf("making the work log: %w", err)
+	}
+	log := &pdfdoc.Document{Filename: WorkLogName(from, ""), Data: data}
+	logger.Printf("Work log: %s, %d KB", log.Filename, (len(data)+1023)/1024)
+	return report, log, nil
+}
+
+// ErrAlreadyInvoiced is a report sevDesk already has an invoice for: same client, a Rechnungsdatum
+// within its period.
+var ErrAlreadyInvoiced = errors.New("sevDesk already has an invoice for this client and period")
+
+// CreateDraft creates a sevDesk draft invoice from a report given directly — an uploaded Harvest
+// PDF, its hours and period checked by hand — rather than found in the inbox. With SkipExisting
+// it refuses a client and period sevDesk already has an invoice for.
+func CreateDraft(cfg Config, report *ReportData) error {
+	if cfg.SevDesk.ClientName != "" {
+		report.ClientName = cfg.SevDesk.ClientName
+	}
+	if report.ClientName == "" {
+		return errors.New("no client: set sevdesk.clientName in the settings")
+	}
+	if report.TotalHours <= 0 || report.PeriodFrom.IsZero() || report.PeriodTo.Before(report.PeriodFrom) {
+		return fmt.Errorf("need hours and a period: %.2f h, %s – %s", report.TotalHours,
+			report.PeriodFrom.Format("02.01.2006"), report.PeriodTo.Format("02.01.2006"))
+	}
+	logger.Printf("Draft for %s: %.2f h, %s – %s", report.ClientName, report.TotalHours,
+		report.PeriodFrom.Format("02.01.2006"), report.PeriodTo.Format("02.01.2006"))
+
+	ctx, cancel := browser.NewContext(browser.WithGermanLocale())
+	defer cancel()
+	existing, loggedIn, err := alreadyInvoiced(ctx, cfg, report)
+	if err != nil {
+		return err
+	}
+	if existing != nil {
+		return ErrAlreadyInvoiced
+	}
+	logger.Println("Creating sevDesk invoice...")
+	if err := createInvoice(ctx, cfg.SevDesk, report, loggedIn); err != nil {
+		return fmt.Errorf("creating sevDesk invoice: %w", err)
+	}
+	return nil
+}
+
+// alreadyInvoiced checks sevDesk for an invoice of the report's client and period, if
+// SkipExisting asks for it: the one there is, if any, and whether that left the browser logged
+// in. A check that fails stops the run: an invoice made twice is worse than one not made yet.
+func alreadyInvoiced(ctx context.Context, cfg Config, report *ReportData) (existing *invoiceRow, loggedIn bool, err error) {
+	if !cfg.SkipExisting {
+		return nil, false, nil
+	}
+	logger.Println("Checking sevDesk for existing invoice...")
+	existing, err = checkInvoiceExists(ctx, cfg.SevDesk, report.ClientName, report.PeriodFrom, report.PeriodTo)
+	if err != nil {
+		return nil, true, fmt.Errorf("checking sevDesk for an invoice there already, so none is made twice: %w", err)
+	}
+	if existing != nil {
+		logger.Printf("Skipping: sevDesk already has an invoice for %s (%s – %s)",
+			report.ClientName, report.PeriodFrom.Format("02.01.2006"), report.PeriodTo.Format("02.01.2006"))
+	}
+	return existing, true, nil
+}
+
+// Billable is the hours of the entries that their projects' budgets in hours have room for, and
+// those beyond. What a budget had left before the month is what it has left now plus the
+// month's own hours, which Harvest counts as spent already. A project without a budget in hours:
+// all of its hours.
+func Billable(entries []Entry, budgets []Budget) (in, beyond float64) {
+	month := map[int]float64{}
+	for _, e := range entries {
+		month[e.ProjectID] += e.Hours
+	}
+	capped := map[int]bool{}
+	for _, b := range budgets {
+		h, ours := month[b.ProjectID]
+		if !ours || capped[b.ProjectID] || b.Cost() || b.By == "none" || b.Budget <= 0 {
+			continue
+		}
+		capped[b.ProjectID] = true
+		fit := min(h, max(0, b.Budget-b.Spent+h))
+		in += fit
+		beyond += h - fit
+	}
+	for id, h := range month {
+		if !capped[id] {
+			in += h
+		}
+	}
+	return roundHours(in), roundHours(beyond)
+}
+
+// roundHours is hours to the hundredth, as the reports have them.
+func roundHours(h float64) float64 { return math.Round(h*100) / 100 }
+
+// budgetsOf is the budgets of the entries' projects, as they stand now. A monthly budget's
+// spending is this month's, as Harvest reports it: only for the month of now.
+func budgetsOf(budgets []Budget, entries []Entry, month, now time.Time) []Budget {
+	ours := map[int]bool{}
+	for _, e := range entries {
+		ours[e.ProjectID] = true
+	}
+	thisMonth := month.Year() == now.Year() && month.Month() == now.Month()
+	var of []Budget
+	for _, b := range budgets {
+		if ours[b.ProjectID] && (!b.Monthly || thisMonth) {
+			of = append(of, b)
+		}
+	}
+	return of
+}
+
+// overBudget is the budgets of the entries' projects that are spent beyond.
+func overBudget(budgets []Budget, entries []Entry, month, now time.Time) []Budget {
+	var over []Budget
+	for _, b := range budgetsOf(budgets, entries, month, now) {
+		if b.Spent > b.Budget {
+			over = append(over, b)
+		}
+	}
+	return over
+}
+
+// budgetWarning is "the budget of project X exceeded: 1500.00 h of 1440.00 h spent, 60.00 h
+// over", with the project's page in Harvest.
+func budgetWarning(b Budget, harvestURL string) string {
+	unit := " h"
+	if b.Cost() {
+		unit = ""
+	}
+	kind := "budget"
+	if b.Monthly {
+		kind = "monthly budget"
+	}
+	return fmt.Sprintf("the %s of project %s exceeded: %.2f%s of %.2f%s spent, %.2f%s over: see %s/projects/%d",
+		kind, b.Project, b.Spent, unit, b.Budget, unit, b.Spent-b.Budget, unit, harvestURL, b.ProjectID)
+}

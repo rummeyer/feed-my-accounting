@@ -1,0 +1,542 @@
+package config
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"feed-my-accounting/internal/email"
+	mailreceipts "feed-my-accounting/internal/mailreceipts"
+
+	"gopkg.in/yaml.v3"
+)
+
+// ---------------------------------------------------------------------------
+// Config structs (YAML-facing)
+// ---------------------------------------------------------------------------
+
+// Client represents a client with trip details used by the travel-expense module.
+type Client struct {
+	ID       string `yaml:"id"`
+	Name     string `yaml:"name"`
+	From     string `yaml:"from"`
+	To       string `yaml:"to"`
+	Reason   string `yaml:"reason"`
+	Distance int    `yaml:"distance"`           // one-way distance in km
+	Country  string `yaml:"country,omitempty"`  // ISO 3166 code, default DE: whose public holidays count
+	Province string `yaml:"province,omitempty"` // German state abbreviation (e.g., "BW", "BY"), Germany only
+
+	// Meal allowance in EUR; empty for the inland rates (mealRates).
+	MealDay       float64 `yaml:"mealDay,omitempty"`       // day trip, more than 8 hours
+	MealFullDay   float64 `yaml:"mealFullDay,omitempty"`   // a full day away, overnight trips
+	MealTravelDay float64 `yaml:"mealTravelDay,omitempty"` // arrival or departure day
+	// Flat rate for a night without a hotel invoice; empty for the inland one (lodgingRate).
+	Lodging float64 `yaml:"lodging,omitempty"`
+}
+
+// DateRange is days from From to To (YYYY-MM-DD), inclusive; To empty for one day.
+type DateRange struct {
+	From string `yaml:"from" json:"from"`
+	To   string `yaml:"to,omitempty" json:"to"`
+	Note string `yaml:"note,omitempty" json:"note"`
+}
+
+// Assignment gives a date range to one client, by its id or name: as day trips, or overnight.
+type Assignment struct {
+	Client    string `yaml:"client" json:"client"`
+	From      string `yaml:"from" json:"from"`
+	To        string `yaml:"to,omitempty" json:"to"`
+	Overnight bool   `yaml:"overnight,omitempty" json:"overnight"`
+	Hotel     bool   `yaml:"hotel,omitempty" json:"hotel"` // the nights have a hotel invoice: no flat rate
+	// The flight home goes through the night before the day of arrival: no flat rate for it.
+	NightFlight bool   `yaml:"nightFlight,omitempty" json:"nightFlight"`
+	Note        string `yaml:"note,omitempty" json:"note"`
+}
+
+// MealRates are the meal allowance rates in EUR; zero for the legal German ones.
+type MealRates struct {
+	Day       float64 `yaml:"day,omitempty"`       // day trip, more than 8 hours: 14
+	FullDay   float64 `yaml:"fullDay,omitempty"`   // a full day away: 28
+	TravelDay float64 `yaml:"travelDay,omitempty"` // arrival or departure day: 14
+}
+
+// TravelExpenseConfig is the travel-expense module's: the clients, their days and rates.
+type TravelExpenseConfig struct {
+	Employee         string       `yaml:"employee,omitempty"`    // until 1.10: now staff.current, moved there on reading
+	MealRates        MealRates    `yaml:"mealRates,omitempty"`   // inland rates, for clients without their own
+	LodgingRate      float64      `yaml:"lodgingRate,omitempty"` // inland flat rate for a night; empty: the legal 20
+	Clients          []Client     `yaml:"clients"`
+	ChristmasWeekOff *bool        `yaml:"christmasWeekOff,omitempty"` // default: true
+	Blocked          []DateRange  `yaml:"blocked,omitempty"`          // vacation and other days off
+	Assignments      []Assignment `yaml:"assignments,omitempty"`      // days given to a client explicitly
+}
+
+// ScheduleEntry runs a job on a cron schedule while the web interface runs: travel-expense,
+// amazon-invoice, apple-invoice, vodafone-invoice, mail-receipts, harvest-invoice or invoice-mails.
+type ScheduleEntry struct {
+	Job     string `yaml:"job" json:"job"`
+	Cron    string `yaml:"cron" json:"cron"` // minute hour day month weekday, as in crontab
+	Enabled bool   `yaml:"enabled" json:"enabled"`
+}
+
+// WebConfig is the web interface's: where it listens, whether it answers the home network
+// only, and an optional password asked for by the browser (HTTP basic auth, any user name).
+type WebConfig struct {
+	Listen   string `yaml:"listen,omitempty"`
+	HomeOnly *bool  `yaml:"homeOnly,omitempty"` // default: true
+	// Password is the page's one password of before 1.13, asked by HTTP basic auth: on starting,
+	// it becomes the selected employee's login.
+	Password string `yaml:"password,omitempty"`
+	// ProxyToken is what a reverse proxy outside the home network's addresses — Caddy in Docker,
+	// say — sends in X-Proxy-Token to have its X-Forwarded-For believed. Empty: none such.
+	ProxyToken string `yaml:"proxyToken,omitempty"`
+}
+
+// homeOnly says whether only the home network may reach the web interface: unless switched off.
+func (w WebConfig) OnlyAtHome() bool { return w.HomeOnly == nil || *w.HomeOnly }
+
+// MailFilterConfig finds a module's emails: in the inbox first, then where they may have been
+// filed away.
+type MailFilterConfig struct {
+	Count   int      `yaml:"count"`   // how many of the month's emails to scan at the most, in each folder
+	From    string   `yaml:"from"`    // sender domains, comma-separated
+	Subject string   `yaml:"subject"` // Anthropic: the subject's start; Apple: the whole subject
+	Folders []string `yaml:"folders"` // searched in this order
+}
+
+// ArchiveConfig is the storage the receipts and invoices are copied to, with rclone: Remote is the
+// rclone remote set up for it (`rclone config`: iCloud Drive, Google Drive, OneDrive, WebDAV, …),
+// Folder where in it the receipts go, {YYYY} and {MM} standing for the receipt's year and month.
+type ArchiveConfig struct {
+	Enabled bool   `yaml:"enabled"` // rclone used: for the receipts mailed, the work logs, the invoices
+	Remote  string `yaml:"remote,omitempty"`
+	Folder  string `yaml:"folder,omitempty"` // default "Belege/{YYYY}/{MM}"
+	// InvoiceFolder is where the work log of each invoice goes, named after it —
+	// 11_2026_Rechnung_0203_WorkLog.pdf — {YYYY} the invoice's year; empty: it is not kept.
+	InvoiceFolder string `yaml:"invoiceFolder,omitempty"`
+}
+
+// PaperlessConfig is the Paperless-ngx the receipts and invoices are uploaded to: URL its address,
+// http://nas:8000, Token an API token of the user they belong to, Tags given each receipt and
+// InvoiceTags each invoice — Firma, for a workflow there to file them by.
+type PaperlessConfig struct {
+	Enabled     bool     `yaml:"enabled"` // Paperless used: for the receipts mailed, the invoices
+	URL         string   `yaml:"url,omitempty"`
+	Token       string   `yaml:"token,omitempty"`
+	Tags        []string `yaml:"tags,omitempty"`
+	InvoiceTags []string `yaml:"invoiceTags,omitempty"`
+}
+
+// AmazonInvoiceConfig is the Amazon Business login whose orders' invoices are fetched.
+type AmazonInvoiceConfig struct {
+	Username string `yaml:"username"`
+	Password string `yaml:"password"`
+}
+
+// AnthropicInvoiceConfig is the anthropic-invoice module's of before 1.25, read to become a
+// mail rule.
+type AnthropicInvoiceConfig struct {
+	Filter MailFilterConfig `yaml:"filter"`
+}
+
+// AppleInvoiceConfig finds Apple's invoice mails.
+type AppleInvoiceConfig struct {
+	Filter MailFilterConfig `yaml:"filter"`
+}
+
+// AdvisorConfig is the tax adviser, told by mail once a month is booked: the address, and the
+// mail's subject and text, {MM}, {YYYY} and {MONAT} standing for the month.
+type AdvisorConfig struct {
+	// From is whom the mail is from; empty: mail.from.
+	From    string `yaml:"from,omitempty"`
+	To      string `yaml:"to,omitempty"`
+	ReplyTo string `yaml:"replyTo,omitempty"` // where the adviser's answer goes; empty: the sender
+	Cc      string `yaml:"cc,omitempty"`      // a copy, several with commas; empty: none
+	Bcc     string `yaml:"bcc,omitempty"`     // a blind copy, to oneself say; empty: none
+	Subject string `yaml:"subject,omitempty"` // default "Belege {MM}/{YYYY}"
+	Text    string `yaml:"text,omitempty"`    // default: all receipts of {MM}/{YYYY} booked in sevDesk
+}
+
+// NotifyConfig is how the phone is told: by Pushover, of a scheduled run that failed, and on the
+// closing day of what last month is still waiting for.
+type NotifyConfig struct {
+	Pushover struct {
+		Enabled bool   `yaml:"enabled"`
+		Token   string `yaml:"token,omitempty"`  // the application's API token
+		User    string `yaml:"user,omitempty"`   // the user's key
+		Device  string `yaml:"device,omitempty"` // one device's name; empty: all of the user's
+	} `yaml:"pushover"`
+	// ClosingDay is the day of the month, at 9:00, that the month before is looked over; 0 is the 5th.
+	ClosingDay int `yaml:"closingDay,omitempty"`
+	// Closing tells of a month not complete on its closing day: unless switched off.
+	Closing *bool `yaml:"closing,omitempty"`
+}
+
+// closingOn says whether a month not complete is told of.
+func (n NotifyConfig) ClosingOn() bool { return n.Closing == nil || *n.Closing }
+
+// closingDay is the day the month before is looked over.
+func (n NotifyConfig) EffectiveClosingDay() int {
+	if n.ClosingDay < 1 || n.ClosingDay > 28 {
+		return 5
+	}
+	return n.ClosingDay
+}
+
+// MailReceiptsConfig are the further senders whose PDFs are taken from the mailboxes, a rule
+// each, and where to look for them.
+type MailReceiptsConfig struct {
+	Count   int                 `yaml:"count,omitempty"`   // how many of the month's mails to scan at the most, in each folder
+	Folders []string            `yaml:"folders,omitempty"` // searched in this order
+	Rules   []mailreceipts.Rule `yaml:"rules,omitempty"`
+}
+
+// InvoiceMailsConfig are the customers' invoices, as they come back from the mailboxes — the
+// copy sevDesk sends of each: stored in the storage's folder for invoices, and given to Paperless
+// with its tags for invoices, as far as rclone and Paperless are used. A rule each, as for the
+// further senders; its name is the customer.
+type InvoiceMailsConfig struct {
+	Count   int                 `yaml:"count,omitempty"`   // how many of the month's mails to scan at the most, in each folder
+	Folders []string            `yaml:"folders,omitempty"` // searched in this order; default INBOX
+	Rules   []mailreceipts.Rule `yaml:"rules,omitempty"`
+}
+
+// VodafoneInvoiceConfig is the MeinVodafone login, and whether last month's invoice will do
+// while this month's is not there yet.
+type VodafoneInvoiceConfig struct {
+	Username            string `yaml:"username"`
+	Password            string `yaml:"password"`
+	FallbackToLastMonth *bool  `yaml:"fallbackToLastMonth,omitempty"` // default: true
+	// StayLoggedIn keeps the browser beside the configuration and ticks "Eingeloggt bleiben":
+	// MeinVodafone keeps the login up to 180 days. Default: true.
+	StayLoggedIn *bool `yaml:"stayLoggedIn,omitempty"`
+}
+
+// HarvestInvoiceConfig is the Kundenrechnung's: the Harvest API, and the sevDesk login and what
+// the draft is made of.
+type HarvestInvoiceConfig struct {
+	SkipExisting *bool `yaml:"skipExisting,omitempty"` // default: true
+	Harvest      struct {
+		Token     string `yaml:"token"`     // personal access token for the Harvest API v2
+		AccountID string `yaml:"accountId"` // empty: the token's Harvest account
+		Client    string `yaml:"client"`    // client in Harvest; empty: sevdesk.clientName
+	} `yaml:"harvest"`
+	SevDesk struct {
+		Username     string `yaml:"username"`
+		Password     string `yaml:"password"`
+		ClientName   string `yaml:"clientName"`   // fixed client name (overrides name from email)
+		ProductName  string `yaml:"productName"`  // search term for product (e.g. "Acme Produkt")
+		ProductNum   string `yaml:"productNum"`   // article number to select from dropdown (e.g. "0102")
+		ReferenceNum string `yaml:"referenceNum"` // Kundenreferenz für E-Rechnung
+	} `yaml:"sevdesk"`
+}
+
+// Config is the unified YAML configuration for all modules.
+// The "mail" block holds shared SMTP/IMAP credentials and addresses;
+// each module has its own section for module-specific settings.
+// CompanyConfig is the company the tool works for, as its documents name it.
+type CompanyConfig struct {
+	Name string `yaml:"name,omitempty"` // empty: the work log takes Harvest's account name
+}
+
+// StaffConfig is who works with the tool: the employees, and the one selected — the Lieferant on
+// the travel expenses, and whose hours in Harvest make the work log and the invoice.
+type StaffConfig struct {
+	Names   []string `yaml:"names"`
+	Current string   `yaml:"current"`
+	// Logins are the employees' passwords for the web interface, by name: bcrypt hashes. One is
+	// enough for the web interface to ask for a login.
+	Logins map[string]string `yaml:"logins,omitempty"`
+	// TOTP are the employees' authenticator secrets, by name, base32: one set up, its code is
+	// asked from outside after the password. Set up and removed on their own, never sent to the page.
+	TOTP map[string]string `yaml:"totp,omitempty"`
+	// Passwords are new ones, from the settings page, by name: hashed into Logins on saving,
+	// never kept as they are. NoLogin are the names whose password goes.
+	Passwords map[string]string `yaml:"-"`
+	NoLogin   []string          `yaml:"-"`
+}
+
+// Config is the whole configuration, config.yaml: a section per module, beside what they share.
+type Config struct {
+	Company CompanyConfig    `yaml:"company,omitempty"`
+	Staff   StaffConfig      `yaml:"staff"`
+	Mail    email.MailConfig `yaml:"mail"`
+	Archive ArchiveConfig    `yaml:"archive,omitempty"`
+	// ICloud is Archive by its name in 1.21: read, and saved as Archive.
+	ICloud        *ArchiveConfig      `yaml:"icloud,omitempty" json:"-"`
+	Paperless     PaperlessConfig     `yaml:"paperless,omitempty"`
+	TravelExpense TravelExpenseConfig `yaml:"travel-expense"`
+	AmazonInvoice AmazonInvoiceConfig `yaml:"amazon-invoice"`
+	// AnthropicInvoice is the module of before 1.25, a mail rule since: read, and made one.
+	AnthropicInvoice *AnthropicInvoiceConfig `yaml:"anthropic-invoice,omitempty" json:"-"`
+	AppleInvoice     AppleInvoiceConfig      `yaml:"apple-invoice"`
+	VodafoneInvoice  VodafoneInvoiceConfig   `yaml:"vodafone-invoice"`
+	MailReceipts     MailReceiptsConfig      `yaml:"mail-receipts,omitempty"`
+	InvoiceMails     InvoiceMailsConfig      `yaml:"invoice-mails,omitempty"`
+	Notify           NotifyConfig            `yaml:"notify,omitempty"`
+	Advisor          AdvisorConfig           `yaml:"advisor,omitempty"`
+	HarvestInvoice   HarvestInvoiceConfig    `yaml:"harvest-invoice"`
+	Web              WebConfig               `yaml:"web,omitempty"`
+	Schedule         []ScheduleEntry         `yaml:"schedule,omitempty"`
+	// LoginTest lifts the login gate for logins by hand, to test them: Amazon's and Vodafone's
+	// send buttons on, and the logins not noted — the schedule's runs go on as planned. Only
+	// in config.yaml, switched off again after the test: Vodafone blocks logins too often.
+	LoginTest bool `yaml:"loginTest,omitempty"`
+
+	Dir string // the folder the configuration is in, where the logo is kept beside it
+}
+
+// logoBase is the logo's file name beside the configuration, without its extension.
+const LogoBase = "feed-my-accounting-logo"
+
+// logoTypes are the logo's extensions, as the PDFs can show them.
+var logoTypes = []string{".png", ".jpg"}
+
+// logoPath is the logo kept beside the configuration; empty without one.
+func (c *Config) LogoPath() string {
+	for _, ext := range logoTypes {
+		if path := filepath.Join(c.Dir, LogoBase+ext); FileExists(path) {
+			return path
+		}
+	}
+	return ""
+}
+
+// fileExists says whether path is a file.
+func FileExists(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && !info.IsDir()
+}
+
+// ---------------------------------------------------------------------------
+// Config loading
+// ---------------------------------------------------------------------------
+
+// findConfigFile searches the current directory, then the executable directory.
+func FindConfigFile(filename string) (string, error) {
+	if _, err := os.Stat(filename); err == nil {
+		return filename, nil
+	}
+	exePath, err := os.Executable()
+	if err == nil {
+		exeDir := filepath.Dir(exePath)
+		exeConfigPath := filepath.Join(exeDir, filename)
+		if _, err := os.Stat(exeConfigPath); err == nil {
+			return exeConfigPath, nil
+		}
+	}
+	return "", fmt.Errorf("config file %q not found in current directory or executable directory", filename)
+}
+
+// loadConfig reads and parses the YAML configuration file.
+// If configPath is non-empty, it is used directly; otherwise the file is auto-located.
+func LoadConfig(filename, configPath string) (*Config, error) {
+	var path string
+	var err error
+
+	if configPath != "" {
+		path = configPath
+	} else {
+		path, err = FindConfigFile(filename)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	cfg, err := ReadConfig(path)
+	if err != nil {
+		return nil, err
+	}
+	applyDefaults(cfg)
+	return cfg, nil
+}
+
+// readConfig reads the configuration as written, without defaults: the web interface edits it.
+func ReadConfig(path string) (*Config, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read config file: %w", err)
+	}
+	var cfg Config
+	if err := yaml.Unmarshal(data, &cfg); err != nil {
+		return nil, fmt.Errorf("failed to parse config file: %w", err)
+	}
+	normalizeStaff(&cfg)
+	// The copy's block by its name in 1.21, icloud: as archive, saved so.
+	if cfg.ICloud != nil {
+		if cfg.Archive == (ArchiveConfig{}) {
+			cfg.Archive = *cfg.ICloud
+		}
+		cfg.ICloud = nil
+	}
+	anthropicToRule(&cfg)
+	cfg.Dir = filepath.Dir(path)
+	return &cfg, nil
+}
+
+// saveConfig writes the configuration, readable only by its owner as it holds passwords. The
+// file it replaces is kept beside it as config.yaml.bak, as the web interface rewrites it
+// without its comments.
+func SaveConfig(path string, cfg *Config) error {
+	data, err := yaml.Marshal(cfg)
+	if err != nil {
+		return err
+	}
+	if old, err := os.ReadFile(path); err == nil {
+		if err := os.WriteFile(path+".bak", old, 0o600); err != nil {
+			return fmt.Errorf("backing up config: %w", err)
+		}
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
+// applyDefaults fills in what the configuration leaves out.
+// normalizeStaff is the employees as read, on the web interface as well: the one name of before
+// 1.10 among them, empty rows and names given twice left out, and one selected if there are any.
+func normalizeStaff(cfg *Config) {
+	// The one name of before 1.10, the travel expenses' Lieferant, is the first employee.
+	if old := strings.TrimSpace(cfg.TravelExpense.Employee); old != "" {
+		if !slices.Contains(cfg.Staff.Names, old) {
+			cfg.Staff.Names = append([]string{old}, cfg.Staff.Names...)
+		}
+		if cfg.Staff.Current == "" {
+			cfg.Staff.Current = old
+		}
+		cfg.TravelExpense.Employee = ""
+	}
+	// Rows added on the web interface and left empty, and names given twice, are not employees.
+	var names []string
+	for _, n := range cfg.Staff.Names {
+		if n = strings.TrimSpace(n); n != "" && !slices.Contains(names, n) {
+			names = append(names, n)
+		}
+	}
+	cfg.Staff.Names, cfg.Staff.Current = names, strings.TrimSpace(cfg.Staff.Current)
+	// An employee gone takes their login along, and their authenticator.
+	for name := range cfg.Staff.Logins {
+		if !slices.Contains(names, name) {
+			delete(cfg.Staff.Logins, name)
+		}
+	}
+	for name := range cfg.Staff.TOTP {
+		if !slices.Contains(names, name) {
+			delete(cfg.Staff.TOTP, name)
+		}
+	}
+	if !slices.Contains(cfg.Staff.Names, cfg.Staff.Current) {
+		cfg.Staff.Current = ""
+		if len(cfg.Staff.Names) > 0 {
+			cfg.Staff.Current = cfg.Staff.Names[0]
+		}
+	}
+}
+
+// applyDefaults fills in what is left empty with its default.
+func applyDefaults(cfg *Config) {
+	if cfg.Mail.From == "" {
+		cfg.Mail.From = cfg.Mail.Username
+	}
+	if cfg.AppleInvoice.Filter.Count == 0 {
+		cfg.AppleInvoice.Filter.Count = 1000
+	}
+	if cfg.AppleInvoice.Filter.From == "" {
+		cfg.AppleInvoice.Filter.From = "apple.com"
+	}
+	if cfg.AppleInvoice.Filter.Subject == "" {
+		cfg.AppleInvoice.Filter.Subject = "Deine Rechnung von Apple"
+	}
+	if len(cfg.AppleInvoice.Filter.Folders) == 0 {
+		cfg.AppleInvoice.Filter.Folders = []string{"INBOX", "Rechnungen"}
+	}
+	if cfg.MailReceipts.Count == 0 {
+		cfg.MailReceipts.Count = 1000
+	}
+	if len(cfg.MailReceipts.Folders) == 0 {
+		cfg.MailReceipts.Folders = []string{"INBOX", "Rechnungen"}
+	}
+	if cfg.InvoiceMails.Count == 0 {
+		cfg.InvoiceMails.Count = 1000
+	}
+	if len(cfg.InvoiceMails.Folders) == 0 {
+		cfg.InvoiceMails.Folders = []string{"INBOX"}
+	}
+	if cfg.Archive.Folder == "" {
+		cfg.Archive.Folder = "Belege/{YYYY}/{MM}"
+	}
+	if cfg.VodafoneInvoice.FallbackToLastMonth == nil {
+		t := true
+		cfg.VodafoneInvoice.FallbackToLastMonth = &t
+	}
+	if cfg.VodafoneInvoice.StayLoggedIn == nil {
+		t := true
+		cfg.VodafoneInvoice.StayLoggedIn = &t
+	}
+	if cfg.HarvestInvoice.SkipExisting == nil {
+		t := true
+		cfg.HarvestInvoice.SkipExisting = &t
+	}
+	if cfg.Web.Listen == "" {
+		cfg.Web.Listen = ":8595"
+	}
+}
+
+// anthropicToRule makes the Anthropic module of before 1.25 a rule of mail-receipts, as it is
+// since: its filter the rule — the receipt PDF of each mail, not the invoice beside it — and its
+// schedule entry mail-receipts', unless that has one already.
+func anthropicToRule(cfg *Config) {
+	scheduled := -1
+	for i, e := range cfg.Schedule {
+		if e.Job == "anthropic-invoice" {
+			scheduled = i
+		}
+	}
+	if cfg.AnthropicInvoice == nil && scheduled < 0 {
+		return
+	}
+	var f MailFilterConfig
+	if cfg.AnthropicInvoice != nil {
+		f = cfg.AnthropicInvoice.Filter
+	}
+	has := false
+	for _, r := range cfg.MailReceipts.Rules {
+		has = has || strings.EqualFold(r.Name, "Anthropic")
+	}
+	if !has {
+		rule := mailreceipts.Rule{Name: "Anthropic", From: f.From, Subject: f.Subject, Attachment: "receipt"}
+		if rule.From == "" {
+			rule.From = "mail.anthropic.com, stripe.com"
+		}
+		if rule.Subject == "" {
+			rule.Subject = "Your receipt from Anthropic"
+		}
+		cfg.MailReceipts.Rules = append([]mailreceipts.Rule{rule}, cfg.MailReceipts.Rules...)
+	}
+	if len(cfg.MailReceipts.Folders) == 0 && len(f.Folders) > 0 {
+		cfg.MailReceipts.Folders = f.Folders
+	}
+	if cfg.MailReceipts.Count == 0 && f.Count > 0 {
+		cfg.MailReceipts.Count = f.Count
+	}
+	if scheduled >= 0 {
+		taken := slices.ContainsFunc(cfg.Schedule, func(e ScheduleEntry) bool { return e.Job == "mail-receipts" })
+		if taken {
+			cfg.Schedule = slices.Delete(cfg.Schedule, scheduled, scheduled+1)
+		} else {
+			cfg.Schedule[scheduled].Job = "mail-receipts"
+		}
+	}
+	cfg.AnthropicInvoice = nil
+}
+
+const Version = "1.32.0"
+
+// logOut is where all module log output is written. Defaults to stderr;
+// main() tees it to a log file next to the executable at startup.
+var LogOut io.Writer = os.Stderr

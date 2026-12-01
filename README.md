@@ -763,56 +763,35 @@ invoice-mails:
 
 ```
 feed-my-accounting/
-├── browser/
-│   ├── browser.go                # shared headless Chrome context
-│   ├── human.go                  # typing as a person does, checked before sending
-│   ├── live.go                   # the live view: a page handed over to a person
-│   └── handover.go               # logging in by hand, the same for Amazon and Vodafone
-├── email/
-│   └── email.go                  # shared SMTP sending + IMAP fetching
-├── travel-expense/
-│   ├── travel-expense.go          # Config, day plan, Generate(), Send(), Run()
-│   ├── doc.go                     # document content builders
-│   └── pdf.go                     # the PDF's layout
-├── pdfdoc/
-│   └── pdfdoc.go                 # shared PDF basics: A4 pages, blocks never split, Document
-├── mail-receipts/
-│   └── mailreceipts.go            # rules, the PDFs of their mails and their names
-├── apple-invoice/
-│   ├── apple-invoice.go            # Config, Run(), invoice parsing
-│   └── pdf.go                      # HTML→PDF conversion, HTML cleanup
-├── amazon-invoice/
-│   └── amazon.go                   # Config, login with the live view, orders, invoice PDFs
-├── vodafone-invoice/
-│   └── vodafone-invoice.go         # Config, browser automation, Run()
-├── harvest-invoice/
-│   ├── harvest.go                 # Config, Run(), CreateDraft()
-│   ├── api.go                     # Harvest API v2: a month's time entries, the project budgets, the company
-│   ├── worklog.go                 # the work log PDF, as Harvest's detailed time report
-│   ├── logo.go                    # the company's logo, scaled down for the work log
-│   ├── parser.go                  # a dropped work log PDF: hours and period, for Manuelle Eingabe
-│   └── sevdesk.go                 # sevDesk browser automation (login, form, save, duplicate check)
-├── web/                           # the web interface's page, embedded in the binary
-├── main.go                        # CLI entry point and config mapping
-├── config.go                      # unified YAML config structs, loading and saving
-├── server.go                      # web interface: pages and JSON API
-├── auth.go                        # logins per employee, sessions, home network only
-├── totp.go                        # 2FA: Google Authenticator codes, browsers trusted 30 days
-├── logins.go                      # the login gate: Amazon and Vodafone not too often
-├── jobs.go                        # runs one job at a time, keeps its output
-├── schedule.go                    # cron expressions and the built-in scheduler
-├── ledger.go                      # every receipt sent, once: feed-my-accounting-sent.json
-├── filed.go                       # receipts filed by hand in the storage, not sent again
-├── closing.go                     # the month's books per source, and its state
-├── notify.go                      # Pushover: failed runs, and the closing day
-├── advisor.go                     # the tax adviser's mail, the month's receipts zipped
-├── archive.go                     # receipts copied to the storage with rclone
-├── paperless.go                   # receipts uploaded to Paperless-ngx, waiting while it is off
-├── invoicemails.go                # the customers' invoices from sevDesk's copies, stored
+├── main.go                        # command line: a module, all of them, or the web interface
+├── internal/
+│   ├── config/                    # config.yaml: company, staff, mail, archive, modules, schedule
+│   ├── ledger/                    # every receipt sent or filed, once; a month's receipts
+│   ├── logins/                    # the login gate: Amazon and Vodafone not too often
+│   ├── notify/                    # Pushover
+│   ├── paperless/                 # uploads to Paperless-ngx, waiting while it is off
+│   ├── archive/                   # receipts copied to the storage with rclone
+│   ├── invoices/                  # the customers' invoices from sevDesk's copies, invoice and work log apart
+│   ├── modules/                   # each module run with its settings
+│   ├── jobs/                      # one job at a time, its output kept; the built-in scheduler
+│   ├── closing/                   # the month's books per source; the tax adviser's mail
+│   ├── web/                       # the web interface: login, 2FA, the API, the live view
+│   │   └── static/                # the page itself, embedded
+│   ├── travelexpense/             # Reisekosten: day plan, documents, PDF
+│   ├── mailreceipts/              # receipts from mail by rules
+│   ├── apple/                     # Apple invoices from mail, HTML to PDF
+│   ├── amazon/                    # Amazon Business invoices, with the live view
+│   ├── vodafone/                  # MeinVodafone invoices, browser automation
+│   ├── harvest/                   # Harvest hours, the work log PDF, the sevDesk draft
+│   ├── browser/                   # headless Chrome, typing as a person, the live view, handover
+│   ├── email/                     # SMTP sending, IMAP fetching
+│   └── pdfdoc/                    # PDF basics: A4 pages, blocks never split
 ├── feed-my-accounting.service     # systemd unit for the web interface
 ├── config.yaml.example
 └── go.mod
 ```
+
+Each package of the first group uses only those above it; the modules below are used by `modules`, `jobs` and `web`.
 
 ## Changelog
 

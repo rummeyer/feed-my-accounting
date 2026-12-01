@@ -1,0 +1,355 @@
+package ledger
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"feed-my-accounting/internal/config"
+	"feed-my-accounting/internal/email"
+)
+
+// The ledger keeps what went to the books: every receipt mailed, and for each source and month
+// when it was last looked at — found nothing is something too. It keeps a receipt from going to
+// sevDesk's Autobox twice, which would book it twice, and it is what the month's closing shows.
+// One file beside the configuration, read and written on each use: the command line and the
+// web interface share it.
+
+// ledgerFile is the ledger's name beside the configuration.
+const ledgerFile = "feed-my-accounting-sent.json"
+
+// SentDoc is one receipt mailed, or one invoice drafted in sevDesk.
+type SentDoc struct {
+	Source string    `json:"source"` // Amazon, Apple, Reisekosten, Kundenrechnung, a mail rule's name…
+	Name   string    `json:"name"`
+	Key    string    `json:"key,omitempty"`
+	Hash   string    `json:"hash,omitempty"` // SHA-256 of the file
+	Size   int       `json:"size,omitempty"`
+	Month  string    `json:"month"` // 2026-11: the receipt's, as its name begins, else when it was sent
+	At     time.Time `json:"at"`
+	// Filed is a receipt not sent but found in the storage, put there by hand — booked by hand.
+	Filed string `json:"filed,omitempty"` // its name there
+	// Private is a receipt paid privately: not the company's to book. It stays in the ledger, so
+	// it is never sent again, cannot be taken out to go again, and is left out of the tax
+	// adviser's zip.
+	Private bool `json:"private,omitempty"`
+}
+
+// ledgerData is the ledger's file: what was sent, when each source last looked at a month, and
+// when the tax adviser was told of one.
+type LedgerData struct {
+	Docs []SentDoc `json:"docs"`
+	// Checked is when each source last looked at a month, by source and month: 2026-11.
+	Checked map[string]map[string]time.Time `json:"checked"`
+	// Again are the receipts taken out to go again: past what the storage has filed by hand.
+	Again []SentDoc `json:"again,omitempty"`
+	// Informed is when the tax adviser was told a month is booked, by month: 2026-11.
+	Informed map[string]time.Time `json:"informed,omitempty"`
+}
+
+// Ledger is the ledger in its file.
+type Ledger struct {
+	path string
+	mu   sync.Mutex
+}
+
+// ledgers are the ledgers by file, one each: a run and the page share its lock.
+var ledgers sync.Map
+
+// ledgerOf is the ledger beside the configuration.
+func LedgerOf(cfg *config.Config) *Ledger {
+	path := filepath.Join(cfg.Dir, ledgerFile)
+	l, _ := ledgers.LoadOrStore(path, &Ledger{path: path})
+	return l.(*Ledger)
+}
+
+// read is the ledger as saved; empty if there is none yet.
+func (l *Ledger) read() (LedgerData, error) {
+	var d LedgerData
+	raw, err := os.ReadFile(l.path)
+	if errors.Is(err, os.ErrNotExist) {
+		return d, nil
+	}
+	if err != nil {
+		return d, err
+	}
+	return d, json.Unmarshal(raw, &d)
+}
+
+// write saves the ledger, by a file beside it renamed over it: never half written.
+func (l *Ledger) write(d LedgerData) error {
+	raw, err := json.MarshalIndent(d, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := l.path + ".tmp"
+	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, l.path)
+}
+
+// change reads the ledger, changes it and writes it back.
+func (l *Ledger) change(f func(*LedgerData)) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	d, err := l.read()
+	if err != nil {
+		return err
+	}
+	f(&d)
+	return l.write(d)
+}
+
+// Data is the ledger as it is.
+func (l *Ledger) Data() (LedgerData, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.read()
+}
+
+// hashOf is a file's SHA-256; none of no file — a draft in sevDesk has none.
+func HashOf(data []byte) string {
+	if len(data) == 0 {
+		return ""
+	}
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+// sentBefore is the receipt as the ledger has it, if it does: the same file, or the same receipt
+// by its key. Entries from before keys, without one, go by their name.
+func sentBefore(docs []SentDoc, source string, a email.Attachment) (SentDoc, bool) {
+	hash := HashOf(a.Data)
+	for _, d := range docs {
+		if hash != "" && d.Hash == hash {
+			return d, true
+		}
+		if d.Source != source {
+			continue
+		}
+		if (a.Key != "" && d.Key == a.Key) || (d.Key == "" && d.Name == a.Filename) {
+			return d, true
+		}
+	}
+	return SentDoc{}, false
+}
+
+// Sent says whether a receipt was mailed before, or found filed by hand, and when.
+func (l *Ledger) Sent(source string, a email.Attachment) (string, bool, error) {
+	d, err := l.Data()
+	if err != nil {
+		return "", false, fmt.Errorf("ledger: %w", err)
+	}
+	doc, ok := sentBefore(d.Docs, source, a)
+	if !ok {
+		return "", false, nil
+	}
+	if doc.Private {
+		return "marked private — not booked", true, nil
+	}
+	if doc.Filed != "" {
+		return "filed by hand as " + doc.Filed, true, nil
+	}
+	return "sent on " + doc.At.Local().Format("02.01.2006 15:04") + " already", true, nil
+}
+
+// again says whether a receipt was taken out to go again.
+func (l *Ledger) again(source string, a email.Attachment) bool {
+	d, err := l.Data()
+	if err != nil {
+		return false
+	}
+	_, ok := sentBefore(d.Again, source, a)
+	return ok
+}
+
+// RecordFiled notes a receipt found in the storage, filed by hand, as booked.
+func (l *Ledger) RecordFiled(source string, a email.Attachment, filed string) error {
+	now := time.Now()
+	return l.change(func(d *LedgerData) {
+		if _, ok := sentBefore(d.Docs, source, a); ok {
+			return
+		}
+		doc := SentDoc{Source: source, Name: a.Filename, Key: a.Key, Hash: HashOf(a.Data), Size: len(a.Data), Month: docMonth(a.Filename, now), At: now, Filed: filed}
+		d.Docs = append(d.Docs, doc)
+		markChecked(d, source, doc.Month, now)
+	})
+}
+
+// Record notes receipts as mailed now, and their months as looked at.
+func (l *Ledger) Record(source string, files []email.Attachment) error {
+	now := time.Now()
+	return l.change(func(d *LedgerData) {
+		for _, f := range files {
+			if _, ok := sentBefore(d.Docs, source, f); ok {
+				continue
+			}
+			doc := SentDoc{Source: source, Name: f.Filename, Key: f.Key, Hash: HashOf(f.Data), Size: len(f.Data), Month: docMonth(f.Filename, now), At: now}
+			d.Docs = append(d.Docs, doc)
+			markChecked(d, source, doc.Month, now)
+			// Sent again as asked: no longer waiting to.
+			d.Again = slices.DeleteFunc(d.Again, func(a SentDoc) bool {
+				_, same := sentBefore([]SentDoc{a}, source, f)
+				return same
+			})
+		}
+	})
+}
+
+// Checked notes that a source looked at a month now, whatever it found.
+func (l *Ledger) Checked(source string, month time.Time) error {
+	return l.change(func(d *LedgerData) { markChecked(d, source, month.Format("2006-01"), time.Now()) })
+}
+
+// markChecked notes that source looked at month at at.
+func markChecked(d *LedgerData, source, month string, at time.Time) {
+	if d.Checked == nil {
+		d.Checked = map[string]map[string]time.Time{}
+	}
+	if d.Checked[source] == nil {
+		d.Checked[source] = map[string]time.Time{}
+	}
+	d.Checked[source][month] = at
+}
+
+// Inform notes that the tax adviser was told the month is booked, now.
+func (l *Ledger) Inform(month time.Time) error {
+	return l.change(func(d *LedgerData) {
+		if d.Informed == nil {
+			d.Informed = map[string]time.Time{}
+		}
+		d.Informed[month.Format("2006-01")] = time.Now()
+	})
+}
+
+// errPrivate is a receipt marked private asked to go again: the mark must go first.
+var ErrPrivate = errors.New("marked private")
+
+// isDoc says whether doc is the receipt of source by id: its hash, or its name for one without.
+func isDoc(doc SentDoc, source, id string) bool {
+	return doc.Source == source && (doc.Hash == id || doc.Hash == "" && doc.Name == id)
+}
+
+// SetPrivate marks a receipt as paid privately, or takes the mark off; the receipt as it is then.
+func (l *Ledger) SetPrivate(source, id string, private bool) (SentDoc, bool, error) {
+	var found SentDoc
+	ok := false
+	err := l.change(func(d *LedgerData) {
+		for i := range d.Docs {
+			if isDoc(d.Docs[i], source, id) {
+				d.Docs[i].Private = private
+				found, ok = d.Docs[i], true
+			}
+		}
+	})
+	return found, ok, err
+}
+
+// privateDocs are the receipts marked private, by hash and by name: the zip leaves them out.
+func PrivateDocs(d LedgerData) (hashes, names map[string]bool) {
+	hashes, names = map[string]bool{}, map[string]bool{}
+	for _, doc := range d.Docs {
+		if doc.Private {
+			if doc.Hash != "" {
+				hashes[doc.Hash] = true
+			}
+			names[doc.Name] = true
+		}
+	}
+	return hashes, names
+}
+
+// Forget takes a receipt out of the ledger, by its hash, or by name for one without: it may be
+// mailed again. Not one marked private: errPrivate.
+func (l *Ledger) Forget(source, id string) (bool, error) {
+	found, private := false, false
+	err := l.change(func(d *LedgerData) {
+		d.Docs = slices.DeleteFunc(d.Docs, func(doc SentDoc) bool {
+			if doc.Private && isDoc(doc, source, id) {
+				private = true
+				return false
+			}
+			gone := isDoc(doc, source, id)
+			if gone {
+				found = true
+				// Past the storage too: what is filed by hand there goes all the same.
+				d.Again = append(d.Again, doc)
+			}
+			return gone
+		})
+	})
+	if err == nil && private {
+		return false, ErrPrivate
+	}
+	return found, err
+}
+
+// docMonth is a receipt's month as its name begins, 11_2026_…: 2026-11; else at's.
+func docMonth(name string, at time.Time) string {
+	if m := receiptMonth.FindStringSubmatch(filepath.Base(name)); m != nil {
+		return m[2] + "-" + m[1]
+	}
+	return at.Format("2006-01")
+}
+
+// noteChecked notes in the ledger that a source looked at a month, saying so in the log should
+// the ledger fail: the run went well all the same.
+func NoteChecked(cfg *config.Config, source string, month time.Time) {
+	if cfg.Dir == "" {
+		return
+	}
+	if err := LedgerOf(cfg).Checked(source, month); err != nil {
+		ArchiveLog.Printf("WARNING: ledger: %v", err)
+	}
+}
+
+// ledgerMail is the mail configuration with the ledger: receipts not mailed twice. None without a
+// configuration's folder, as in tests.
+func LedgerMail(cfg *config.Config) email.MailConfig {
+	mail := cfg.Mail
+	if cfg.Dir != "" {
+		mail.Ledger = LedgerOf(cfg)
+	}
+	return mail
+}
+
+// recordDraft notes a draft invoice made in sevDesk for a month: the month's Kundenrechnung, with
+// its work log's name if there is one.
+func RecordDraft(cfg *config.Config, month time.Time, name string) {
+	if cfg.Dir == "" {
+		return
+	}
+	if name == "" {
+		name = month.Format("01_2006") + "_Rechnung_Entwurf"
+	}
+	draft := email.Attachment{Filename: name, Key: "draft-" + month.Format("2006-01")}
+	if err := LedgerOf(cfg).Record(JobSources["harvest-invoice"], []email.Attachment{draft}); err != nil {
+		ArchiveLog.Printf("WARNING: ledger: %v", err)
+	}
+}
+
+// sourceName is the ledger's name for a job's source: Apple for apple-invoice.
+func SourceName(job string) string {
+	if name, ok := JobSources[job]; ok {
+		return name
+	}
+	return strings.TrimSuffix(job, "-invoice")
+}
+
+// jobSources are the sources by the jobs that fetch them.
+var JobSources = map[string]string{
+	"travel-expense":   "Reisekosten",
+	"harvest-invoice":  "Kundenrechnung",
+	"amazon-invoice":   "Amazon",
+	"apple-invoice":    "Apple",
+	"vodafone-invoice": "Vodafone",
+}

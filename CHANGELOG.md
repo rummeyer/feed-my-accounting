@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.32.0] - 2026-12-01
+
+### Changed
+
+- **The code in packages** under `internal/`: the settings, the ledger, the login gate,
+  notifications, Paperless, the archive, the invoices from the mailbox, the modules, the jobs
+  and the schedule, the closing, and the web interface — each using only those before it —
+  beside the modules, now `internal/amazon`, `internal/vodafone`, `internal/harvest` and the
+  rest; the page's files in `internal/web/static/`. Nothing else changed.
+
 ## [1.31.0] - 2026-11-30
 
 ### Changed
