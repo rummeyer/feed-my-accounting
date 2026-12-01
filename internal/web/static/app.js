@@ -1809,7 +1809,7 @@ function totpCell(name, has) {
   if (!has || !settings.logins?.[name]) return el('span');
   // One button: set up while there is none, removed while there is — a new phone is both.
   if (settings.totp?.[name]) {
-    return button(T('2FA entfernen', 'Remove 2FA'), 'link', async () => {
+    return button(T('2FA entfernen', 'Remove 2FA'), 'slim', async () => {
       if (!(await ask(T(`Authenticator von ${name} entfernen? Von außen reicht dann das Passwort.`, `Remove ${name}'s authenticator? From outside the password is then enough.`),
         { yes: T('Entfernen', 'Remove') }))) return;
       try {
@@ -1821,7 +1821,7 @@ function totpCell(name, has) {
       }
     });
   }
-  return button(T('2FA einrichten', 'Set up 2FA'), 'link', async (b) => {
+  return button(T('2FA einrichten', 'Set up 2FA'), 'slim', async (b) => {
     b.disabled = true;
     try {
       totpDialog(name, await api('POST', '/api/totp/setup', { name }));
