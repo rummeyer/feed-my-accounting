@@ -180,9 +180,9 @@ The page holds the keys to your mail, Vodafone, Harvest and sevDesk accounts, so
 
 Every employee can have a **password** (Einstellungen › Mitarbeiter, at least 8 characters, kept only as a bcrypt hash in `staff.logins`). As soon as one has, every page and call needs a session:
 
-- **The email** is what one logs in with, at home and from outside — typed, no list of employees shows; set beside the employee's name (`staff.emails`), a mail address and none twice, whatever its case. An employee without an email yet logs in by the name until one is set, so no one is locked out.
-- **At home** the password too, for an employee who has one; never the 2FA code: someone there is in the home network already. A lockout at home is the address's own: the one of all logins from outside, a botnet trying, does not keep the home network out.
-- **From outside** — `web.homeOnly` switched off, through a reverse proxy with HTTPS — email and password always.
+- **Email and password**, always, at home and from outside — typed, no list of employees shows; the email set beside the employee's name (`staff.emails`), a mail address and none twice, whatever its case. An employee without an email yet logs in by the name until one is set; one without a password gets in nowhere.
+- **At home** never the 2FA code: someone there is in the home network already. A lockout at home is the address's own: the one of all logins from outside, a botnet trying, does not keep the home network out.
+- **From outside** — `web.homeOnly` switched off, through a reverse proxy with HTTPS — **2FA is a must**: an employee without it gets no login from there, and a session begun at home does not count there either.
 
 <p align="center"><img src="docs/login.png" alt="The login page from outside: the employee's name typed, Max Mustermann, and the password field beneath, with Anmelden" width="480"></p>
 

@@ -19,6 +19,19 @@ import (
 
 // testServer is the web interface on a configuration of two employees, the first with the
 // password "geheim123" when withLogin.
+// testTOTP is Max's authenticator in the tests.
+const testTOTP = "JBSWY3DPEHPK3PXP"
+
+// code is Max's authenticator code now — the codes taken before forgotten, so that each login
+// of a test may give one.
+func code(s *server) string {
+	s.totp.mu.Lock()
+	s.totp.used = nil
+	s.totp.mu.Unlock()
+	c, _ := totpCode(testTOTP, totpStep(time.Now()))
+	return c
+}
+
 func testServer(t *testing.T, withLogin bool, homeOnly bool) *server {
 	t.Helper()
 	dir := t.TempDir()
@@ -29,6 +42,8 @@ func testServer(t *testing.T, withLogin bool, homeOnly bool) *server {
 			t.Fatal(err)
 		}
 		cfg += "    logins:\n        Max Mustermann: " + hash + "\n"
+		// From outside 2FA is a must: Max has an authenticator, its code made by code().
+		cfg += "    totp:\n        Max Mustermann: " + testTOTP + "\n"
 	}
 	if !homeOnly {
 		cfg += "web:\n    homeOnly: false\n"
@@ -86,9 +101,9 @@ func TestLogin(t *testing.T) {
 			t.Errorf("%s before logging in: %d", path, w.Code)
 		}
 	}
-	// At home the name for an employee without a password; with one, the password too — no code.
-	if w := call(s, "POST", "/api/login", home, `{"name":"Erika Musterfrau"}`); w.Code != http.StatusOK {
-		t.Errorf("at home, by name: %d %s", w.Code, w.Body)
+	// At home the password too, always — no code; an employee without one gets in nowhere.
+	if w := call(s, "POST", "/api/login", home, `{"name":"Erika Musterfrau"}`); w.Code != http.StatusUnauthorized {
+		t.Errorf("at home, without a password set: %d %s", w.Code, w.Body)
 	}
 	if w := call(s, "POST", "/api/login", home, `{"name":"Max Mustermann"}`); w.Code != http.StatusUnauthorized {
 		t.Errorf("at home, Max without his password: %d", w.Code)
@@ -96,7 +111,7 @@ func TestLogin(t *testing.T) {
 	if w := call(s, "POST", "/api/login", home, `{"name":"Nobody"}`); w.Code != http.StatusUnauthorized {
 		t.Errorf("at home, a name that is no employee's: %d", w.Code)
 	}
-	if w := call(s, "GET", "/api/session", home, ""); !strings.Contains(w.Body.String(), `"password":false`) || strings.Contains(w.Body.String(), "Erika Musterfrau") {
+	if w := call(s, "GET", "/api/session", home, ""); !strings.Contains(w.Body.String(), `"password":true`) || strings.Contains(w.Body.String(), "Erika Musterfrau") {
 		t.Errorf("session at home: %s", w.Body)
 	}
 	w := call(s, "POST", "/api/login", home, `{"name":"Max Mustermann","password":"geheim123"}`)
@@ -140,8 +155,8 @@ func TestLoginFromOutside(t *testing.T) {
 	if w := call(s, "GET", "/api/session", other, ""); !strings.Contains(w.Body.String(), `"password":true`) || strings.Contains(w.Body.String(), "Erika") {
 		t.Errorf("session from outside: only those with a password: %s", w.Body)
 	}
-	if w := call(s, "POST", "/api/login", other, `{"name":"Max Mustermann","password":"geheim123"}`); w.Code != http.StatusOK {
-		t.Errorf("right password: %d", w.Code)
+	if w := call(s, "POST", "/api/login", other, `{"name":"Max Mustermann","password":"geheim123","code":"`+code(s)+`"}`); w.Code != http.StatusOK {
+		t.Errorf("right password and code: %d %s", w.Code, w.Body)
 	}
 	for i := 0; i < maxFailures; i++ {
 		call(s, "POST", "/api/login", outside, `{"name":"Max Mustermann","password":"falsch"}`)
@@ -150,7 +165,7 @@ func TestLoginFromOutside(t *testing.T) {
 		t.Errorf("after %d failures, even the right password: %d", maxFailures, w.Code)
 	}
 	// Another address is not locked.
-	if w := call(s, "POST", "/api/login", other, `{"name":"Max Mustermann","password":"geheim123"}`); w.Code != http.StatusOK {
+	if w := call(s, "POST", "/api/login", other, `{"name":"Max Mustermann","password":"geheim123","code":"`+code(s)+`"}`); w.Code != http.StatusOK {
 		t.Errorf("another address: %d", w.Code)
 	}
 }
@@ -171,7 +186,7 @@ func TestBehindCaddy(t *testing.T) {
 	if w := call(s, "GET", "/login", "127.0.0.1:40000", "", viaCaddy("84.150.10.2", "https")); w.Code != http.StatusOK {
 		t.Errorf("from outside through Caddy, homeOnly off: %d", w.Code)
 	}
-	w := call(s, "POST", "/api/login", "127.0.0.1:40000", `{"name":"Max Mustermann","password":"geheim123"}`, viaCaddy("84.150.10.2", "https"))
+	w := call(s, "POST", "/api/login", "127.0.0.1:40000", `{"name":"Max Mustermann","password":"geheim123","code":"`+code(s)+`"}`, viaCaddy("84.150.10.2", "https"))
 	if c := w.Result().Cookies(); w.Code != http.StatusOK || len(c) == 0 || !c[0].Secure {
 		t.Errorf("login through Caddy over HTTPS: %d, cookie %+v", w.Code, c)
 	}
@@ -354,7 +369,7 @@ func TestProxyToken(t *testing.T) {
 		t.Errorf("wrong token taken: %d", w.Code)
 	}
 	// From outside through Caddy: the password, and a Secure cookie.
-	w := call(s, "POST", "/api/login", caddy, `{"name":"Max Mustermann","password":"geheim123"}`, via("caddy-secret", "84.150.10.2"))
+	w := call(s, "POST", "/api/login", caddy, `{"name":"Max Mustermann","password":"geheim123","code":"`+code(s)+`"}`, via("caddy-secret", "84.150.10.2"))
 	if c := w.Result().Cookies(); w.Code != http.StatusOK || len(c) == 0 || !c[0].Secure {
 		t.Errorf("outside through Caddy: %d, cookie %+v", w.Code, c)
 	}
@@ -458,7 +473,7 @@ func TestLoginFromOutsideByEmail(t *testing.T) {
 		t.Errorf("emails kept:\n%s", data)
 	}
 	for _, typed := range []string{"max@firma.example", "Max@Firma.example "} {
-		if w := call(s, "POST", "/api/login", outside, `{"name":"`+typed+`","password":"geheim123"}`); w.Code != http.StatusOK {
+		if w := call(s, "POST", "/api/login", outside, `{"name":"`+typed+`","password":"geheim123","code":"`+code(s)+`"}`); w.Code != http.StatusOK {
 			t.Errorf("login from outside as %q: %d %s", typed, w.Code, w.Body)
 		}
 	}
@@ -472,9 +487,9 @@ func TestLoginFromOutsideByEmail(t *testing.T) {
 	if w := call(s, "POST", "/api/login", home, `{"name":"max@firma.example","password":"geheim123"}`); w.Code != http.StatusOK {
 		t.Errorf("by email at home: %d %s", w.Code, w.Body)
 	}
-	// Erika, no email yet, no password: at home by her name still — none locked out before it is set.
-	if w := call(s, "POST", "/api/login", home, `{"name":"Erika Musterfrau"}`); w.Code != http.StatusOK {
-		t.Errorf("by name without an email set: %d %s", w.Code, w.Body)
+	// Erika, no email yet: by her name — the password a must at home too, and she has none.
+	if w := call(s, "POST", "/api/login", home, `{"name":"Erika Musterfrau"}`); w.Code != http.StatusUnauthorized {
+		t.Errorf("without a password set: %d %s", w.Code, w.Body)
 	}
 	if w := call(s, "POST", "/api/login", outside, `{"name":"erika@firma.example","password":"geheim123"}`); w.Code != http.StatusUnauthorized {
 		t.Errorf("an address no one has: %d", w.Code)
@@ -493,9 +508,9 @@ func TestLoginFromOutsideByEmail(t *testing.T) {
 // An employee removed takes their login: the name of before no longer logs in from outside.
 func TestRemovedEmployeeLogsInNoMore(t *testing.T) {
 	s := testServer(t, true, false)
-	cookie := call(s, "POST", "/api/login", home, `{"name":"Erika Musterfrau"}`).Result().Cookies()[0]
+	cookie := call(s, "POST", "/api/login", home, `{"name":"Max Mustermann","password":"geheim123"}`).Result().Cookies()[0]
 	with := func(r *http.Request) { r.AddCookie(cookie) }
-	if w := call(s, "POST", "/api/login", outside, `{"name":"Max Mustermann","password":"geheim123"}`); w.Code != http.StatusOK {
+	if w := call(s, "POST", "/api/login", outside, `{"name":"Max Mustermann","password":"geheim123","code":"`+code(s)+`"}`); w.Code != http.StatusOK {
 		t.Fatalf("before: %d %s", w.Code, w.Body)
 	}
 	body := `{"Web":{"HomeOnly":false},"Staff":{"Names":["Erika Musterfrau"],"Current":"Erika Musterfrau","Passwords":{"Erika Musterfrau":"sehrgeheim"}}}`
@@ -506,7 +521,33 @@ func TestRemovedEmployeeLogsInNoMore(t *testing.T) {
 	if bytes.Contains(data, []byte("Max Mustermann:")) {
 		t.Errorf("Max's login kept:\n%s", data)
 	}
-	if w := call(s, "POST", "/api/login", outside, `{"name":"Max Mustermann","password":"geheim123"}`); w.Code != http.StatusUnauthorized {
+	if w := call(s, "POST", "/api/login", outside, `{"name":"Max Mustermann","password":"geheim123","code":"`+code(s)+`"}`); w.Code != http.StatusUnauthorized {
 		t.Errorf("removed, still logging in: %d", w.Code)
+	}
+}
+
+// A session begun at home counts from outside only for an employee with 2FA.
+func TestHomeSessionOutsideNeeds2FA(t *testing.T) {
+	s := testServer(t, true, false)
+	// Erika gets a password, no authenticator; Max has both.
+	hash, _ := hashPassword("sehrgeheim")
+	data, _ := os.ReadFile(s.configPath)
+	os.WriteFile(s.configPath, bytes.Replace(data, []byte("    logins:\n"), []byte("    logins:\n        Erika Musterfrau: "+hash+"\n"), 1), 0o600)
+	for _, c := range []struct {
+		name, password string
+		outside        int
+	}{{"Erika Musterfrau", "sehrgeheim", http.StatusUnauthorized}, {"Max Mustermann", "geheim123", http.StatusOK}} {
+		w := call(s, "POST", "/api/login", home, `{"name":"`+c.name+`","password":"`+c.password+`"}`)
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s at home: %d %s", c.name, w.Code, w.Body)
+		}
+		cookie := w.Result().Cookies()[0]
+		with := func(r *http.Request) { r.AddCookie(cookie) }
+		if w := call(s, "GET", "/api/overview", home, "", with); w.Code != http.StatusOK {
+			t.Errorf("%s at home: %d", c.name, w.Code)
+		}
+		if w := call(s, "GET", "/api/overview", outside, "", with); w.Code != c.outside {
+			t.Errorf("%s's session from outside: %d, want %d", c.name, w.Code, c.outside)
+		}
 	}
 }

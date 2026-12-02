@@ -95,14 +95,17 @@ func TestTOTPLogin(t *testing.T) {
 	if w := call(s, "POST", "/api/login", outside, `{"name":"Max Mustermann","password":"geheim123"}`); w.Code != http.StatusUnauthorized {
 		t.Errorf("another browser: %d", w.Code)
 	}
-	// Removed: the trusted browsers forgotten, the password alone again.
+	// Removed: the trusted browsers forgotten — and from outside no login without 2FA.
 	if w := call(s, "POST", "/api/totp/remove", home, `{"name":"Max Mustermann"}`, withSession); w.Code != http.StatusOK {
 		t.Fatalf("remove: %d", w.Code)
 	}
 	if name, _ := s.trusted.who(trusted.Value, false); name != "" {
 		t.Error("still trusted after removing")
 	}
-	if w := call(s, "POST", "/api/login", outside, `{"name":"Max Mustermann","password":"geheim123"}`); w.Code != http.StatusOK {
-		t.Errorf("after removing: %d %s", w.Code, w.Body)
+	if w := call(s, "POST", "/api/login", outside, `{"name":"Max Mustermann","password":"geheim123"}`); w.Code != http.StatusForbidden {
+		t.Errorf("after removing, from outside: %d %s", w.Code, w.Body)
+	}
+	if w := call(s, "POST", "/api/login", home, `{"name":"Max Mustermann","password":"geheim123"}`); w.Code != http.StatusOK {
+		t.Errorf("after removing, at home: %d %s", w.Code, w.Body)
 	}
 }

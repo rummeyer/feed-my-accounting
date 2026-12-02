@@ -400,11 +400,8 @@ func (s *server) session(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusInternalServerError, err)
 		return
 	}
-	// No employees shown: the email is typed, at home too. The password asked for always from
-	// outside; at home for an employee who has one.
-	reply(w, map[string]any{
-		"required": len(cfg.Staff.Logins) > 0, "password": !fromHome(r), "user": s.loggedIn(r),
-	})
+	// No employees shown: the email is typed, at home too, and the password always.
+	reply(w, map[string]any{"required": len(cfg.Staff.Logins) > 0, "password": true, "user": s.loggedIn(r)})
 }
 
 // login checks an employee's name and password and starts a session, its token in a cookie;
@@ -423,28 +420,25 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusInternalServerError, err)
 		return
 	}
-	// At home the email, and the password if the employee has one — no 2FA code: someone there
-	// is in the home network already.
+	// At home the email and the password — no 2FA code: someone there is in the home network
+	// already. A lockout at home is the address's own.
 	if fromHome(r) {
-		name, ok := cfg.Staff.Named(in.Name)
-		if !ok {
-			fail(w, http.StatusUnauthorized, errors.New(say(r, "diese E-Mail gehört keinem Mitarbeiter", "no employee has this email")))
+		name, known := cfg.Staff.Named(in.Name)
+		hash := cfg.Staff.Logins[name]
+		if !known || hash == "" {
+			hash = dummyHash() // as long as for one known: who is there is not told by the time
+		}
+		ip := clientIP(r)
+		if s.failures.lockedHome(ip) {
+			fail(w, http.StatusTooManyRequests, errors.New(say(r, "zu viele Versuche — später wieder", "too many tries — try again later")))
 			return
 		}
-		in.Name = name
-		if hash := cfg.Staff.Logins[in.Name]; hash != "" {
-			ip := clientIP(r)
-			if s.failures.lockedHome(ip) {
-				fail(w, http.StatusTooManyRequests, errors.New(say(r, "zu viele Versuche — später wieder", "too many tries — try again later")))
-				return
-			}
-			if bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Password)) != nil {
-				s.failures.failedHome(ip)
-				fail(w, http.StatusUnauthorized, errors.New(say(r, "Passwort falsch", "wrong password")))
-				return
-			}
+		if bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Password)) != nil || !known || cfg.Staff.Logins[name] == "" {
+			s.failures.failedHome(ip)
+			fail(w, http.StatusUnauthorized, errors.New(say(r, "E-Mail oder Passwort falsch", "wrong email or password")))
+			return
 		}
-		s.startSession(w, r, in.Name)
+		s.startSession(w, r, name)
 		return
 	}
 	ip := clientIP(r)
@@ -469,9 +463,14 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusUnauthorized, errors.New(say(r, "E-Mail oder Passwort falsch", "wrong email or password")))
 		return
 	}
-	// With an authenticator, its code — unless this browser gave one within trustedFor. Asked
-	// for, without one: the password was right, the page shows the field.
-	if secret := cfg.Staff.TOTP[in.Name]; secret != "" && !s.trustedBrowser(r, in.Name) {
+	// From outside, 2FA is a must: the logins of Amazon, Vodafone and sevDesk are behind this page.
+	if cfg.Staff.TOTP[in.Name] == "" {
+		fail(w, http.StatusForbidden, errors.New(say(r, "von außen nur mit 2FA — erst im Heimnetz unter Einstellungen › Mitarbeiter einrichten", "from outside only with 2FA — set it up at home first, under Settings › Employees")))
+		return
+	}
+	// Its code — unless this browser gave one within trustedFor. Asked for, without one: the
+	// password was right, the page shows the field.
+	if secret := cfg.Staff.TOTP[in.Name]; !s.trustedBrowser(r, in.Name) {
 		// askCode answers that the code is wanted: the page shows its screen.
 		askCode := func(msg string) {
 			w.Header().Set("Content-Type", "application/json")
@@ -545,7 +544,15 @@ func (s *server) auth(next http.Handler) http.Handler {
 		if r.URL.Path == "/login" {
 			r.URL.Path = "/login.html"
 		}
-		if required && !open[r.URL.Path] && s.active(w, r) == "" {
+		// From outside, a session counts only for an employee with 2FA: one begun at home without
+		// it does not.
+		user := ""
+		if required && !open[r.URL.Path] {
+			if user = s.active(w, r); user != "" && !fromHome(r) && cfg.Staff.TOTP[user] == "" {
+				user = ""
+			}
+		}
+		if required && !open[r.URL.Path] && user == "" {
 			if strings.HasPrefix(r.URL.Path, "/api/") {
 				fail(w, http.StatusUnauthorized, errors.New(say(r, "nicht angemeldet", "not logged in")))
 			} else {
