@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.34.0] - 2026-12-02
+
 ### Changed
 
 - *Closing* and *Travel* show the current month each time the card is opened — *Closing* no
@@ -25,7 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   showed in German.
 - The note under the employees said the login of before: email and password now, 2FA a must
   from outside.
-
 
 ## [1.33.0] - 2026-12-02
 
