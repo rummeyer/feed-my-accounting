@@ -15,6 +15,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/mail"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -1088,6 +1089,27 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request) {
 		in.Staff.Logins = cfg.Staff.Logins
 		// The authenticators are set up and removed on their own.
 		in.Staff.TOTP = cfg.Staff.TOTP
+		// The mail addresses logged in with: of employees there, each a mail address, none twice.
+		emails := map[string]string{}
+		seen := map[string]string{}
+		for name, email := range in.Staff.Emails {
+			email = strings.TrimSpace(email)
+			if email == "" || !slices.Contains(in.Staff.Names, name) {
+				continue
+			}
+			if a, err := mail.ParseAddress(email); err != nil || a.Address != email {
+				return fmt.Errorf(say(r, "die E-Mail von %s ist keine Mail-Adresse", "the email of %s is no mail address"), name)
+			}
+			if other, ok := seen[strings.ToLower(email)]; ok {
+				return fmt.Errorf(say(r, "%s und %s haben dieselbe E-Mail", "%s and %s have the same email"), other, name)
+			}
+			seen[strings.ToLower(email)] = name
+			emails[name] = email
+		}
+		in.Staff.Emails = emails
+		if len(emails) == 0 {
+			in.Staff.Emails = nil
+		}
 		if in.Staff.Logins == nil {
 			in.Staff.Logins = map[string]string{}
 		}

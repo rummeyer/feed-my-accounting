@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Login by email from outside**: each employee gets a mail address in the settings, beside
+  the name; from outside one logs in with it — whatever its case — and the password (the name
+  still works too). At home the name is chosen, as before.
+
+### Added
+
 - **Einstellungen › Buchhaltung**: the provider, sevDesk or DATEV, with what each needs. The
   sevDesk login moved here from the invoice settings.
 - **DATEV, first step**: the app from the DATEV Developer Portal (client ID, secret, redirect

@@ -419,6 +419,10 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusTooManyRequests, errors.New(say(r, "zu viele Versuche — später wieder", "too many tries — try again later")))
 		return
 	}
+	// From outside the mail address is typed — or the name, as before.
+	if name, ok := cfg.Staff.Named(in.Name); ok {
+		in.Name = name
+	}
 	hash := cfg.Staff.Logins[in.Name]
 	// Compared even without an employee of that name, so the answer takes as long either way.
 	if hash == "" {
@@ -426,7 +430,7 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 	}
 	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Password)) != nil || cfg.Staff.Logins[in.Name] == "" {
 		s.failures.failed(ip)
-		fail(w, http.StatusUnauthorized, errors.New(say(r, "Name oder Passwort falsch", "wrong name or password")))
+		fail(w, http.StatusUnauthorized, errors.New(say(r, "E-Mail oder Passwort falsch", "wrong email or password")))
 		return
 	}
 	// With an authenticator, its code — unless this browser gave one within trustedFor. Asked

@@ -181,7 +181,7 @@ The page holds the keys to your mail, Vodafone, Harvest and sevDesk accounts, so
 Every employee can have a **password** (Einstellungen › Mitarbeiter, at least 8 characters, kept only as a bcrypt hash in `staff.logins`). As soon as one has, every page and call needs a session:
 
 - **At home**, the login page asks only for the employee — a dropdown and *Anmelden*, no password. A password lost is set anew from there; no reset by mail is needed.
-- **From outside** — `web.homeOnly` switched off, through a reverse proxy with HTTPS — it asks for the employee's name, typed — no list of employees shows — and their password.
+- **From outside** — `web.homeOnly` switched off, through a reverse proxy with HTTPS — it asks for the employee's **email**, typed — no list of employees shows — and their password. The email is set beside the employee's name (`staff.emails`), a mail address and none twice; whatever its case, and the name still works too.
 
 <p align="center"><img src="docs/login.png" alt="The login page from outside: the employee's name typed, Max Mustermann, and the password field beneath, with Anmelden" width="480"></p>
 

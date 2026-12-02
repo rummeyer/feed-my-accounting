@@ -439,3 +439,36 @@ func TestLockoutDoubles(t *testing.T) {
 		t.Error("an address quiet for a day is still remembered")
 	}
 }
+
+// From outside one logs in with the mail address set with the employee — whatever its case —
+// or the name, as before.
+func TestLoginFromOutsideByEmail(t *testing.T) {
+	s := testServer(t, true, false)
+	body := `{"Web":{"HomeOnly":false},"Staff":{"Names":["Max Mustermann","Erika Musterfrau"],"Current":"Max Mustermann","Emails":{"Max Mustermann":" max@firma.example ","Gone":"gone@firma.example"}}}`
+	cookie := call(s, "POST", "/api/login", home, `{"name":"Max Mustermann"}`).Result().Cookies()[0]
+	with := func(r *http.Request) { r.AddCookie(cookie) }
+	if w := call(s, "PUT", "/api/settings", home, body, with); w.Code != http.StatusOK {
+		t.Fatalf("saving: %d %s", w.Code, w.Body)
+	}
+	data, _ := os.ReadFile(s.configPath)
+	if !bytes.Contains(data, []byte("Max Mustermann: max@firma.example")) || bytes.Contains(data, []byte("gone@")) {
+		t.Errorf("emails kept:\n%s", data)
+	}
+	for _, typed := range []string{"max@firma.example", "Max@Firma.example ", "Max Mustermann"} {
+		if w := call(s, "POST", "/api/login", outside, `{"name":"`+typed+`","password":"geheim123"}`); w.Code != http.StatusOK {
+			t.Errorf("login from outside as %q: %d %s", typed, w.Code, w.Body)
+		}
+	}
+	if w := call(s, "POST", "/api/login", outside, `{"name":"erika@firma.example","password":"geheim123"}`); w.Code != http.StatusUnauthorized {
+		t.Errorf("an address no one has: %d", w.Code)
+	}
+	// Not a mail address, or the same twice: refused.
+	for _, bad := range []string{
+		`{"Staff":{"Names":["Max Mustermann","Erika Musterfrau"],"Emails":{"Max Mustermann":"max"}}}`,
+		`{"Staff":{"Names":["Max Mustermann","Erika Musterfrau"],"Emails":{"Max Mustermann":"a@firma.example","Erika Musterfrau":"A@firma.example"}}}`,
+	} {
+		if w := call(s, "PUT", "/api/settings", home, bad, with); w.Code == http.StatusOK {
+			t.Errorf("taken: %s", bad)
+		}
+	}
+}

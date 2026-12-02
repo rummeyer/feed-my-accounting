@@ -21,6 +21,11 @@ if (LANG === 'en') document.title = 'Login · feed-my-accounting';
     $('name-typed').id = 'name';
     $('name').hidden = false;
     $('name').required = true;
+    // The mail address, as entered with the employee in the settings.
+    $('name').type = 'email';
+    const label = $('name').closest('label');
+    label.querySelector('span[lang=de]').textContent = 'E-Mail';
+    label.querySelector('span[lang=en]').textContent = 'Email';
   }
   for (const name of names) {
     const o = document.createElement('option');

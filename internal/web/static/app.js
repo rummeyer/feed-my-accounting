@@ -2025,10 +2025,29 @@ function renderStaff(cfg) {
     // Renaming the selected one keeps it selected; the list redraws once the field is left.
     input.addEventListener('input', () => {
       if (staff.Current === staff.Names[i]) staff.Current = input.value;
+      // The mail address goes with the name.
+      if (staff.Emails && staff.Names[i] in staff.Emails) {
+        staff.Emails[input.value] = staff.Emails[staff.Names[i]];
+        delete staff.Emails[staff.Names[i]];
+      }
       staff.Names[i] = input.value;
       refreshSave();
     });
     input.addEventListener('change', changed);
+    // The mail address the employee logs in with from outside.
+    const email = el('input', 'email');
+    email.type = 'email';
+    email.autocomplete = 'off';
+    email.value = staff.Emails?.[name] ?? '';
+    email.placeholder = T('E-Mail für Anmeldung', 'email for login');
+    email.setAttribute('aria-label', T(`E-Mail von ${name || 'dem Mitarbeiter'}`, `Email of ${name || 'the employee'}`));
+    email.addEventListener('input', () => {
+      staff.Emails ??= {};
+      const current = staff.Names[i];
+      if (email.value.trim()) staff.Emails[current] = email.value.trim();
+      else delete staff.Emails[current];
+      refreshSave();
+    });
     // The employee's password for logging in: typed anew, or none any more. Kept only as a hash.
     const has = settings.logins?.[name] && !(staff.NoLogin ?? []).includes(name);
     const password = el('input', 'password');
@@ -2053,7 +2072,7 @@ function renderStaff(cfg) {
       if (staff.Current === name) staff.Current = staff.Names[0] ?? '';
       changed();
     });
-    return el('li', '', pick, input, password, noLogin, totpCell(name, has), remove);
+    return el('li', '', pick, input, email, password, noLogin, totpCell(name, has), remove);
   }));
   const add = button(T('Mitarbeiter hinzufügen', 'Add employee'), '', () => {
     staff.Names.push('');
@@ -2066,8 +2085,8 @@ function renderStaff(cfg) {
   return el('div', '',
     el('p', 'muted', T('Der ausgewählte Mitarbeiter ist Lieferant der Reisekosten; seine Harvest-Stunden ergeben Zeitnachweis und Kundenrechnung — Name wie in Harvest.',
       'The selected employee is the supplier on the travel expenses; their Harvest hours make the work log and the invoice — the name as in Harvest.')),
-    el('p', 'muted', T('Passwort: mindestens 8 Zeichen, nur als Hash gespeichert. Hat einer eines, fragt die Seite nach der Anmeldung (im Heimnetz ohne Passwort); hat keiner eines, antwortet sie nur im Heimnetz.',
-      'Password: at least 8 characters, kept only as a hash. Once anyone has one, the page asks for a login (at home without the password); while no one has, it answers the home network only.')),
+    el('p', 'muted', T('E-Mail und Passwort: damit meldet man sich von außen an; das Passwort mindestens 8 Zeichen, nur als Hash gespeichert. Hat einer eines, fragt die Seite nach der Anmeldung (im Heimnetz nur den Namen); hat keiner eines, antwortet sie nur im Heimnetz.',
+      'Email and password: what one logs in with from outside; the password at least 8 characters, kept only as a hash. Once anyone has one, the page asks for a login (at home just the name); while no one has, it answers the home network only.')),
     el('p', 'muted', T('2FA: von außen nach dem Passwort zusätzlich der Code aus Google Authenticator, je Browser alle 30 Tage; im Heimnetz nie. Wird sofort gespeichert.',
       '2FA: from outside, after the password, the code from Google Authenticator too, every 30 days per browser; never at home. Saved at once.')),
     staff.Names.length ? list : el('p', 'muted', T('Noch niemand eingetragen.', 'No one entered yet.')),

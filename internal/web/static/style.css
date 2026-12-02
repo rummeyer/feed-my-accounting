@@ -416,7 +416,7 @@ ul.rows.staff li input.password { width: 15em; flex: none; }
 /* Employees: columns shared by every row — choice, name, password, its removal, 2FA, the row's
    removal — the buttons' as wide as they are, the gaps between them all the same; a row
    without a password keeps the places empty. */
-ul.rows.staff.employees { display: grid; grid-template-columns: auto minmax(0, 1fr) 15em max-content max-content max-content; column-gap: 24px; }
+ul.rows.staff.employees { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 15em) 15em max-content max-content max-content; column-gap: 24px; }
 ul.rows.staff.employees li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: 24px; }
 ul.rows.staff.employees li .link { white-space: nowrap; }
 /* The 2FA setup dialog: the QR code on white, so the camera reads it in dark mode too. */

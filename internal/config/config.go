@@ -277,10 +277,32 @@ type StaffConfig struct {
 	// TOTP are the employees' authenticator secrets, by name, base32: one set up, its code is
 	// asked from outside after the password. Set up and removed on their own, never sent to the page.
 	TOTP map[string]string `yaml:"totp,omitempty"`
+	// Emails are the employees' mail addresses, by name: what they log in with from outside.
+	Emails map[string]string `yaml:"emails,omitempty"`
 	// Passwords are new ones, from the settings page, by name: hashed into Logins on saving,
 	// never kept as they are. NoLogin are the names whose password goes.
 	Passwords map[string]string `yaml:"-"`
 	NoLogin   []string          `yaml:"-"`
+}
+
+// Named is the employee a login from outside is for: by the mail address typed, else by the
+// name — either whatever its case and spaces around it. Empty, ok false: no one.
+func (s StaffConfig) Named(typed string) (string, bool) {
+	typed = strings.TrimSpace(typed)
+	if typed == "" {
+		return "", false
+	}
+	for _, name := range s.Names {
+		if email := strings.TrimSpace(s.Emails[name]); email != "" && strings.EqualFold(email, typed) {
+			return name, true
+		}
+	}
+	for _, name := range s.Names {
+		if strings.EqualFold(strings.TrimSpace(name), typed) {
+			return name, true
+		}
+	}
+	return "", false
 }
 
 // Config is the whole configuration, config.yaml: a section per module, beside what they share.
