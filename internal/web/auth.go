@@ -419,9 +419,12 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusTooManyRequests, errors.New(say(r, "zu viele Versuche — später wieder", "too many tries — try again later")))
 		return
 	}
-	// From outside the mail address is typed — or the name, as before.
+	// From outside the mail address is typed — or the name, as before: of an employee there,
+	// nobody else's login of before.
 	if name, ok := cfg.Staff.Named(in.Name); ok {
 		in.Name = name
+	} else {
+		in.Name = ""
 	}
 	hash := cfg.Staff.Logins[in.Name]
 	// Compared even without an employee of that name, so the answer takes as long either way.

@@ -472,3 +472,24 @@ func TestLoginFromOutsideByEmail(t *testing.T) {
 		}
 	}
 }
+
+// An employee removed takes their login: the name of before no longer logs in from outside.
+func TestRemovedEmployeeLogsInNoMore(t *testing.T) {
+	s := testServer(t, true, false)
+	cookie := call(s, "POST", "/api/login", home, `{"name":"Erika Musterfrau"}`).Result().Cookies()[0]
+	with := func(r *http.Request) { r.AddCookie(cookie) }
+	if w := call(s, "POST", "/api/login", outside, `{"name":"Max Mustermann","password":"geheim123"}`); w.Code != http.StatusOK {
+		t.Fatalf("before: %d %s", w.Code, w.Body)
+	}
+	body := `{"Web":{"HomeOnly":false},"Staff":{"Names":["Erika Musterfrau"],"Current":"Erika Musterfrau","Passwords":{"Erika Musterfrau":"sehrgeheim"}}}`
+	if w := call(s, "PUT", "/api/settings", home, body, with); w.Code != http.StatusOK {
+		t.Fatalf("removing Max: %d %s", w.Code, w.Body)
+	}
+	data, _ := os.ReadFile(s.configPath)
+	if bytes.Contains(data, []byte("Max Mustermann:")) {
+		t.Errorf("Max's login kept:\n%s", data)
+	}
+	if w := call(s, "POST", "/api/login", outside, `{"name":"Max Mustermann","password":"geheim123"}`); w.Code != http.StatusUnauthorized {
+		t.Errorf("removed, still logging in: %d", w.Code)
+	}
+}

@@ -12,6 +12,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Login by email from outside**: each employee gets a mail address in the settings, beside
   the name; from outside one logs in with it — whatever its case — and the password (the name
   still works too). At home the name is chosen, as before.
+- The GitHub link at the foot of the page, as in mighty-mail-filter.
+
+### Changed
+
+- The employees' rows: name and email alike wide; *Passwort entfernen* gone — an employee who
+  leaves is removed.
+
+### Fixed
+
+- An employee removed took their password and 2FA along no more: the name of before still
+  logged in from outside. Now removed with them, their sessions ended.
 
 ### Added
 

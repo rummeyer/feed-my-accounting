@@ -1131,6 +1131,19 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request) {
 			delete(in.Staff.Logins, name)
 			s.sessions.endFor(name, "")
 		}
+		// An employee removed takes their login with them: password, 2FA and sessions — else the
+		// name of before still logged in from outside.
+		for name := range in.Staff.Logins {
+			if !slices.Contains(in.Staff.Names, name) {
+				delete(in.Staff.Logins, name)
+				s.sessions.endFor(name, "")
+			}
+		}
+		for name := range in.Staff.TOTP {
+			if !slices.Contains(in.Staff.Names, name) {
+				delete(in.Staff.TOTP, name)
+			}
+		}
 		in.Staff.Passwords, in.Staff.NoLogin = nil, nil
 		// A further mailbox's password left empty: the one saved for that address.
 		for i, m := range in.Mail.Mailboxes {

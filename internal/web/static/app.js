@@ -2062,17 +2062,12 @@ function renderStaff(cfg) {
       else delete staff.Passwords[name];
       refreshSave();
     });
-    // Its place kept empty without a password: the columns stay where they are.
-    const noLogin = has ? button(T('Passwort entfernen', 'remove password'), 'link', () => {
-      staff.NoLogin = [...(staff.NoLogin ?? []), name];
-      changed();
-    }) : el('span');
     const remove = removeX(T(`${name || 'Mitarbeiter'} entfernen`, `Remove ${name || 'employee'}`), () => {
       staff.Names.splice(i, 1);
       if (staff.Current === name) staff.Current = staff.Names[0] ?? '';
       changed();
     });
-    return el('li', '', pick, input, email, password, noLogin, totpCell(name, has), remove);
+    return el('li', '', pick, input, email, password, totpCell(name, has), remove);
   }));
   const add = button(T('Mitarbeiter hinzufügen', 'Add employee'), '', () => {
     staff.Names.push('');
