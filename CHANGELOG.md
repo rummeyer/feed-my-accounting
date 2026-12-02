@@ -9,12 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- *Closing* and *Travel* show the current month each time the card is opened — *Closing* no
+  longer the month before until the closing day; ‹ › for others.
+- The README in English throughout, its screenshots taken anew with the page in English.
 - **The password always**, at home too: an employee without one gets in nowhere.
 - **From outside 2FA is a must**, as in mighty-mail-filter: no login from there without it,
   and a session begun at home does not count there for an employee without it.
 - **The login is by email everywhere**: no list of employees on the login page, at home neither,
   and no login by name for an employee whose email is set — one without an email yet logs in by
   the name until it is. The email typed last is filled in.
+
+### Fixed
+
+- In English, the ledger's own sources on *Closing* — *Travel expenses*, *Customer invoice* —
+  showed in German.
+- The note under the employees said the login of before: email and password now, 2FA a must
+  from outside.
+
 
 ## [1.33.0] - 2026-12-02
 

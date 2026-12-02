@@ -219,6 +219,10 @@ async function loadOverview() {
   for (const span of document.querySelectorAll('[data-mail-to]')) span.textContent = mailTo();
 }
 
+// The ledger's own sources by their names on the page: kept in German in the ledger, shown in
+// the page's language. The rules' names are the person's own, as they are.
+const SOURCE_NAMES = { Reisekosten: T('Reisekosten', 'Travel expenses'), Kundenrechnung: T('Kundenrechnung', 'Customer invoice') };
+const sourceName = (source) => SOURCE_NAMES[source] ?? source;
 const SHORT = { 'travel-expense': T('Reisekosten', 'Travel'), 'amazon-invoice': 'Amazon', 'anthropic-invoice': 'Anthropic', 'apple-invoice': 'Apple', 'vodafone-invoice': 'Vodafone', 'harvest-invoice': T('Kundenrechnung', 'Invoice'), 'mail-receipts': T('Weitere Rechnungen', 'Further invoices'), 'invoice-mails': T('Kundenrechnungen', 'Invoices') };
 
 /** "nächster Lauf: Vodafone · Sa., 21.11. 07:30", from the schedule. */
@@ -669,7 +673,8 @@ async function loadTravel() {
   renderTotals();
   renderRanges();
 }
-loaders.travel = () => { loadTravel(); loadSettings(); };
+// Opened, the tab shows the current month — not the one looked at last.
+loaders.travel = () => { month = thisMonth(); loadTravel(); loadSettings(); };
 
 const KIND_TEXT = T({ weekend: '', holiday: 'Feiertag', christmas: 'Weihnachten', blocked: 'gesperrt', home: 'kein Kunde' },
   { weekend: '', holiday: 'holiday', christmas: 'Christmas', blocked: 'blocked', home: 'no client' });
@@ -2080,10 +2085,10 @@ function renderStaff(cfg) {
   return el('div', '',
     el('p', 'muted', T('Der ausgewählte Mitarbeiter ist Lieferant der Reisekosten; seine Harvest-Stunden ergeben Zeitnachweis und Kundenrechnung — Name wie in Harvest.',
       'The selected employee is the supplier on the travel expenses; their Harvest hours make the work log and the invoice — the name as in Harvest.')),
-    el('p', 'muted', T('E-Mail und Passwort: damit meldet man sich von außen an; das Passwort mindestens 8 Zeichen, nur als Hash gespeichert. Hat einer eines, fragt die Seite nach der Anmeldung (im Heimnetz nur den Namen); hat keiner eines, antwortet sie nur im Heimnetz.',
-      'Email and password: what one logs in with from outside; the password at least 8 characters, kept only as a hash. Once anyone has one, the page asks for a login (at home just the name); while no one has, it answers the home network only.')),
-    el('p', 'muted', T('2FA: von außen nach dem Passwort zusätzlich der Code aus Google Authenticator, je Browser alle 30 Tage; im Heimnetz nie. Wird sofort gespeichert.',
-      '2FA: from outside, after the password, the code from Google Authenticator too, every 30 days per browser; never at home. Saved at once.')),
+    el('p', 'muted', T('E-Mail und Passwort: damit meldet man sich an, im Heimnetz wie von außen; das Passwort mindestens 8 Zeichen, nur als Hash gespeichert. Hat einer eines, fragt die Seite nach der Anmeldung; hat keiner eines, antwortet sie nur im Heimnetz.',
+      'Email and password: what one logs in with, at home and from outside; the password at least 8 characters, kept only as a hash. Once anyone has one, the page asks for a login; while no one has, it answers the home network only.')),
+    el('p', 'muted', T('2FA: von außen Pflicht – nach dem Passwort der Code aus Google Authenticator, je Browser alle 30 Tage; im Heimnetz nie. Wird sofort gespeichert.',
+      '2FA: a must from outside — after the password, the code from Google Authenticator, every 30 days per browser; never at home. Saved at once.')),
     staff.Names.length ? list : el('p', 'muted', T('Noch niemand eingetragen.', 'No one entered yet.')),
     el('div', 'actions', add));
 }
@@ -2112,8 +2117,14 @@ function renderClients(cfg) {
 
 // ── Closing: a month's books, source by source ─────────────────────────────
 
-// The month shown: until the closing day the one before, being closed; after it the current one.
+// The month shown: the current one, each time the tab is opened; ‹ › go back and forth from there.
 let closingMonth = null;
+
+/** The first of the current month. */
+function thisMonth() {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), 1);
+}
 
 /** Loads the closing month shown and shows it. */
 async function loadClosing() {
@@ -2126,13 +2137,13 @@ async function loadClosing() {
     return;
   }
   if (!closingMonth) {
-    const now = new Date();
-    closingMonth = new Date(now.getFullYear(), now.getMonth() - (now.getDate() <= data.closingDay ? 1 : 0), 1);
+    closingMonth = thisMonth();
     return loadClosing();
   }
   renderClosing(data);
 }
-loaders.closing = loadClosing;
+// Opened, the tab shows the current month — not the one looked at last.
+loaders.closing = () => { closingMonth = thisMonth(); return loadClosing(); };
 
 $('closing-prev').addEventListener('click', () => { closingMonth.setMonth(closingMonth.getMonth() - 1); loadClosing(); });
 $('closing-next').addEventListener('click', () => { closingMonth.setMonth(closingMonth.getMonth() + 1); loadClosing(); });
@@ -2244,7 +2255,7 @@ function renderClosing(data) {
   state.title = STATE()[data.state];
   state.setAttribute('aria-label', STATE()[data.state]);
   renderAdvisor(data);
-  const open = data.rows.filter((r) => r.open).map((r) => r.source);
+  const open = data.rows.filter((r) => r.open).map((r) => sourceName(r.source));
   const expected = data.rows.filter((r) => r.expected).length;
   const day = `${data.closingDay}.`;
   $('closing-note').textContent = [
@@ -2284,7 +2295,7 @@ function renderClosing(data) {
     if (!sent && !never(r.checked)) lines.push(el('div', 'muted', T(`Nachgesehen ${shortWhen(r.checked)}, kein Beleg für den Monat.`, `Looked ${shortWhen(r.checked)}, no receipt for the month.`)));
     if (r.failed) lines.push(el('div', 'badge failed', `${T('Letzter Lauf fehlgeschlagen', 'Last run failed')} ${never(r.failedAt) ? '' : shortWhen(r.failedAt)}: ${r.failed}`));
     if (r.expected && !never(r.next)) lines.push(el('div', 'muted', `${T('Nächster Lauf', 'Next run')}: ${shortWhen(r.next)}`));
-    const link = el('a', 'source', r.source);
+    const link = el('a', 'source', sourceName(r.source));
     link.href = r.job === 'travel-expense' ? '#travel' : r.job === 'harvest-invoice' ? '#invoice' : '#receipts';
     return el('li', r.open ? 'open' : '', el('div', 'closing-head', link, state), lines.length > 0 && el('div', 'closing-lines small', ...lines));
   }));
@@ -2306,7 +2317,7 @@ $('advisor-send').addEventListener('click', async () => {
   if (!data) return;
   const a = data.advisor;
   const zip = $('advisor-zip').checked;
-  const open = data.rows.filter((r) => r.open).map((r) => r.source);
+  const open = data.rows.filter((r) => r.open).map((r) => sourceName(r.source));
   const lines = [T(`„${a.subject}“ an ${a.to} senden${zip ? ', mit allen Belegen des Monats als ZIP' : ''}?`, `Send “${a.subject}” to ${a.to}${zip ? ', with all of the month\'s receipts as zip' : ''}?`)];
   if (open.length) lines.push(T(`Achtung, noch offen: ${open.join(', ')}.`, `Mind, still open: ${open.join(', ')}.`));
   if (!never(a.informed)) lines.push(T(`Schon informiert am ${shortWhen(a.informed)}.`, `Informed already on ${shortWhen(a.informed)}.`));

@@ -27,7 +27,7 @@
     <rect x="370" y="30" width="140" height="34" rx="17" fill="#fff" stroke="#1f2a44" filter="url(#lift)"/>
     <text x="440" y="52">Web interface</text>
     <rect x="530" y="30" width="140" height="34" rx="17" fill="#fff" stroke="#1f2a44" filter="url(#lift)"/>
-    <text x="600" y="52">Zeitplan · cron</text>
+    <text x="600" y="52">Schedule · cron</text>
     <rect x="690" y="30" width="140" height="34" rx="17" fill="#fff" stroke="#1f2a44" filter="url(#lift)"/>
     <text x="760" y="52">command line</text>
   </g>
@@ -101,7 +101,7 @@
       <rect x="430" y="530" width="8" height="64" rx="3" fill="#fa5d00"/>
     </g>
     <text x="454" y="556" font-size="15" font-weight="700" fill="#1f2a44">harvest-invoice</text>
-    <text x="454" y="578">hours → draft + Zeitnachweis</text>
+    <text x="454" y="578">hours → draft + work log</text>
     <g filter="url(#lift)">
       <rect x="430" y="606" width="340" height="64" rx="8" fill="#fff" stroke="#cfc9bc"/>
       <rect x="430" y="606" width="8" height="64" rx="3" fill="#6fa8dc"/>
@@ -130,7 +130,7 @@
     <text x="948" y="340" fill="#d6333a" font-weight="700">by email · SMTP</text>
 
     <rect x="930" y="376" width="230" height="122" rx="8" fill="#fff" stroke="#1f2a44" stroke-width="1.2" filter="url(#lift)"/>
-    <text x="948" y="404" font-size="15" font-weight="700" fill="#1f2a44">Ledger · Abschluss</text>
+    <text x="948" y="404" font-size="15" font-weight="700" fill="#1f2a44">Ledger · Closing</text>
     <text x="948" y="426">each receipt once, none</text>
     <text x="948" y="444">filed by hand twice;</text>
     <text x="948" y="462">the month at a glance</text>
@@ -143,7 +143,7 @@
     <text x="948" y="606" fill="#d6333a" font-weight="700">headless Chrome</text>
 
     <rect x="930" y="636" width="230" height="70" rx="8" fill="#fff" stroke="#cfc9bc" stroke-dasharray="5 4" filter="url(#lift)"/>
-    <text x="948" y="664" font-size="15" font-weight="700" fill="#1f2a44">Protokoll</text>
+    <text x="948" y="664" font-size="15" font-weight="700" fill="#1f2a44">Log</text>
     <text x="948" y="686">every run's PDFs and log</text>
   </g>
 
@@ -164,6 +164,6 @@
   <!-- Where it runs. -->
   <g font-size="12" fill="#6b7280">
     <rect x="40" y="740" width="1120" height="42" rx="8" fill="#fff" stroke="#e4e0d6"/>
-    <text x="60" y="766">▣ Raspberry Pi · systemd  ·  Caddy in front, HTTPS  ·  login per employee, at home without password  ·  one job at a time</text>
+    <text x="60" y="766">▣ Raspberry Pi · systemd  ·  Caddy in front, HTTPS  ·  login by email and password, 2FA from outside  ·  one job at a time</text>
   </g>
 </svg>
