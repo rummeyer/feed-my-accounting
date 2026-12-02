@@ -86,17 +86,20 @@ func TestLogin(t *testing.T) {
 			t.Errorf("%s before logging in: %d", path, w.Code)
 		}
 	}
-	// At home the name is enough, any employee's, a password or not.
+	// At home the name for an employee without a password; with one, the password too — no code.
 	if w := call(s, "POST", "/api/login", home, `{"name":"Erika Musterfrau"}`); w.Code != http.StatusOK {
 		t.Errorf("at home, by name: %d %s", w.Code, w.Body)
+	}
+	if w := call(s, "POST", "/api/login", home, `{"name":"Max Mustermann"}`); w.Code != http.StatusUnauthorized {
+		t.Errorf("at home, Max without his password: %d", w.Code)
 	}
 	if w := call(s, "POST", "/api/login", home, `{"name":"Nobody"}`); w.Code != http.StatusUnauthorized {
 		t.Errorf("at home, a name that is no employee's: %d", w.Code)
 	}
-	if w := call(s, "GET", "/api/session", home, ""); !strings.Contains(w.Body.String(), `"password":false`) || !strings.Contains(w.Body.String(), "Erika Musterfrau") {
+	if w := call(s, "GET", "/api/session", home, ""); !strings.Contains(w.Body.String(), `"password":false`) || !strings.Contains(w.Body.String(), "Erika Musterfrau") || !strings.Contains(w.Body.String(), `"withPassword":["Max Mustermann"]`) {
 		t.Errorf("session at home: %s", w.Body)
 	}
-	w := call(s, "POST", "/api/login", home, `{"name":"Max Mustermann"}`)
+	w := call(s, "POST", "/api/login", home, `{"name":"Max Mustermann","password":"geheim123"}`)
 	if w.Code != http.StatusOK {
 		t.Fatalf("right password: %d %s", w.Code, w.Body)
 	}
@@ -230,7 +233,7 @@ func TestPasswordsFromSettings(t *testing.T) {
 		// Logged out now that someone has a password.
 		t.Errorf("settings without a session, once there is a password: %d", w.Code)
 	}
-	cookie := call(s, "POST", "/api/login", home, `{"name":"Erika Musterfrau"}`).Result().Cookies()[0]
+	cookie := call(s, "POST", "/api/login", home, `{"name":"Erika Musterfrau","password":"sehrgeheim"}`).Result().Cookies()[0]
 	with := func(r *http.Request) { r.AddCookie(cookie) }
 	w := call(s, "GET", "/api/settings", home, "", with)
 	if strings.Contains(w.Body.String(), "$2") || !strings.Contains(w.Body.String(), `"logins":{"Erika Musterfrau":true}`) {
@@ -343,7 +346,7 @@ func TestProxyToken(t *testing.T) {
 		}
 	}
 	// Caddy in Docker with the token: the visitor at home counts as at home.
-	if w := call(s, "POST", "/api/login", caddy, `{"name":"Max Mustermann"}`, via("caddy-secret", "192.168.178.5")); w.Code != http.StatusOK {
+	if w := call(s, "POST", "/api/login", caddy, `{"name":"Max Mustermann","password":"geheim123"}`, via("caddy-secret", "192.168.178.5")); w.Code != http.StatusOK {
 		t.Errorf("home visitor through Caddy with the token: %d %s", w.Code, w.Body)
 	}
 	// A wrong token: the header is the container's own say.
@@ -363,11 +366,11 @@ func TestManyAddressesTrying(t *testing.T) {
 		addr := fmt.Sprintf("84.150.10.%d:50000", i+1)
 		call(s, "POST", "/api/login", addr, `{"name":"Max Mustermann","password":"falsch123"}`)
 	}
-	// Everyone from outside waits, the right password too; at home no password is asked.
+	// Everyone from outside waits, the right password too; at home the password still lets in.
 	if w := call(s, "POST", "/api/login", "84.150.99.1:50000", `{"name":"Max Mustermann","password":"geheim123"}`); w.Code != http.StatusTooManyRequests {
 		t.Errorf("after %d failures from many addresses: %d", maxAllFailures, w.Code)
 	}
-	if w := call(s, "POST", "/api/login", home, `{"name":"Max Mustermann"}`); w.Code != http.StatusOK {
+	if w := call(s, "POST", "/api/login", home, `{"name":"Max Mustermann","password":"geheim123"}`); w.Code != http.StatusOK {
 		t.Errorf("at home during the wait: %d", w.Code)
 	}
 }
@@ -445,7 +448,7 @@ func TestLockoutDoubles(t *testing.T) {
 func TestLoginFromOutsideByEmail(t *testing.T) {
 	s := testServer(t, true, false)
 	body := `{"Web":{"HomeOnly":false},"Staff":{"Names":["Max Mustermann","Erika Musterfrau"],"Current":"Max Mustermann","Emails":{"Max Mustermann":" max@firma.example ","Gone":"gone@firma.example"}}}`
-	cookie := call(s, "POST", "/api/login", home, `{"name":"Max Mustermann"}`).Result().Cookies()[0]
+	cookie := call(s, "POST", "/api/login", home, `{"name":"Max Mustermann","password":"geheim123"}`).Result().Cookies()[0]
 	with := func(r *http.Request) { r.AddCookie(cookie) }
 	if w := call(s, "PUT", "/api/settings", home, body, with); w.Code != http.StatusOK {
 		t.Fatalf("saving: %d %s", w.Code, w.Body)

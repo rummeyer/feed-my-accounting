@@ -194,8 +194,25 @@ func (f *failures) locked(ip string) bool {
 	return now.Before(f.allUntil) || now.Before(f.m[ip].until)
 }
 
+// lockedHome is locked for an address at home: its own lockout only — the one of all logins
+// from outside, a botnet trying, does not keep the home network out.
+func (f *failures) lockedHome(ip string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return time.Now().Before(f.m[ip].until)
+}
+
 // failed counts a failed login of an address, locking it out once there are too many.
 func (f *failures) failed(ip string) {
+	f.count(ip, true)
+}
+
+// failedHome counts a failed login at home: for its address, not towards the lockout of all.
+func (f *failures) failedHome(ip string) {
+	f.count(ip, false)
+}
+
+func (f *failures) count(ip string, outside bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	now := time.Now()
@@ -221,6 +238,9 @@ func (f *failures) failed(ip string) {
 		got.lockouts++
 	}
 	f.m[ip] = got
+	if !outside {
+		return
+	}
 
 	f.all = append(slices.DeleteFunc(f.all, func(t time.Time) bool { return now.Sub(t) > lockedFor }), now)
 	if len(f.all) >= maxAllFailures {
@@ -386,8 +406,17 @@ func (s *server) session(w http.ResponseWriter, r *http.Request) {
 	if atHome {
 		names = cfg.Staff.Names
 	}
+	// The password: from outside always; at home for an employee who has one.
+	withPassword := []string{}
+	if atHome {
+		for _, name := range names {
+			if cfg.Staff.Logins[name] != "" {
+				withPassword = append(withPassword, name)
+			}
+		}
+	}
 	reply(w, map[string]any{
-		"required": len(cfg.Staff.Logins) > 0, "password": !atHome, "names": names, "user": s.loggedIn(r),
+		"required": len(cfg.Staff.Logins) > 0, "password": !atHome, "withPassword": withPassword, "names": names, "user": s.loggedIn(r),
 	})
 }
 
@@ -407,11 +436,24 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusInternalServerError, err)
 		return
 	}
-	// At home the name is enough: one of the employees.
+	// At home the employee is chosen, and gives the password if they have one — no 2FA code:
+	// someone there is in the home network already.
 	if fromHome(r) {
 		if !slices.Contains(cfg.Staff.Names, in.Name) {
 			fail(w, http.StatusUnauthorized, errors.New(say(r, "diesen Mitarbeiter gibt es nicht", "no such employee")))
 			return
+		}
+		if hash := cfg.Staff.Logins[in.Name]; hash != "" {
+			ip := clientIP(r)
+			if s.failures.lockedHome(ip) {
+				fail(w, http.StatusTooManyRequests, errors.New(say(r, "zu viele Versuche — später wieder", "too many tries — try again later")))
+				return
+			}
+			if bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Password)) != nil {
+				s.failures.failedHome(ip)
+				fail(w, http.StatusUnauthorized, errors.New(say(r, "Passwort falsch", "wrong password")))
+				return
+			}
 		}
 		s.startSession(w, r, in.Name)
 		return

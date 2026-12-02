@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **At home the password too**, for an employee who has one — never the 2FA code; one without
+  a password gets in by the name, as before. Failed tries at home lock only their own address,
+  and do not count towards the lockout of all logins from outside.
 - The employees' rows: name and email alike wide; *Passwort entfernen* gone — an employee who
   leaves is removed.
 

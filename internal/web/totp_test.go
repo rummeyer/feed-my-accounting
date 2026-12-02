@@ -37,7 +37,7 @@ func TestTOTPCode(t *testing.T) {
 func TestTOTPLogin(t *testing.T) {
 	s := testServer(t, true, false)
 	// Logged in at home, the authenticator set up.
-	w := call(s, "POST", "/api/login", home, `{"name":"Max Mustermann"}`)
+	w := call(s, "POST", "/api/login", home, `{"name":"Max Mustermann","password":"geheim123"}`)
 	cookie := w.Result().Cookies()[0]
 	withSession := func(r *http.Request) { r.AddCookie(cookie) }
 	w = call(s, "POST", "/api/totp/setup", home, `{"name":"Max Mustermann"}`, withSession)

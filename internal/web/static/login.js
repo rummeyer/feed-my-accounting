@@ -32,11 +32,17 @@ if (LANG === 'en') document.title = 'Login · feed-my-accounting';
     o.value = o.textContent = name;
     $('name').append(o);
   }
-  // At home the name is enough: no password asked.
-  const password = session?.password !== false;
-  $('password-label').hidden = !password;
-  $('password').required = password;
-  (password ? $('password') : $('name')).focus();
+  // From outside the password always; at home for an employee who has one — shown as the
+  // employee is chosen.
+  const withPassword = session?.withPassword ?? [];
+  const showPassword = () => {
+    const password = session?.password !== false || withPassword.includes($('name').value);
+    $('password-label').hidden = !password;
+    $('password').required = password;
+    return password;
+  };
+  $('name').addEventListener('change', showPassword);
+  (showPassword() ? $('password') : $('name')).focus();
 })();
 
 // codeStep shows the screen for the code, or back the one for name and password. The name and
