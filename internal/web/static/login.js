@@ -19,9 +19,7 @@ if (LANG === 'en') document.title = 'Login · feed-my-accounting';
   let last = '';
   try { last = localStorage.getItem('fma-login') || ''; } catch { /* none kept */ }
   $('name').value = last;
-  const outside = session?.password !== false;
-  $('password').required = outside;
-  if (!outside) $('password').placeholder = LANG === 'en' ? 'if you have one' : 'falls vorhanden';
+  $('password').required = session?.password !== false;
   (last ? $('password') : $('name')).focus();
 })();
 
