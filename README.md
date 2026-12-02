@@ -394,6 +394,23 @@ rclone lsd icloud:   # its folders: it works
 
 **iCloud Drive** (`iclouddrive`, rclone 1.69 or later): Apple has no API for the Drive, rclone talks to icloud.com as its web page does. *Advanced Data Protection* must be off for the Apple ID. rclone asks for a two-factor code and keeps a trust token in `~/.config/rclone/rclone.conf`; when Apple wants a new code, after a month or two, the copy fails — the mail sent all the same, the run saying *sent by mail; rclone: …*, the log what to do: `rclone config reconnect icloud:` with a new code.
 
+### Accounting: sevDesk or DATEV
+
+*Einstellungen › Buchhaltung* chooses where the bookkeeping is done. **sevDesk**: the receipts
+are mailed to its Autobox (the copy under E-mail), the customer invoice is drafted on sevDesk's
+pages with the login given here. **DATEV**: by DATEV's APIs, into DATEV Unternehmen online — in
+the making; so far logging in and listing the clients.
+
+For DATEV, register an app in the [DATEV Developer Portal](https://developer.datev.de) under
+your company's organisation, subscribe it to the APIs, and enter its client ID, secret and
+redirect URI here — the redirect URI exactly as in the portal; `https://<this host>/api/datev/callback`
+finishes the login by itself, any other (`http://localhost:…`) by pasting the address the
+browser ends on after DATEV's login. *Testumgebung* uses the portal's sandbox: real clients only
+once DATEV has approved the app. Then save, and *Bei DATEV anmelden*: the tax adviser with his
+DATEV access, for all his clients. The token is kept in `feed-my-accounting-datev.json` beside
+the configuration, readable by its owner only, and renewed by itself; *Abmelden* has DATEV
+revoke it.
+
 ### Paperless
 
 Beside the storage, or instead of it, the receipts mailed can go to [Paperless-ngx](https://docs.paperless-ngx.com) by its API: the sender as the correspondent (Amazon, Apple, a rule's name; none for the travel expenses), the day from the name as created (`…_17112026.pdf`, else Paperless reads it from the PDF), the title from the name (*Rechnung Amazon 17.11.2026*) and the tags for receipts — `Firma`, say, for a workflow there to give it its storage path. A tag or correspondent Paperless does not have yet is made. On *Einstellungen › Paperless* or in `config.yaml` — *Paperless benutzen* (`enabled`) switches it for the receipts and the customers' invoices alike:

@@ -130,6 +130,30 @@ type PaperlessConfig struct {
 	InvoiceTags []string `yaml:"invoiceTags,omitempty"`
 }
 
+// AccountingConfig is where the bookkeeping is done: sevDesk — receipts mailed to its Autobox,
+// the customer's invoice drafted on its pages — or DATEV, by its APIs. Empty: sevDesk, as before.
+type AccountingConfig struct {
+	Provider string `yaml:"provider,omitempty"` // "sevdesk" or "datev"
+}
+
+// DatevConfig is the app registered in the DATEV Developer Portal: its client ID and secret, the
+// redirect URI given there, and the scopes of the APIs subscribed. Sandbox for the portal's test
+// environment, until DATEV has approved the app for real clients. Who logs in at DATEV — the tax
+// adviser, with access to all his clients — does so on the page; the token is kept beside the
+// configuration, not in it.
+type DatevConfig struct {
+	Enabled      bool   `yaml:"enabled"`
+	Sandbox      bool   `yaml:"sandbox"`
+	ClientID     string `yaml:"clientId,omitempty"`
+	ClientSecret string `yaml:"clientSecret,omitempty"`
+	RedirectURI  string `yaml:"redirectUri,omitempty"`
+	Scopes       string `yaml:"scopes,omitempty"` // empty: DefaultDatevScopes
+}
+
+// DefaultDatevScopes are the scopes asked for without any set: the clients, their documents and
+// their booking batches.
+const DefaultDatevScopes = "openid profile accounting:clients:read accounting:documents datev:accounting:extf-files-import"
+
 // AmazonInvoiceConfig is the Amazon Business login whose orders' invoices are fetched.
 type AmazonInvoiceConfig struct {
 	Username string `yaml:"username"`
@@ -268,6 +292,8 @@ type Config struct {
 	// ICloud is Archive by its name in 1.21: read, and saved as Archive.
 	ICloud        *ArchiveConfig      `yaml:"icloud,omitempty" json:"-"`
 	Paperless     PaperlessConfig     `yaml:"paperless,omitempty"`
+	Accounting    AccountingConfig    `yaml:"accounting,omitempty"`
+	Datev         DatevConfig         `yaml:"datev,omitempty"`
 	TravelExpense TravelExpenseConfig `yaml:"travel-expense"`
 	AmazonInvoice AmazonInvoiceConfig `yaml:"amazon-invoice"`
 	// AnthropicInvoice is the module of before 1.25, a mail rule since: read, and made one.

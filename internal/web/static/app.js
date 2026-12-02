@@ -1204,6 +1204,18 @@ const PARTS = {
     ['Mail.Username', T('Benutzer', 'User')], ['Mail.Password', T('Passwort', 'Password'), 'secret', 0],
     ['Mail.From', T('Absender', 'Sender')], ['Mail.To', T('Empfänger', 'Recipient')], ['Mail.CC', T('Kopie (z. B. sevDesk-Autobox)', 'Copy (e.g. sevDesk Autobox)')],
   ]]],
+  // Where the bookkeeping is done: sevDesk or DATEV, with what each needs to be reached.
+  accounting: [[T('Buchhaltung', 'Accounting'), [
+    ['Accounting.Provider', T('Anbieter', 'Provider'), 'choice', [['sevdesk', 'sevDesk'], ['datev', 'DATEV']]],
+  ]], ['sevdesk', [
+    ['HarvestInvoice.SevDesk.Username', T('sevDesk-Benutzer', 'sevDesk user')], ['HarvestInvoice.SevDesk.Password', T('sevDesk-Passwort', 'sevDesk password'), 'secret', 2],
+  ]], ['datev', [
+    ['Datev.Sandbox', T('Testumgebung (Sandbox)', 'Test environment (sandbox)'), 'bool', true],
+    BREAK,
+    ['Datev.ClientID', 'Client-ID'], ['Datev.ClientSecret', 'Client-Secret', 'secret', 9],
+    ['Datev.RedirectURI', T('Weiterleitungs-URL (wie im Portal)', 'Redirect URI (as in the portal)')],
+    ['Datev.Scopes', T('Scopes', 'Scopes'), 'text', 'openid profile accounting:clients:read accounting:documents datev:accounting:extf-files-import'],
+  ]]],
   // Receipts mailed, copied to a storage too, by rclone set up on the Pi: iCloud Drive, Google Drive, …
   archive: [[T('Ablage (rclone)', 'Storage (rclone)'), [
     ['Archive.Enabled', T('rclone benutzen', 'Use rclone'), 'bool', false],
@@ -1238,8 +1250,6 @@ const PARTS = {
     ['HarvestInvoice.SevDesk.ClientName', T('Kunde in sevDesk', 'Client in sevDesk')],
     ['HarvestInvoice.SevDesk.ProductName', T('Artikel (Suchbegriff)', 'Product (search term)')], ['HarvestInvoice.SevDesk.ProductNum', T('Artikelnummer', 'Product number')],
     ['HarvestInvoice.SevDesk.ReferenceNum', T('Kundenreferenz (E-Rechnung)', 'Client reference (e-invoice)')],
-    BREAK,
-    ['HarvestInvoice.SevDesk.Username', T('sevDesk-Benutzer', 'sevDesk user')], ['HarvestInvoice.SevDesk.Password', T('sevDesk-Passwort', 'sevDesk password'), 'secret', 2],
     BREAK,
     ['HarvestInvoice.Harvest.Client', T('Kunde in Harvest', 'Client in Harvest'), 'shadow', 'HarvestInvoice.SevDesk.ClientName'],
     ['HarvestInvoice.Harvest.Token', T('Harvest-API-Token', 'Harvest API token'), 'secret', 3],
@@ -1315,6 +1325,21 @@ function field(obj, [path, label, type, extra]) {
     input.checked = value ?? extra;
     bind(input, () => setPath(obj, path, input.checked));
     return el('label', 'check span', input, label);
+  }
+  if (type === 'choice') {
+    // One of a few, the rest of the part shown for it.
+    input = el('select');
+    input.append(...extra.map(([v, text]) => {
+      const o = el('option', '', text);
+      o.value = v;
+      return o;
+    }));
+    input.value = value || extra[0][0];
+    input.addEventListener('change', () => {
+      setPath(obj, path, input.value);
+      renderSettings();
+    });
+    return el('label', '', label, input);
   }
   if (type === 'province') {
     input = el('select');
@@ -1419,6 +1444,8 @@ for (const tab of ['settings', 'invoice', 'receipts']) loaders[tab] = loadSettin
 
 /** The notes beneath a settings part: what it does, in German and English. */
 const NOTES = {
+  accounting: ['sevDesk: Die Belege gehen per Mail an die Autobox (E-Mail › Kopie), die Kundenrechnung entsteht als Entwurf auf den sevDesk-Seiten – dafür der Login. DATEV: Belege und Buchungsstapel gehen über die DATEV-Schnittstellen an Unternehmen online. Client-ID, Secret und Weiterleitungs-URL stehen bei deiner App im DATEV Developer Portal; die Weiterleitungs-URL muss genau dieselbe sein. Erst speichern, dann bei DATEV anmelden – der Steuerberater mit seinem DATEV-Zugang, für alle seine Mandanten.',
+    'sevDesk: the receipts are mailed to its Autobox (E-mail › Copy), the customer invoice is drafted on sevDesk\'s pages – hence the login. DATEV: receipts and booking batches go to Unternehmen online by DATEV\'s APIs. Client ID, secret and redirect URI are with your app in the DATEV Developer Portal; the redirect URI must be the very same. Save first, then log in at DATEV – the tax adviser with his DATEV access, for all his clients.'],
   archive: ['Belege und Kundenrechnungen zusätzlich per rclone ablegen – iCloud Drive, Google Drive oder jeder andere Speicher mit rclone-Remote auf dem Pi (rclone config). {YYYY} und {MM} stehen für Jahr und Monat. Belege: Vorhandenes bleibt, die neue Datei heißt dann „… (1).pdf“. Rechnungen: Rechnung und Zeitnachweis unter ihrer Nummer, 11_2026_Rechnung_0203.pdf, nur einmal.',
     'Receipts and invoices also stored with rclone – iCloud Drive, Google Drive or any other storage with an rclone remote on the Pi (rclone config). {YYYY} and {MM} stand for year and month. Receipts: what is there stays, the new file is then called “… (1).pdf”. Invoices: invoice and work log under its number, 11_2026_Rechnung_0203.pdf, once only.'],
   paperless: ['Für Belege und Kundenrechnungen. Gesendete Belege gehen zusätzlich an Paperless-ngx, mit dem Absender als Korrespondent, dem Datum aus dem Dateinamen und den Tags für Belege – etwa Firma, nach dem ein Workflow in Paperless ablegt. Die versendeten Kundenrechnungen (Kundenrechnung › Aus dem Postfach) bekommen den Kunden als Korrespondent und die Tags für Rechnungen. Ist Paperless nicht erreichbar (NAS aus), warten die Belege auf dem Pi und gehen hoch, sobald es wieder da ist; alle zehn Minuten wird es versucht. Das API-Token steht in Paperless unter Mein Profil.',
@@ -1439,6 +1466,14 @@ function renderSettings() {
     const part = form.dataset.part;
     const children = [];
     for (const [title, fields] of PARTS[part]) {
+      // Accounting: the provider's own fields, not the other's.
+      if (part === 'accounting' && (title === 'sevdesk' || title === 'datev')) {
+        if (title === (cfg.Accounting?.Provider || 'sevdesk')) {
+          children.push(el('fieldset', 'grid', ...fields.map((f) => field(cfg, f))));
+          if (title === 'datev') children.push(renderDatev());
+        }
+        continue;
+      }
       if (title) children.push(el('h2', '', title));
       if (title === INLAND) {
         children.push(el('p', 'muted', T('Für Kunden ohne eigene Sätze. Leer: die gesetzlichen Pauschalen (Verpflegung 14 / 28 / 14 €, Übernachtung ohne Hotelrechnung 20 €). Auslandssätze: ',
@@ -1475,6 +1510,95 @@ function renderSettings() {
 }
 
 /**
+ * DATEV under its settings: whether logged in, logging in and out, and the clients the login may
+ * work for. DATEV sends the browser back to the redirect URI; where that is not this page — on
+ * localhost, the browser on another computer — the address it shows is pasted here.
+ */
+function renderDatev() {
+  const box = el('div', 'datev');
+  const status = el('p', 'muted', T('Anmeldung wird geprüft …', 'Checking the login …'));
+  const clients = el('ul', 'datev-clients');
+  const savedFirst = () => {
+    if (!unsaved().includes('settings')) return true;
+    tell(T('Bitte erst die Einstellungen speichern.', 'Please save the settings first.'));
+    return false;
+  };
+  const login = button(T('Bei DATEV anmelden', 'Log in at DATEV'), 'strong', async (b) => {
+    if (!savedFirst()) return;
+    b.disabled = true;
+    try {
+      const { url } = await api('POST', '/api/datev/login');
+      window.open(url, '_blank', 'noopener');
+      paste.hidden = false;
+    } catch (err) {
+      tell(err.message);
+    } finally {
+      b.disabled = false;
+    }
+  });
+  const pasted = el('input');
+  pasted.type = 'text';
+  pasted.placeholder = T('Adresse nach der DATEV-Anmeldung hier einfügen', 'Paste the address after the DATEV login here');
+  pasted.autocomplete = 'off';
+  const take = button(T('Übernehmen', 'Take'), '', async (b) => {
+    b.disabled = true;
+    try {
+      await api('POST', '/api/datev/finish', { url: pasted.value });
+      pasted.value = '';
+      paste.hidden = true;
+      tell(T('Bei DATEV angemeldet.', 'Logged in at DATEV.'));
+      check();
+    } catch (err) {
+      tell(err.message);
+    } finally {
+      b.disabled = false;
+    }
+  });
+  const paste = el('div', 'actions', pasted, take);
+  paste.hidden = true;
+  const logout = button(T('Abmelden', 'Log out'), '', async () => {
+    if (!(await ask(T('Von DATEV abmelden?', 'Log out of DATEV?'), { yes: T('Abmelden', 'Log out') }))) return;
+    try {
+      await api('POST', '/api/datev/logout');
+      clients.replaceChildren();
+      check();
+    } catch (err) {
+      tell(err.message);
+    }
+  });
+  const list = button(T('Mandanten abrufen', 'Fetch clients'), '', async (b) => {
+    b.disabled = true;
+    try {
+      const res = await api('GET', '/api/datev/clients');
+      clients.replaceChildren(...(res.clients.length ? res.clients.map((c) => el('li', '',
+        el('strong', '', c.name || '–'), ` ${c.consultantNumber}-${c.clientNumber}`,
+        c.services?.length ? el('span', 'muted', ` · ${c.services.join(', ')}`) : ''))
+        : [el('li', 'muted', T('Keine Mandanten freigegeben.', 'No clients shared.'))]));
+    } catch (err) {
+      tell(err.message);
+    } finally {
+      b.disabled = false;
+    }
+  });
+  const check = async () => {
+    try {
+      const s = await api('GET', '/api/datev');
+      const where = s.sandbox ? T('Testumgebung', 'sandbox') : T('Echtbetrieb', 'production');
+      status.textContent = s.loggedIn
+        ? T(`Angemeldet (${where}) seit ${shortWhen(s.since)}`, `Logged in (${where}) since ${shortWhen(s.since)}`) + (s.until ? T(`, gültig bis ${shortWhen(s.until)}`, `, valid until ${shortWhen(s.until)}`) : '') + '.'
+        : T(`Nicht angemeldet (${where}).`, `Not logged in (${where}).`);
+      logout.hidden = list.hidden = !s.loggedIn;
+    } catch (err) {
+      status.textContent = err.message;
+    }
+  };
+  logout.hidden = list.hidden = true;
+  check();
+  box.append(status, el('div', 'actions', login, list, logout), paste, clients);
+  return box;
+}
+
+/**
  * Buttons that need settings not made yet: off, saying what is missing — as the settings are
  * saved, the secrets as they were loaded.
  */
@@ -1491,7 +1615,7 @@ function renderNeeds() {
   const token = set[3];
   const sevdesk = has(cfg.HarvestInvoice?.SevDesk?.Username) && set[2];
   const noToken = T('Harvest-API-Token fehlt (Einstellungen Kundenrechnung)', 'No Harvest API token (Invoice settings)');
-  const noSevdesk = T('sevDesk-Login fehlt (Einstellungen Kundenrechnung)', 'No sevDesk login (Invoice settings)');
+  const noSevdesk = T('sevDesk-Login fehlt (Einstellungen › Buchhaltung)', 'No sevDesk login (Settings › Accounting)');
   need('harvest', [$('harvest-run'), $('harvest-worklog')], (b) => !token ? noToken : b.id === 'harvest-run' && !sevdesk ? noSevdesk : '');
   need('draft', [document.querySelector('#draft-form button[type=submit]')], () => !sevdesk ? noSevdesk : '');
   const archive = cfg.Archive?.Enabled && has(cfg.Archive.Remote) && has(cfg.Archive.InvoiceFolder);
@@ -2177,6 +2301,15 @@ $('advisor-send').addEventListener('click', async () => {
 });
 
 // ── Start ──────────────────────────────────────────────────────────────────
+
+// Back from DATEV's login: how it went, and the address without it.
+{
+  const datev = new URLSearchParams(location.search).get('datev');
+  if (datev !== null) {
+    history.replaceState(null, '', location.pathname + location.hash);
+    tell(datev === 'ok' ? T('Bei DATEV angemeldet.', 'Logged in at DATEV.') : datev);
+  }
+}
 
 loadOverview();
 showTab();

@@ -318,6 +318,9 @@ func overHTTPS(r *http.Request) bool {
 var open = map[string]bool{
 	"/login": true, "/login.html": true, "/login.js": true, "/theme.js": true, "/lang.js": true,
 	"/style.css": true, "/logo.webp": true, "/api/login": true, "/api/session": true,
+	// DATEV's login sends the browser back here: without our cookie, which stays home on a
+	// redirect from another site. The login's state, made here and used once, and PKCE guard it.
+	"/api/datev/callback": true,
 }
 
 // loggedIn is the employee the request's session is for; empty without one.

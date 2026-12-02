@@ -30,6 +30,7 @@ import (
 	"feed-my-accounting/internal/browser"
 	"feed-my-accounting/internal/closing"
 	"feed-my-accounting/internal/config"
+	"feed-my-accounting/internal/datev"
 	"feed-my-accounting/internal/email"
 	harvest "feed-my-accounting/internal/harvest"
 	"feed-my-accounting/internal/invoices"
@@ -60,6 +61,7 @@ type server struct {
 	trusted  *sessions // the browsers that gave an authenticator code, for trustedFor
 	failures failures  // failed logins, by address
 	totp     totpState // authenticators being set up, and the codes used
+	datev    *datev.Connection
 }
 
 // runServe starts the web interface and serves until it fails.
@@ -73,6 +75,7 @@ func RunServe(configPath string) error {
 		jobs:       jobs.NewJobs(filepath.Join(filepath.Dir(configPath), "feed-my-accounting-jobs.json")),
 		sessions:   newSessions(filepath.Join(filepath.Dir(configPath), "feed-my-accounting-sessions.json"), sessionIdle),
 		trusted:    newSessions(filepath.Join(filepath.Dir(configPath), "feed-my-accounting-trusted.json"), trustedFor),
+		datev:      datev.New(filepath.Dir(configPath)),
 	}
 	// The Anthropic module of before, a mail rule now: written so, once.
 	if raw, err := os.ReadFile(configPath); err == nil && strings.Contains(string(raw), "anthropic-invoice") {
@@ -193,6 +196,12 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("POST /api/live/clear", liveClear)
 	mux.HandleFunc("POST /api/live/fill", liveFill)
 	mux.HandleFunc("POST /api/live/cancel", liveCancel)
+	mux.HandleFunc("GET /api/datev", s.datevStatus)
+	mux.HandleFunc("POST /api/datev/login", s.datevLogin)
+	mux.HandleFunc("GET /api/datev/callback", s.datevCallback)
+	mux.HandleFunc("POST /api/datev/finish", s.datevFinish)
+	mux.HandleFunc("POST /api/datev/logout", s.datevLogout)
+	mux.HandleFunc("GET /api/datev/clients", s.datevClients)
 	mux.HandleFunc("GET /api/settings", s.getSettings)
 	mux.HandleFunc("PUT /api/settings", s.putSettings)
 	return s.auth(mux)
@@ -1015,6 +1024,7 @@ func secrets(cfg *config.Config) []*string {
 		&cfg.Notify.Pushover.Token,
 		&cfg.Notify.Pushover.User,
 		&cfg.Paperless.Token,
+		&cfg.Datev.ClientSecret,
 	}
 }
 

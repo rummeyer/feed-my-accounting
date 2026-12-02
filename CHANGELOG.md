@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Einstellungen › Buchhaltung**: the provider, sevDesk or DATEV, with what each needs. The
+  sevDesk login moved here from the invoice settings.
+- **DATEV, first step**: the app from the DATEV Developer Portal (client ID, secret, redirect
+  URI, scopes; sandbox or production), logging in at DATEV with PKCE — finished by DATEV's
+  redirect, or by pasting the address it ends on — the token kept beside the configuration
+  (`feed-my-accounting-datev.json`, 0600) and renewed by its refresh token, logging out with
+  DATEV revoking it, and the clients the login may work for. Receipts and booking batches follow.
+
 ### Changed
 
 - *2FA einrichten* and *2FA entfernen* under the employees are buttons, slim ones, no longer links.
