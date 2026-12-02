@@ -7,30 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.33.0] - 2026-12-02
+
 ### Added
 
 - **Login by email from outside**: each employee gets a mail address in the settings, beside
   the name; from outside one logs in with it — whatever its case — and the password (the name
   still works too). At home the name is chosen, as before.
 - The GitHub link at the foot of the page, as in mighty-mail-filter.
-
-### Changed
-
-- **At home the password too**, for an employee who has one — never the 2FA code; one without
-  a password gets in by the name, as before. Failed tries at home lock only their own address,
-  and do not count towards the lockout of all logins from outside.
-- The employees' rows: name and email alike wide; *Passwort entfernen* gone — an employee who
-  leaves is removed.
-
-### Fixed
-
-- The page's icon as files too, `favicon.ico` and `apple-touch-icon.png`, open before the login:
-  Safari takes no icon written into the page, and showed another site's.
-- An employee removed took their password and 2FA along no more: the name of before still
-  logged in from outside. Now removed with them, their sessions ended.
-
-### Added
-
 - **Einstellungen › Buchhaltung**: the provider, sevDesk or DATEV, with what each needs. The
   sevDesk login moved here from the invoice settings.
 - **DATEV, first step**: the app from the DATEV Developer Portal (client ID, secret, redirect
@@ -41,7 +25,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **At home the password too**, for an employee who has one — never the 2FA code; one without
+  a password gets in by the name, as before. Failed tries at home lock only their own address,
+  and do not count towards the lockout of all logins from outside.
+- The employees' rows: name and email alike wide; *Passwort entfernen* gone — an employee who
+  leaves is removed.
 - *2FA einrichten* and *2FA entfernen* under the employees are buttons, slim ones, no longer links.
+
+### Fixed
+
+- The page's icon as files too, `favicon.ico` and `apple-touch-icon.png`, open before the login:
+  Safari takes no icon written into the page, and showed another site's.
+- An employee removed took their password and 2FA along no more: the name of before still
+  logged in from outside. Now removed with them, their sessions ended.
 
 ## [1.32.0] - 2026-12-01
 
