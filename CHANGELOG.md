@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The page's icon as files too, `favicon.ico` and `apple-touch-icon.png`, open before the login:
+  Safari takes no icon written into the page, and showed another site's.
 - An employee removed took their password and 2FA along no more: the name of before still
   logged in from outside. Now removed with them, their sessions ended.
 
