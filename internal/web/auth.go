@@ -400,23 +400,10 @@ func (s *server) session(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusInternalServerError, err)
 		return
 	}
-	// The employees to choose from at home; from outside the name is typed, not shown.
-	atHome := fromHome(r)
-	names := []string{}
-	if atHome {
-		names = cfg.Staff.Names
-	}
-	// The password: from outside always; at home for an employee who has one.
-	withPassword := []string{}
-	if atHome {
-		for _, name := range names {
-			if cfg.Staff.Logins[name] != "" {
-				withPassword = append(withPassword, name)
-			}
-		}
-	}
+	// No employees shown: the email is typed, at home too. The password asked for always from
+	// outside; at home for an employee who has one.
 	reply(w, map[string]any{
-		"required": len(cfg.Staff.Logins) > 0, "password": !atHome, "withPassword": withPassword, "names": names, "user": s.loggedIn(r),
+		"required": len(cfg.Staff.Logins) > 0, "password": !fromHome(r), "user": s.loggedIn(r),
 	})
 }
 
@@ -436,13 +423,15 @@ func (s *server) login(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusInternalServerError, err)
 		return
 	}
-	// At home the employee is chosen, and gives the password if they have one — no 2FA code:
-	// someone there is in the home network already.
+	// At home the email, and the password if the employee has one — no 2FA code: someone there
+	// is in the home network already.
 	if fromHome(r) {
-		if !slices.Contains(cfg.Staff.Names, in.Name) {
-			fail(w, http.StatusUnauthorized, errors.New(say(r, "diesen Mitarbeiter gibt es nicht", "no such employee")))
+		name, ok := cfg.Staff.Named(in.Name)
+		if !ok {
+			fail(w, http.StatusUnauthorized, errors.New(say(r, "diese E-Mail gehört keinem Mitarbeiter", "no employee has this email")))
 			return
 		}
+		in.Name = name
 		if hash := cfg.Staff.Logins[in.Name]; hash != "" {
 			ip := clientIP(r)
 			if s.failures.lockedHome(ip) {

@@ -285,8 +285,9 @@ type StaffConfig struct {
 	NoLogin   []string          `yaml:"-"`
 }
 
-// Named is the employee a login from outside is for: by the mail address typed, else by the
-// name — either whatever its case and spaces around it. Empty, ok false: no one.
+// Named is the employee a login is for: by the mail address typed, whatever its case and spaces
+// around it — by the name only for one without a mail address yet, so that no one is locked out
+// before it is set. Empty, ok false: no one.
 func (s StaffConfig) Named(typed string) (string, bool) {
 	typed = strings.TrimSpace(typed)
 	if typed == "" {
@@ -298,7 +299,7 @@ func (s StaffConfig) Named(typed string) (string, bool) {
 		}
 	}
 	for _, name := range s.Names {
-		if strings.EqualFold(strings.TrimSpace(name), typed) {
+		if strings.TrimSpace(s.Emails[name]) == "" && strings.EqualFold(strings.TrimSpace(name), typed) {
 			return name, true
 		}
 	}

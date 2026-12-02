@@ -22,10 +22,10 @@
     </header>
     <form id="login" class="login-form">
       <h2><span lang="de">Anmelden</span><span lang="en">Login</span></h2>
-      <!-- First the employee and the password; then, from outside with 2FA and no browser trusted,
+      <!-- First the email and the password; then, from outside with 2FA and no browser trusted,
            the authenticator's code on a screen of its own. -->
       <div id="step-password" class="login-step">
-        <label><span lang="de">Mitarbeiter</span><span lang="en">Employee</span><select id="name" autocomplete="username" required></select><input id="name-typed" autocomplete="username" hidden></label>
+        <label><span lang="de">E-Mail</span><span lang="en">Email</span><input id="name" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
         <label id="password-label"><span lang="de">Passwort</span><span lang="en">Password</span><input type="password" id="password" autocomplete="current-password" required></label>
       </div>
       <div id="step-code" class="login-step" hidden>

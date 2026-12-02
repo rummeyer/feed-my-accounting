@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The login is by email everywhere**: no list of employees on the login page, at home neither,
+  and no login by name for an employee whose email is set — one without an email yet logs in by
+  the name until it is. The email typed last is filled in.
+
 ## [1.33.0] - 2026-12-02
 
 ### Added

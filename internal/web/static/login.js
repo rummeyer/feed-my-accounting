@@ -14,39 +14,19 @@ if (LANG === 'en') document.title = 'Login · feed-my-accounting';
     location.replace('/');
     return;
   }
-  const names = session?.names ?? [];
-  // From outside no list of employees: the name is typed.
-  if (names.length === 0) {
-    $('name').remove();
-    $('name-typed').id = 'name';
-    $('name').hidden = false;
-    $('name').required = true;
-    // The mail address, as entered with the employee in the settings.
-    $('name').type = 'email';
-    const label = $('name').closest('label');
-    label.querySelector('span[lang=de]').textContent = 'E-Mail';
-    label.querySelector('span[lang=en]').textContent = 'Email';
-  }
-  for (const name of names) {
-    const o = document.createElement('option');
-    o.value = o.textContent = name;
-    $('name').append(o);
-  }
-  // From outside the password always; at home for an employee who has one — shown as the
-  // employee is chosen.
-  const withPassword = session?.withPassword ?? [];
-  const showPassword = () => {
-    const password = session?.password !== false || withPassword.includes($('name').value);
-    $('password-label').hidden = !password;
-    $('password').required = password;
-    return password;
-  };
-  $('name').addEventListener('change', showPassword);
-  (showPassword() ? $('password') : $('name')).focus();
+  // The email, everywhere — no list of employees; the one typed here last filled in. The
+  // password: from outside always; at home for an employee who has one, else left empty.
+  let last = '';
+  try { last = localStorage.getItem('fma-login') || ''; } catch { /* none kept */ }
+  $('name').value = last;
+  const outside = session?.password !== false;
+  $('password').required = outside;
+  if (!outside) $('password').placeholder = LANG === 'en' ? 'if you have one' : 'falls vorhanden';
+  (last ? $('password') : $('name')).focus();
 })();
 
-// codeStep shows the screen for the code, or back the one for name and password. The name and
-// password stay as typed: sent again with the code.
+// codeStep shows the screen for the code, or back the one for email and password. Both stay as
+// typed: sent again with the code.
 function codeStep(on) {
   $('step-password').hidden = on;
   $('step-code').hidden = !on;
@@ -66,6 +46,7 @@ $('login').addEventListener('submit', async (e) => {
     body: JSON.stringify({ name: $('name').value, password: $('password').value, code: $('code').value }),
   });
   if (res.ok) {
+    try { localStorage.setItem('fma-login', $('name').value.trim()); } catch { /* not kept then */ }
     location.replace('/');
     return;
   }

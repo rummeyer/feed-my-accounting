@@ -96,7 +96,7 @@ func TestLogin(t *testing.T) {
 	if w := call(s, "POST", "/api/login", home, `{"name":"Nobody"}`); w.Code != http.StatusUnauthorized {
 		t.Errorf("at home, a name that is no employee's: %d", w.Code)
 	}
-	if w := call(s, "GET", "/api/session", home, ""); !strings.Contains(w.Body.String(), `"password":false`) || !strings.Contains(w.Body.String(), "Erika Musterfrau") || !strings.Contains(w.Body.String(), `"withPassword":["Max Mustermann"]`) {
+	if w := call(s, "GET", "/api/session", home, ""); !strings.Contains(w.Body.String(), `"password":false`) || strings.Contains(w.Body.String(), "Erika Musterfrau") {
 		t.Errorf("session at home: %s", w.Body)
 	}
 	w := call(s, "POST", "/api/login", home, `{"name":"Max Mustermann","password":"geheim123"}`)
@@ -457,10 +457,24 @@ func TestLoginFromOutsideByEmail(t *testing.T) {
 	if !bytes.Contains(data, []byte("Max Mustermann: max@firma.example")) || bytes.Contains(data, []byte("gone@")) {
 		t.Errorf("emails kept:\n%s", data)
 	}
-	for _, typed := range []string{"max@firma.example", "Max@Firma.example ", "Max Mustermann"} {
+	for _, typed := range []string{"max@firma.example", "Max@Firma.example "} {
 		if w := call(s, "POST", "/api/login", outside, `{"name":"`+typed+`","password":"geheim123"}`); w.Code != http.StatusOK {
 			t.Errorf("login from outside as %q: %d %s", typed, w.Code, w.Body)
 		}
+	}
+	// With an email set, the name logs in no more — at home neither.
+	if w := call(s, "POST", "/api/login", outside, `{"name":"Max Mustermann","password":"geheim123"}`); w.Code != http.StatusUnauthorized {
+		t.Errorf("by name from outside, the email set: %d", w.Code)
+	}
+	if w := call(s, "POST", "/api/login", home, `{"name":"Max Mustermann","password":"geheim123"}`); w.Code != http.StatusUnauthorized {
+		t.Errorf("by name at home, the email set: %d", w.Code)
+	}
+	if w := call(s, "POST", "/api/login", home, `{"name":"max@firma.example","password":"geheim123"}`); w.Code != http.StatusOK {
+		t.Errorf("by email at home: %d %s", w.Code, w.Body)
+	}
+	// Erika, no email yet, no password: at home by her name still — none locked out before it is set.
+	if w := call(s, "POST", "/api/login", home, `{"name":"Erika Musterfrau"}`); w.Code != http.StatusOK {
+		t.Errorf("by name without an email set: %d %s", w.Code, w.Body)
 	}
 	if w := call(s, "POST", "/api/login", outside, `{"name":"erika@firma.example","password":"geheim123"}`); w.Code != http.StatusUnauthorized {
 		t.Errorf("an address no one has: %d", w.Code)
