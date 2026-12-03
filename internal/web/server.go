@@ -38,6 +38,7 @@ import (
 	"feed-my-accounting/internal/jobs"
 	"feed-my-accounting/internal/ledger"
 	"feed-my-accounting/internal/logins"
+	"feed-my-accounting/internal/mailreceipts"
 	"feed-my-accounting/internal/modules"
 	"feed-my-accounting/internal/notify"
 	"feed-my-accounting/internal/paperless"
@@ -167,6 +168,8 @@ func (s *server) handler() http.Handler {
 			return vodafone.Send(modules.VodafoneConfig(cfg), a)
 		}, "vodafone"}
 	mux.HandleFunc("POST /api/vodafone/send", s.receiptsRun(vodafoneReceipts, true))
+	mux.HandleFunc("GET /api/proposals", s.proposals)
+	mux.HandleFunc("POST /api/proposals/scan", s.scanProposals)
 	mux.HandleFunc("POST /api/mail/view", s.mailReceiptsRun(false))
 	mux.HandleFunc("POST /api/mail/send", s.mailReceiptsRun(true))
 	mux.HandleFunc("POST /api/rechnungen/view", s.invoiceMailsRun(false))
@@ -1397,4 +1400,40 @@ func (s *server) testNotify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reply(w, map[string]bool{"ok": true})
+}
+
+// proposals are the senders found last that send PDFs month by month and have no rule — none of
+// those covered since by a rule or ignored, as the settings are saved. Taking one on, or ignoring
+// it, is done on the page and saved with the rest.
+func (s *server) proposals(w http.ResponseWriter, r *http.Request) {
+	cfg, err := config.ReadConfig(s.configPath)
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	var p modules.Proposed
+	if data, err := os.ReadFile(filepath.Join(filepath.Dir(s.configPath), modules.ProposalsFile)); err == nil {
+		_ = json.Unmarshal(data, &p)
+	}
+	rules := append(append([]mailreceipts.Rule{}, cfg.MailReceipts.Rules...), cfg.InvoiceMails.Rules...)
+	open := []mailreceipts.Proposal{}
+	for _, pr := range p.Proposals {
+		if !mailreceipts.Known(pr.Domain, rules, cfg.MailReceipts.Ignored, nil) {
+			open = append(open, pr)
+		}
+	}
+	reply(w, map[string]any{"at": p.At, "proposals": open})
+}
+
+// scanProposals looks for new senders now, as a run of its own.
+func (s *server) scanProposals(w http.ResponseWriter, r *http.Request) {
+	cfg, err := config.LoadConfig("", s.configPath)
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	s.start(w, "mail-proposals", "Neue Absender suchen", func() ([]jobs.File, error) {
+		_, err := modules.ScanProposals(cfg)
+		return nil, err
+	})
 }

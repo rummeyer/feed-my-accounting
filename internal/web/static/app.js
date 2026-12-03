@@ -257,6 +257,7 @@ const TITLES = [
   [/^Apple-Rechnungen abholen/, 'Fetch Apple invoices'],
   [/^Vodafone-Rechnungen abholen/, 'Fetch Vodafone invoices'],
   [/^Weitere Rechnungen abholen/, 'Fetch further invoices'],
+  [/^Neue Absender suchen/, 'Look for new senders'],
   [/^Weitere Rechnungen (\S+) ansehen/, 'Further invoices $1, view'],
   [/^Weitere Rechnungen (\S+) senden/, 'Further invoices $1, send'],
   [/^Weitere Absender abholen/, 'Fetch further senders'], // its name before 1.27
@@ -1445,7 +1446,9 @@ async function loadSettings() {
   }
   renderSettings();
 }
-for (const tab of ['settings', 'invoice', 'receipts']) loaders[tab] = loadSettings;
+for (const tab of ['settings', 'invoice']) loaders[tab] = loadSettings;
+loaders.receipts = () => { loadSettings(); loadProposals(); };
+$('proposals-scan').addEventListener('click', () => start('mail-proposals', 'POST', '/api/proposals/scan', {}, () => loadProposals()));
 
 /** The notes beneath a settings part: what it does, in German and English. */
 const NOTES = {
@@ -1512,6 +1515,7 @@ function renderSettings() {
     form.onsubmit = (e) => e.preventDefault(); // saved with the button at the bottom
   }
   renderNeeds();
+  renderProposals();
 }
 
 /**
@@ -1871,6 +1875,47 @@ function renderMailboxes(cfg) {
  * The further senders' rules: a name, the sender's domains, and optionally what the subject and
  * the PDF's name contain. Saved with the button at the bottom.
  */
+// Senders proposed: found by the server, taken on or ignored here — in the settings as shown, saved
+// with the button at the bottom as every change is; those taken or ignored meanwhile left out.
+let proposalsFound = [];
+async function loadProposals() {
+  try {
+    const res = await api('GET', '/api/proposals');
+    proposalsFound = res.proposals;
+    $('proposals-at').textContent = never(res.at) ? T('Noch nicht gesucht.', 'Not looked for yet.')
+      : T(`Zuletzt gesucht: ${new Date(res.at).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' })}`, `Looked for last: ${new Date(res.at).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' })}`);
+  } catch (err) {
+    $('proposals-at').textContent = err.message;
+  }
+  renderProposals();
+}
+
+function renderProposals() {
+  if (!settings) return;
+  const cfg = settings.config;
+  cfg.MailReceipts ??= {};
+  cfg.MailReceipts.Rules ??= [];
+  cfg.MailReceipts.Ignored ??= [];
+  const covered = (domain) => cfg.MailReceipts.Ignored.includes(domain)
+    || cfg.MailReceipts.Rules.some((r) => (r.From || '').toLowerCase().split(',').some((d) => d.trim() && (domain.includes(d.trim()) || d.trim().includes(domain))));
+  const open = proposalsFound.filter((p) => !covered(p.domain));
+  $('proposals').replaceChildren(...(open.length ? open.map((p) => {
+    const take = button(T('Als Regel übernehmen', 'Take on as a rule'), 'slim', () => {
+      cfg.MailReceipts.Rules.push({ ...p.rule });
+      renderSettings();
+      refreshSave();
+    });
+    const ignore = button(T('Ignorieren', 'Ignore'), 'slim', () => {
+      cfg.MailReceipts.Ignored.push(p.domain);
+      renderSettings();
+      refreshSave();
+    });
+    const months = T(`${p.months.length} Monate, ${p.count} PDFs`, `${p.months.length} months, ${p.count} PDFs`);
+    return el('li', '', el('div', 'grow', el('strong', '', p.name), ` · ${p.domain} · ${months}`,
+      el('div', 'muted', `${p.subject} — ${p.pdf}`)), take, ignore);
+  }) : [el('li', 'muted', T('Keine neuen Absender.', 'No new senders.'))]));
+}
+
 function renderRules(cfg) {
   cfg.MailReceipts ??= {};
   cfg.MailReceipts.Rules ??= [];

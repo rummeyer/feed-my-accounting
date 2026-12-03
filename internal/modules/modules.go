@@ -20,6 +20,7 @@ package modules
 
 import (
 	"bufio"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -204,9 +205,64 @@ func mailReceiptsConfig(cfg *config.Config) mailreceipts.Config {
 }
 
 // runMailReceipts sends the current month's receipts of the further senders, each rule's month
-// noted as looked at.
+// noted as looked at — and looks for senders not known yet, to be proposed as rules.
 func RunMailReceipts(cfg *config.Config) error {
-	return MailReceipts(cfg, time.Now(), true, nil)
+	err := MailReceipts(cfg, time.Now(), true, nil)
+	if _, perr := ScanProposals(cfg); perr != nil {
+		mailreceipts.Logf("Looking for new senders: %v", perr)
+	}
+	return err
+}
+
+// ProposalsFile is where the senders proposed are kept, beside the configuration.
+const ProposalsFile = "feed-my-accounting-proposals.json"
+
+// proposalMonths is how far back new senders are looked for.
+const proposalMonths = 6
+
+// Proposed are the senders found last, and when.
+type Proposed struct {
+	At        time.Time               `json:"at"`
+	Proposals []mailreceipts.Proposal `json:"proposals"`
+}
+
+// ScanProposals looks through the folders of the further invoices — every mailbox, the last
+// proposalMonths months — for senders of PDFs not known yet, and keeps them beside the
+// configuration. The mailboxes' own domains are never proposed.
+func ScanProposals(cfg *config.Config) (Proposed, error) {
+	mc := mailReceiptsConfig(cfg)
+	mails, err := email.ScanPDFSenders(mc.Mail, mc.Folders, time.Now().AddDate(0, -proposalMonths, 0))
+	if err != nil {
+		return Proposed{}, err
+	}
+	rules := append(append([]mailreceipts.Rule{}, cfg.MailReceipts.Rules...), cfg.InvoiceMails.Rules...)
+	var own []string
+	for _, u := range append([]string{mc.Mail.Username}, mailboxUsers(mc.Mail)...) {
+		if at := strings.LastIndex(u, "@"); at >= 0 {
+			own = append(own, u[at+1:])
+		}
+	}
+	p := Proposed{At: time.Now(), Proposals: mailreceipts.Propose(mails, rules, cfg.MailReceipts.Ignored, own)}
+	if cfg.Dir != "" {
+		data, err := json.MarshalIndent(p, "", "  ")
+		if err == nil {
+			err = os.WriteFile(filepath.Join(cfg.Dir, ProposalsFile), data, 0o600)
+		}
+		if err != nil {
+			return p, err
+		}
+	}
+	mailreceipts.Logf("Looking for new senders: %d proposed", len(p.Proposals))
+	return p, nil
+}
+
+// mailboxUsers are the further mailboxes' logins.
+func mailboxUsers(m email.MailConfig) []string {
+	var out []string
+	for _, b := range m.Mailboxes {
+		out = append(out, b.Username)
+	}
+	return out
 }
 
 // mailReceipts collects the month's receipts of the further senders, and sends them if asked —

@@ -216,6 +216,8 @@ type MailReceiptsConfig struct {
 	Count   int                 `yaml:"count,omitempty"`   // how many of the month's mails to scan at the most, in each folder
 	Folders []string            `yaml:"folders,omitempty"` // searched in this order
 	Rules   []mailreceipts.Rule `yaml:"rules,omitempty"`
+	// Ignored are the senders' domains not to be proposed as rules any more.
+	Ignored []string `yaml:"ignored,omitempty"`
 }
 
 // InvoiceMailsConfig are the customers' invoices, as they come back from the mailboxes — the

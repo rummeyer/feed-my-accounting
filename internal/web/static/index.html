@@ -228,6 +228,12 @@
         <button type="button" data-send="mail" class="strong"><span lang="de">Per Mail senden</span><span lang="en">Send by mail</span></button>
       </div>
       <div class="console" data-console="mail" hidden></div>
+      <details class="part-box" open id="proposals-box"><summary><span lang="de">Vorgeschlagene Absender</span><span lang="en">Senders proposed</span></summary>
+        <p class="muted"><span lang="de">Absender, die über mindestens zwei Monate PDFs schicken und noch keine Regel haben – gesucht bei jedem „Weitere Rechnungen abholen“ im Zeitplan, in den letzten sechs Monaten. Übernehmen oder ignorieren, dann unten speichern.</span><span lang="en">Senders who send PDFs over two months or more and have no rule yet – looked for with every “Fetch further invoices” of the schedule, in the last six months. Take on or ignore, then save below.</span></p>
+        <ul class="rows proposals" id="proposals"></ul>
+        <div class="actions"><button type="button" id="proposals-scan"><span lang="de">Jetzt nach neuen Absendern suchen</span><span lang="en">Look for new senders now</span></button><span class="muted" id="proposals-at"></span></div>
+        <div class="console" data-console="mail-proposals" hidden></div>
+      </details>
       <details class="part-box" open><summary><span lang="de">Regeln</span><span lang="en">Rules</span></summary><form class="part" data-part="mailrules"></form></details>
     </section>
 

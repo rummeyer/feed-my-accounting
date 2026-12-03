@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Senders proposed** on *Receipts › Further invoices*: senders of PDFs over two months or more
+  in the last six, without a rule yet, found with every *Fetch further invoices* of the schedule
+  or at once by a button — taken on as a rule (name, domain, the invoice word their subjects
+  share) or ignored with a click, saved with the rest. Amazon, Apple, Vodafone, sevDesk, Harvest
+  and the mailboxes' own domains are never proposed.
+
 ## [1.34.0] - 2026-12-02
 
 ### Changed

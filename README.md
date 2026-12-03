@@ -585,6 +585,8 @@ Without a hotel invoice, the employer may pay a flat rate per night instead, tax
 
 The PDF invoices of senders without a module of their own, by rules set up on *Receipts › Further invoices* — no code for a new one. Each rule: a name, the sender's domains, and if need be what the subject and the PDF's name contain.
 
+**Senders proposed**: with every *Fetch further invoices* of the schedule — or *Look for new senders now* — the same folders of every mailbox are looked through for the last six months, by each mail's envelope and structure only: a sender who sent PDFs in two months or more and is not known yet is proposed, with its name, domain, months and a subject and PDF of its. Known are those with a rule (switched off too), those fetched otherwise — Amazon, Apple, Vodafone, sevDesk, Harvest — those ignored, and the mailboxes' own domains. *Take on as a rule* adds the rule — its name without the company form, its domain, and the invoice word all its subjects share, if one does (*Rechnung*, *Invoice* …); *Ignore* leaves it out for good (`mail-receipts.ignored`). Either is saved with *Save*, as every change.
+
 1. Searches the folders in order, the inbox first and then *Rechnungen*, where receipts filed by hand are — in the main mailbox and then in each of `mail.mailboxes`; the same mail found twice counts once
 2. Takes the month's mails of each rule — the current month's on the schedule, *Fetch further invoices*; any month's on the web interface — and their PDF attachments
 3. Names each by the rule and the mail's date, as the other receipts are: `11_2026_Rechnung_Strato_03112026.pdf`; a second of the same day `…_2.pdf`
