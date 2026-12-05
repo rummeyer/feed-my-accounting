@@ -274,7 +274,10 @@ type VodafoneInvoiceConfig struct {
 // the draft is made of.
 type HarvestInvoiceConfig struct {
 	SkipExisting *bool `yaml:"skipExisting,omitempty"` // default: true
-	Harvest      struct {
+	// ClientID is the client on Kunden the month's invoice from Harvest is for: its name, position,
+	// article number and reference make sevDesk's draft, and the invoice written here.
+	ClientID string `yaml:"clientId,omitempty"`
+	Harvest  struct {
 		Token     string `yaml:"token"`     // personal access token for the Harvest API v2
 		AccountID string `yaml:"accountId"` // empty: the token's Harvest account
 		Client    string `yaml:"client"`    // client in Harvest; empty: sevdesk.clientName
@@ -474,6 +477,7 @@ func ReadConfig(path string) (*Config, error) {
 		cfg.ICloud = nil
 	}
 	anthropicToRule(&cfg)
+	invoiceClient(&cfg)
 	cfg.Dir = filepath.Dir(path)
 	return &cfg, nil
 }
@@ -641,3 +645,42 @@ const Version = "1.37.0"
 // logOut is where all module log output is written. Defaults to stderr;
 // main() tees it to a log file next to the executable at startup.
 var LogOut io.Writer = os.Stderr
+
+// InvoiceClient is the client the month's invoice from Harvest is for; ok false without one.
+func (c *Config) InvoiceClient() (Client, bool) {
+	id := strings.TrimSpace(c.HarvestInvoice.ClientID)
+	for _, cl := range c.TravelExpense.Clients {
+		if id != "" && strings.TrimSpace(cl.ID) == id {
+			return cl, true
+		}
+	}
+	return Client{}, false
+}
+
+// invoiceClient is the sevDesk invoice's settings of before as the client's on Kunden: the
+// client named as sevDesk's chosen, and what was set for the draft — the product, its number,
+// the reference, the name in Harvest — taken into its fields left empty.
+func invoiceClient(cfg *Config) {
+	hi := &cfg.HarvestInvoice
+	name := strings.ToLower(strings.TrimSpace(hi.SevDesk.ClientName))
+	if hi.ClientID != "" || name == "" {
+		return
+	}
+	for i := range cfg.TravelExpense.Clients {
+		c := &cfg.TravelExpense.Clients[i]
+		if strings.ToLower(strings.TrimSpace(c.Name)) != name || strings.TrimSpace(c.ID) == "" {
+			continue
+		}
+		hi.ClientID = c.ID
+		fill := func(dst *string, v string) {
+			if strings.TrimSpace(*dst) == "" {
+				*dst = strings.TrimSpace(v)
+			}
+		}
+		fill(&c.Item, hi.SevDesk.ProductName)
+		fill(&c.ArticleNo, hi.SevDesk.ProductNum)
+		fill(&c.BuyerRef, hi.SevDesk.ReferenceNum)
+		fill(&c.Harvest, hi.Harvest.Client)
+		return
+	}
+}

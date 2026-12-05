@@ -368,6 +368,22 @@ func RunAmazonInvoice(cfg *config.Config) error {
 
 // harvestConfig is the harvest-invoice module's configuration, from the whole.
 func HarvestConfig(cfg *config.Config) harvest.Config {
+	hc := harvestConfig(cfg)
+	// The client chosen on Kunden: its name, position, article number and reference.
+	if c, ok := cfg.InvoiceClient(); ok {
+		hc.SevDesk.ClientName = c.Name
+		hc.SevDesk.ProductName = c.Item
+		hc.SevDesk.ProductNum = c.ArticleNo
+		hc.SevDesk.ReferenceNum = c.BuyerRef
+		if hc.SevDesk.ReferenceNum == "" {
+			hc.SevDesk.ReferenceNum = c.OrderRef
+		}
+		hc.Harvest.Client = c.Harvest
+	}
+	return hc
+}
+
+func harvestConfig(cfg *config.Config) harvest.Config {
 	return harvest.Config{
 		SkipExisting: *cfg.HarvestInvoice.SkipExisting,
 		Harvest: harvest.HarvestAPI{

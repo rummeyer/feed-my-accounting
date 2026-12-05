@@ -131,9 +131,11 @@ func Prepare(cfg *config.Config, month time.Time) (*Draft, error) {
 	if report.TotalHours <= 0 {
 		return nil, fmt.Errorf("keine Stunden in Harvest für %s", hc.Month.Format("01/2006"))
 	}
-	c, err := Client(cfg, report.ClientName)
-	if err != nil {
-		return nil, err
+	c, ok := cfg.InvoiceClient()
+	if !ok {
+		if c, err = Client(cfg, report.ClientName); err != nil {
+			return nil, err
+		}
 	}
 	if err := os.MkdirAll(folder(cfg), 0o700); err != nil {
 		return nil, err

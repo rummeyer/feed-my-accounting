@@ -242,3 +242,24 @@ schedule:
 		t.Errorf("saved and read again: %+v %+v", again.MailReceipts.Rules, again.Schedule)
 	}
 }
+
+// The sevDesk invoice's settings of before become the client's on Kunden: the client named as
+// sevDesk's chosen, its empty fields filled; a client's own values kept.
+func TestInvoiceClientTakesTheSevDeskSettings(t *testing.T) {
+	var cfg Config
+	cfg.HarvestInvoice.SevDesk.ClientName = "acme gmbh"
+	cfg.HarvestInvoice.SevDesk.ProductName = "Beratung"
+	cfg.HarvestInvoice.SevDesk.ProductNum = "0102"
+	cfg.HarvestInvoice.SevDesk.ReferenceNum = "4500012345"
+	cfg.TravelExpense.Clients = []Client{{ID: "2", Name: "Initech"}, {ID: "1", Name: "Acme GmbH", Item: "Projekt"}}
+	invoiceClient(&cfg)
+	c, ok := cfg.InvoiceClient()
+	if !ok || c.ID != "1" || c.Item != "Projekt" || c.ArticleNo != "0102" || c.BuyerRef != "4500012345" {
+		t.Fatalf("client: %+v %v", c, ok)
+	}
+	cfg.HarvestInvoice.ClientID = "2"
+	invoiceClient(&cfg) // chosen already: left as it is
+	if c, _ := cfg.InvoiceClient(); c.Name != "Initech" {
+		t.Fatalf("chosen: %+v", c)
+	}
+}

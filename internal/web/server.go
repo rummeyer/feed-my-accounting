@@ -290,7 +290,7 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 		"employee": cfg.Staff.Current,
 		"next":     jobs.NextRun(cfg, time.Now()),
 		"clients":  clients,
-		"sevdesk":  cfg.HarvestInvoice.SevDesk.ClientName,
+		"sevdesk":  modules.HarvestConfig(cfg).SevDesk.ClientName,
 		"mail":     map[string]string{"to": cfg.Mail.To, "cc": cfg.Mail.CC},
 		"running":  s.jobs.Running(),
 		"last":     last,

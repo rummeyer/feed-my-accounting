@@ -1091,7 +1091,9 @@ draftDefaults();
 /** The sevDesk client the draft is for: as saved in the settings. */
 function draftClient() {
   const saved = settings?.saved ? JSON.parse(settings.saved) : {};
-  return (saved.HarvestInvoice?.SevDesk?.ClientName ?? '').trim();
+  const id = (saved.HarvestInvoice?.ClientID ?? '').trim();
+  const c = (saved.TravelExpense?.Clients ?? []).find((x) => id && x.ID === id);
+  return (c?.Name ?? saved.HarvestInvoice?.SevDesk?.ClientName ?? '').trim();
 }
 
 /** Reads a work log PDF into the manual draft's fields. */
@@ -1124,7 +1126,7 @@ $('draft-form').addEventListener('submit', async (e) => {
   }
   const client = draftClient();
   if (!client) {
-    tell(T('Kein Kunde: „Kunde in sevDesk“ unter „Einstellungen Kundenrechnung“ eintragen und speichern.', 'No client: enter “Client in sevDesk” under “Invoice settings” and save.'));
+    tell(T('Kein Kunde: unter Kunden › Monatsrechnung aus Harvest wählen und speichern.', "No client: choose one under Clients › The month's invoice from Harvest and save."));
     return;
   }
   if (!(await ask(T(`Rechnungsentwurf in sevDesk anlegen?\n${client}: ${dmy(from)} – ${dmy(to)}, ${hoursText(hours)} Stunden`,
@@ -1277,22 +1279,19 @@ const PARTS = {
   christmas: [['', [
     ['TravelExpense.ChristmasWeekOff', T('Weihnachtswoche frei (24. und 27.–31.12.)', 'Christmas week off (Dec 24 and 27–31)'), 'bool', true],
   ]]],
-  customers: [[T('Rechnungsnummer', 'Invoice number'), [['Company.NextInvoice', T('Nächste Rechnungsnummer', 'Next invoice number')]]], [CLIENTS, []]],
+  // The month's invoice from Harvest: for which client — its data make sevDesk's draft and the
+  // invoice written here — the Harvest token, and the next number.
+  customers: [[T('Monatsrechnung aus Harvest', "The month's invoice from Harvest"), [
+    ['HarvestInvoice.ClientID', T('Kunde', 'Client'), 'client'],
+    ['Company.NextInvoice', T('Nächste Rechnungsnummer', 'Next invoice number')],
+    ['HarvestInvoice.Harvest.Token', T('Harvest-API-Token', 'Harvest API token'), 'secret', 3],
+    ['HarvestInvoice.SkipExisting', T('sevDesk: Entwurf nicht doppelt anlegen', 'sevDesk: no duplicate drafts'), 'bool', true],
+  ]], [CLIENTS, []]],
   travel: [[INLAND, [
     ['TravelExpense.MealRates.Day', `${RATE_NAMES.mealDay} (€)`, 'money', 14],
     ['TravelExpense.MealRates.FullDay', `${RATE_NAMES.mealFullDay} (€)`, 'money', 28],
     ['TravelExpense.MealRates.TravelDay', `${RATE_NAMES.mealTravelDay} (€)`, 'money', 14],
     ['TravelExpense.LodgingRate', `${RATE_NAMES.lodging} (€)`, 'money', 20],
-  ]]],
-  invoice: [['', [
-    ['HarvestInvoice.SevDesk.ClientName', T('Kunde in sevDesk', 'Client in sevDesk')],
-    ['HarvestInvoice.SevDesk.ProductName', T('Artikel (Suchbegriff)', 'Product (search term)')], ['HarvestInvoice.SevDesk.ProductNum', T('Artikelnummer', 'Product number')],
-    ['HarvestInvoice.SevDesk.ReferenceNum', T('Kundenreferenz (E-Rechnung)', 'Client reference (e-invoice)')],
-    BREAK,
-    ['HarvestInvoice.Harvest.Client', T('Kunde in Harvest', 'Client in Harvest'), 'shadow', 'HarvestInvoice.SevDesk.ClientName'],
-    ['HarvestInvoice.Harvest.Token', T('Harvest-API-Token', 'Harvest API token'), 'secret', 3],
-    BREAK,
-    ['HarvestInvoice.SkipExisting', T('Entwurf nicht doppelt anlegen', 'No duplicate drafts'), 'bool', true],
   ]]],
   amazon: [['', [
     ['AmazonInvoice.Username', T('E-Mail-Adresse (Amazon Business)', 'Email address (Amazon Business)')], ['AmazonInvoice.Password', T('Passwort', 'Password'), 'secret', 5],
@@ -1377,6 +1376,20 @@ function field(obj, [path, label, type, extra]) {
       setPath(obj, path, input.value);
       renderSettings();
     });
+    return el('label', '', label, input);
+  }
+  if (type === 'client') {
+    // One of the clients on Kunden, by its number.
+    input = el('select');
+    const none = el('option', '', T('– keiner –', '– none –'));
+    none.value = '';
+    input.append(none, ...(settings.config.TravelExpense?.Clients || []).filter((c) => c.ID).map((c) => {
+      const o = el('option', '', `${c.Name || '–'} (${c.ID})`);
+      o.value = c.ID;
+      return o;
+    }));
+    input.value = value || '';
+    input.addEventListener('change', () => { setPath(obj, path, input.value); refreshSave(); });
     return el('label', '', label, input);
   }
   if (type === 'province') {
@@ -1699,7 +1712,7 @@ function renderNeeds() {
   document.querySelector('.tabs a[href="#invoice"]')?.classList.toggle('off', invoicesOff);
   const token = set[3];
   const sevdesk = has(cfg.HarvestInvoice?.SevDesk?.Username) && set[2];
-  const noToken = T('Harvest-API-Token fehlt (Einstellungen Kundenrechnung)', 'No Harvest API token (Invoice settings)');
+  const noToken = T('Harvest-API-Token fehlt (Kunden › Monatsrechnung aus Harvest)', "No Harvest API token (Clients › The month's invoice from Harvest)");
   const noSevdesk = T('sevDesk-Login fehlt (Einstellungen › Buchhaltung)', 'No sevDesk login (Settings › Accounting)');
   need('harvest', [$('harvest-run'), $('harvest-worklog')], (b) => invoicesOff ? offNote : !token ? noToken : b.id === 'harvest-run' && !sevdesk ? noSevdesk : '');
   need('draft', [document.querySelector('#draft-form button[type=submit]')], () => invoicesOff ? offNote : !sevdesk ? noSevdesk : '');
@@ -2219,8 +2232,8 @@ function renderStaff(cfg) {
 const INVOICE_FIELDS = [
   ['Street', T('Straße', 'Street')], ['Zip', T('PLZ', 'Postcode')], ['City', T('Ort', 'City')], ['VATID', T('USt-IdNr.', 'VAT ID')],
   ['Email', T('Rechnung an (E-Mail)', 'Invoice to (email)')], ['CC', T('Kopie an (mehrere mit Komma)', 'Copy to (several with commas)')],
-  ['BuyerRef', T('Käuferreferenz / Leitweg-ID', 'Buyer reference / Leitweg-ID')], ['OrderRef', T('Bestellnummer', 'Order number')],
-  ['ArticleNo', T('Artikelnummer', 'Article number')], ['Item', T('Position', 'Item')], ['ItemText', T('Text darunter', 'Text beneath'), 'textarea'],
+  ['BuyerRef', T('Käuferreferenz / Leitweg-ID (sevDesk: Kundenreferenz)', 'Buyer reference / Leitweg-ID (sevDesk: client reference)')], ['OrderRef', T('Bestellnummer', 'Order number')],
+  ['ArticleNo', T('Artikelnummer', 'Article number')], ['Item', T('Position (sevDesk: Artikel-Suchbegriff)', 'Item (sevDesk: product search term)')], ['ItemText', T('Text darunter', 'Text beneath'), 'textarea'],
   ['Rate', T('Stundensatz netto (€)', 'Hourly rate net (€)'), 'money'], ['PaymentDays', T('Zahlungsziel (Tage)', 'Payment terms (days)'), 'number', 30],
   ['Harvest', T('Name in Harvest', 'Name in Harvest'), 'shadow', 'Name'],
 ];
