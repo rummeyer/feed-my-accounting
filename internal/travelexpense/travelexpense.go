@@ -738,6 +738,9 @@ func Send(cfg Config, year int, month time.Month, r *Result, again bool) error {
 		logger.Printf("Nothing to send: the month's travel expenses are done with")
 		return nil
 	}
+	if cfg.Mail.Deliver != nil {
+		return email.DeliverEach(cfg.Mail, "Reisekosten", attachments)
+	}
 	logger.Printf("Sending email with %d travel expense PDF attachment(s)...", len(attachments))
 	subject := fmt.Sprintf("Deine Reisekostenabrechnung %02d/%d", month, year)
 	if err := email.Send(cfg.Mail, subject, attachments...); err != nil {

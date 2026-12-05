@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"feed-my-accounting/internal/config"
+	"feed-my-accounting/internal/datev"
 	"feed-my-accounting/internal/email"
 )
 
@@ -329,6 +330,8 @@ func LedgerMail(cfg *config.Config) email.MailConfig {
 	if cfg.Dir != "" {
 		mail.Ledger = LedgerOf(cfg)
 	}
+	// DATEV chosen: the receipts are uploaded to Belege online, not mailed.
+	mail.Deliver = datev.Deliverer(cfg)
 	return mail
 }
 

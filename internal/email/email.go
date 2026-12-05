@@ -3,6 +3,7 @@ package email
 
 import (
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -47,6 +48,9 @@ type MailConfig struct {
 	// Ledger, if set, keeps what SendPDFs mailed, and keeps it from mailing a receipt twice. Not
 	// configuration: set by the caller.
 	Ledger Ledger `yaml:"-" json:"-"`
+	// Deliver, if set, hands each receipt to the books instead of mailing them — DATEV's upload.
+	// Not configuration: set by the caller.
+	Deliver func(vendor string, a Attachment) error `yaml:"-" json:"-"`
 }
 
 // Ledger is the record of the receipts mailed: one mailed already — the same file, or the same
@@ -117,6 +121,9 @@ func SendPDFs(cfg MailConfig, vendor string, attachments []Attachment) error {
 	if len(attachments) == 0 {
 		logger.Printf("No %s PDFs to send", vendor)
 		return nil
+	}
+	if cfg.Deliver != nil {
+		return deliverEach(cfg, vendor, attachments)
 	}
 	logger.Printf("Sending %d %s PDF(s)...", len(attachments), vendor)
 	if err := Send(cfg, "Deine PDF-Rechnungen von "+vendor, attachments...); err != nil {
@@ -559,4 +566,36 @@ func extractHTMLBody(r io.Reader) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("no text/html part found")
+}
+
+// DeliverEach hands receipts to the books one by one by cfg.Deliver: each noted as sent once it
+// is through, so that one failing leaves the others done, and none goes twice the next time; those
+// through kept in the archive too.
+func DeliverEach(cfg MailConfig, vendor string, attachments []Attachment) error {
+	return deliverEach(cfg, vendor, attachments)
+}
+
+func deliverEach(cfg MailConfig, vendor string, attachments []Attachment) error {
+	logger.Printf("Uploading %d %s PDF(s) to DATEV...", len(attachments), vendor)
+	var done []Attachment
+	var errs []error
+	for _, a := range attachments {
+		if err := cfg.Deliver(vendor, a); err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		logger.Printf("%s: uploaded", a.Filename)
+		done = append(done, a)
+		if cfg.Ledger != nil {
+			if err := cfg.Ledger.Record(vendor, []Attachment{a}); err != nil {
+				logger.Printf("WARNING: uploaded, but not noted as sent: %v", err)
+			}
+		}
+	}
+	if len(done) > 0 && cfg.Archive != nil {
+		if err := cfg.Archive(vendor, done); err != nil {
+			errs = append(errs, fmt.Errorf("uploaded; rclone: %w", err))
+		}
+	}
+	return errors.Join(errs...)
 }

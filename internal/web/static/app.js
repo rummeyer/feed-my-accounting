@@ -1242,7 +1242,7 @@ const PARTS = {
     BREAK,
     ['Datev.ClientID', 'Client-ID'], ['Datev.ClientSecret', 'Client-Secret', 'secret', 9],
     ['Datev.RedirectURI', T('Weiterleitungs-URL (wie im Portal)', 'Redirect URI (as in the portal)')],
-    ['Datev.Scopes', T('Scopes', 'Scopes'), 'text', 'openid profile accounting:clients:read accounting:documents datev:accounting:extf-files-import'],
+    ['Datev.Scopes', T('Scopes', 'Scopes'), 'text', 'openid profile offline_access accounting:documents'],
   ]]],
   // Receipts mailed, copied to a storage too, by rclone set up on the Pi: iCloud Drive, Google Drive, …
   archive: [[T('Ablage (rclone)', 'Storage (rclone)'), [
@@ -1474,8 +1474,8 @@ $('proposals-scan').addEventListener('click', () => start('mail-proposals', 'POS
 
 /** The notes beneath a settings part: what it does, in German and English. */
 const NOTES = {
-  accounting: ['sevDesk: Die Belege gehen per Mail an die Autobox (E-Mail › Kopie), die Kundenrechnung entsteht als Entwurf auf den sevDesk-Seiten – dafür der Login. DATEV: Belege und Buchungsstapel gehen über die DATEV-Schnittstellen an Unternehmen online. Client-ID, Secret und Weiterleitungs-URL stehen bei deiner App im DATEV Developer Portal; die Weiterleitungs-URL muss genau dieselbe sein. Erst speichern, dann bei DATEV anmelden – der Steuerberater mit seinem DATEV-Zugang, für alle seine Mandanten.',
-    'sevDesk: the receipts are mailed to its Autobox (E-mail › Copy), the customer invoice is drafted on sevDesk\'s pages – hence the login. DATEV: receipts and booking batches go to Unternehmen online by DATEV\'s APIs. Client ID, secret and redirect URI are with your app in the DATEV Developer Portal; the redirect URI must be the very same. Save first, then log in at DATEV – the tax adviser with his DATEV access, for all his clients.'],
+  accounting: ['sevDesk: Die Belege gehen per Mail an die Autobox (E-Mail › Kopie), die Kundenrechnung entsteht als Entwurf auf den sevDesk-Seiten – dafür der Login. DATEV: Die Belege – Amazon, Apple, Vodafone, Weitere Rechnungen, Reisekosten – gehen per Schnittstelle in Belege online des gewählten Mandanten, als Rechnungseingang; keine Mail an sevDesk mehr. Client-ID, Secret und Weiterleitungs-URL stehen bei deiner App im DATEV Developer Portal; die Weiterleitungs-URL muss genau dieselbe sein. Erst speichern, dann bei DATEV anmelden, Mandanten abrufen, einen wählen und speichern.',
+    'sevDesk: the receipts are mailed to its Autobox (E-mail › Copy), the customer invoice is drafted on sevDesk\'s pages – hence the login. DATEV: the receipts – Amazon, Apple, Vodafone, Further invoices, travel expenses – go by the interface into the chosen client\'s Belege online, as invoices received; no more mail to sevDesk. Client ID, secret and redirect URL are with your app in the DATEV Developer Portal; the redirect URL must be exactly the same. Save first, then log in at DATEV, fetch the clients, choose one and save.'],
   archive: ['Belege und Kundenrechnungen zusätzlich per rclone ablegen – iCloud Drive, Google Drive oder jeder andere Speicher mit rclone-Remote auf dem Pi (rclone config). {YYYY} und {MM} stehen für Jahr und Monat. Belege: Vorhandenes bleibt, die neue Datei heißt dann „… (1).pdf“. Rechnungen: Rechnung und Zeitnachweis unter ihrer Nummer, 11_2026_Rechnung_0203.pdf, nur einmal.',
     'Receipts and invoices also stored with rclone – iCloud Drive, Google Drive or any other storage with an rclone remote on the Pi (rclone config). {YYYY} and {MM} stand for year and month. Receipts: what is there stays, the new file is then called “… (1).pdf”. Invoices: invoice and work log under its number, 11_2026_Rechnung_0203.pdf, once only.'],
   paperless: ['Für Belege und Kundenrechnungen. Gesendete Belege gehen zusätzlich an Paperless-ngx, mit dem Absender als Korrespondent, dem Datum aus dem Dateinamen und den Tags für Belege – etwa Firma, nach dem ein Workflow in Paperless ablegt. Die versendeten Kundenrechnungen (Kundenrechnung › Aus dem Postfach) bekommen den Kunden als Korrespondent und die Tags für Rechnungen. Ist Paperless nicht erreichbar (NAS aus), warten die Belege auf dem Pi und gehen hoch, sobald es wieder da ist; alle zehn Minuten wird es versucht. Das API-Token steht in Paperless unter Mein Profil.',
@@ -1601,16 +1601,39 @@ function renderDatev() {
     b.disabled = true;
     try {
       const res = await api('GET', '/api/datev/clients');
-      clients.replaceChildren(...(res.clients.length ? res.clients.map((c) => el('li', '',
-        el('strong', '', c.name || '–'), ` ${c.consultantNumber}-${c.clientNumber}`,
-        c.services?.length ? el('span', 'muted', ` · ${c.services.join(', ')}`) : ''))
-        : [el('li', 'muted', T('Keine Mandanten freigegeben.', 'No clients shared.'))]));
+      shown = res.clients;
+      showClients();
     } catch (err) {
       tell(err.message);
     } finally {
       b.disabled = false;
     }
   });
+  // The clients fetched, the one the receipts go to ticked: picked here, kept with Save.
+  let shown = [];
+  const chosen = el('p', 'muted');
+  const showChosen = () => {
+    const id = settings.config.Datev?.Client || '';
+    const c = shown.find((x) => x.id === id);
+    chosen.textContent = id
+      ? T(`Belege gehen an: ${c ? `${c.name} (${id})` : id}`, `Receipts go to: ${c ? `${c.name} (${id})` : id}`)
+      : T('Noch kein Mandant gewählt – ohne ihn gehen keine Belege an DATEV.', 'No client chosen yet – without one no receipts go to DATEV.');
+  };
+  const showClients = () => {
+    const id = settings.config.Datev?.Client || '';
+    clients.replaceChildren(...(shown.length ? shown.map((c) => {
+      const pick = button(c.id === id ? T('Gewählt', 'Chosen') : T('Wählen', 'Choose'), c.id === id ? 'strong' : '', () => {
+        settings.config.Datev ??= {};
+        settings.config.Datev.Client = c.id;
+        refreshSave();
+        showClients();
+      });
+      pick.disabled = c.id === id;
+      return el('li', c.id === id ? 'on' : '', el('span', 'grow', el('strong', '', c.name || '–'), ` ${c.id}`), pick);
+    }) : [el('li', 'muted', T('Keine Mandanten freigegeben.', 'No clients shared.'))]));
+    showChosen();
+  };
+  showChosen();
   const check = async () => {
     try {
       const s = await api('GET', '/api/datev');
@@ -1625,7 +1648,8 @@ function renderDatev() {
   };
   logout.hidden = list.hidden = true;
   check();
-  box.append(status, el('div', 'actions', login, list, logout), paste, clients);
+  clients.className = 'rows datev-clients';
+  box.append(status, el('div', 'actions', login, list, logout), paste, chosen, clients);
   return box;
 }
 

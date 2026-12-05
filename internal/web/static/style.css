@@ -547,3 +547,4 @@ textarea:focus { outline: 1px dotted var(--headline); outline-offset: 1px; }
 ul.rows.staff.mailboxes li { flex-wrap: wrap; row-gap: 8px; }
 ul.rows.staff.mailboxes li input.grow { flex: 1 1 16em; min-width: 0; }
 ul.rows.staff.mailboxes li input.password { flex: 1 1 10em; width: auto; min-width: 0; }
+ul.rows.datev-clients li { align-items: center; }

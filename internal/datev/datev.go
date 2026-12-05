@@ -25,7 +25,9 @@ type Endpoints struct {
 	Authorize string
 	Token     string
 	Revoke    string
-	Clients   string
+	// Documents is accounting:documents, version 2: the clients the login may work for, and
+	// their Belege online, where receipts are uploaded.
+	Documents string
 }
 
 // Sandbox and Production are the two environments: the Developer Portal's test one, and the real
@@ -35,13 +37,13 @@ var (
 		Authorize: "https://login.datev.de/openidsandbox/authorize",
 		Token:     "https://sandbox-api.datev.de/token",
 		Revoke:    "https://sandbox-api.datev.de/revoke",
-		Clients:   "https://accounting-clients.api.datev.de/platform-sandbox/v2/clients",
+		Documents: "https://accounting-documents.api.datev.de/platform-sandbox/v2",
 	}
 	Production = Endpoints{
 		Authorize: "https://login.datev.de/openid/authorize",
 		Token:     "https://api.datev.de/token",
 		Revoke:    "https://api.datev.de/revoke",
-		Clients:   "https://accounting-clients.api.datev.de/platform/v2/clients",
+		Documents: "https://accounting-documents.api.datev.de/platform/v2",
 	}
 )
 
@@ -89,6 +91,25 @@ type Connection struct {
 
 	// endpoints are DATEV's addresses for the configuration: another in the tests.
 	endpoints func(config.DatevConfig) Endpoints
+}
+
+// connections are the connections by folder: one for the page and the runs alike, so that a
+// token is renewed once, not twice at the same moment.
+var (
+	connMu      sync.Mutex
+	connections = map[string]*Connection{}
+)
+
+// For is the connection whose token is kept in dir — the same each time.
+func For(dir string) *Connection {
+	connMu.Lock()
+	defer connMu.Unlock()
+	if c, ok := connections[dir]; ok {
+		return c
+	}
+	c := New(dir)
+	connections[dir] = c
+	return c
 }
 
 // New is the connection whose token is kept in dir, beside the configuration.
@@ -357,7 +378,7 @@ type Client struct {
 // Clients are the clients the one logged in may work for.
 func (c *Connection) Clients(cfg config.DatevConfig) ([]Client, error) {
 	var raw []map[string]any
-	if err := c.get(cfg, c.endpoints(cfg).Clients, &raw); err != nil {
+	if err := c.get(cfg, c.endpoints(cfg).Documents+"/clients", &raw); err != nil {
 		return nil, err
 	}
 	out := make([]Client, 0, len(raw))

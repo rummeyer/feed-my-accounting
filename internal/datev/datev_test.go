@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -21,6 +22,14 @@ type fakeDatev struct {
 	challenge string // the code challenge of the login started
 	refreshes int
 	expiresIn int
+	uploads   []upload // the documents uploaded
+}
+
+// upload is a document as DATEV got it.
+type upload struct {
+	client, name, contentType string
+	data                      []byte
+	meta                      map[string]string
 }
 
 func (f *fakeDatev) server(t *testing.T) *httptest.Server {
@@ -49,6 +58,21 @@ func (f *fakeDatev) server(t *testing.T) *httptest.Server {
 				}
 				json.NewEncoder(w).Encode(map[string]any{"access_token": "access-2", "refresh_token": "refresh-2", "expires_in": 900})
 			}
+		case "/clients/455148-1/documents":
+			if r.Method != http.MethodPost || r.Header.Get("Authorization") != "Bearer access-1" || r.Header.Get("X-DATEV-Client-Id") != "app-id" {
+				http.Error(w, "no", http.StatusUnauthorized)
+				return
+			}
+			file, head, err := r.FormFile("file")
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			data, _ := io.ReadAll(file)
+			u := upload{client: "455148-1", name: head.Filename, contentType: head.Header.Get("Content-Type"), data: data}
+			json.Unmarshal([]byte(r.FormValue("metadata")), &u.meta)
+			f.uploads = append(f.uploads, u)
+			w.WriteHeader(http.StatusCreated)
 		case "/clients":
 			if r.Header.Get("Authorization") != "Bearer access-2" && r.Header.Get("Authorization") != "Bearer access-1" || r.Header.Get("X-DATEV-Client-Id") != "app-id" {
 				http.Error(w, "no", http.StatusUnauthorized)
@@ -64,7 +88,7 @@ func testConnection(t *testing.T, f *fakeDatev) (*Connection, config.DatevConfig
 	t.Cleanup(srv.Close)
 	c := New(t.TempDir())
 	c.endpoints = func(config.DatevConfig) Endpoints {
-		return Endpoints{Authorize: "https://login.example/authorize", Token: srv.URL + "/token", Revoke: srv.URL + "/revoke", Clients: srv.URL + "/clients"}
+		return Endpoints{Authorize: "https://login.example/authorize", Token: srv.URL + "/token", Revoke: srv.URL + "/revoke", Documents: srv.URL}
 	}
 	cfg := config.DatevConfig{Enabled: true, Sandbox: true, ClientID: "app-id", ClientSecret: "app-secret", RedirectURI: "https://fma.example/api/datev/callback"}
 	return c, cfg
@@ -169,5 +193,31 @@ func TestLoggingInNeedsTheApp(t *testing.T) {
 	}
 	if _, err := QueryOf("https://fma.example/"); err == nil {
 		t.Fatal("an address without a code")
+	}
+}
+
+// A receipt goes into the client's Belege online: the PDF as a file, its type and a note as
+// metadata. No client chosen: nothing is sent.
+func TestUploadPutsTheReceiptIntoBelegeOnline(t *testing.T) {
+	f := &fakeDatev{expiresIn: 900}
+	c, cfg := testConnection(t, f)
+	login(t, c, cfg, f)
+	pdf := []byte("%PDF-1.4 receipt")
+	if err := c.Upload(cfg, "", "a.pdf", pdf, InvoiceReceived, "x"); err != ErrNoClient {
+		t.Fatalf("no client: %v", err)
+	}
+	if err := c.Upload(cfg, "455148-1", "Amazon_2026-11.pdf", pdf, InvoiceReceived, "Amazon · feed-my-accounting"); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.uploads) != 1 {
+		t.Fatalf("uploads: %d", len(f.uploads))
+	}
+	u := f.uploads[0]
+	if u.name != "Amazon_2026-11.pdf" || u.contentType != "application/pdf" || string(u.data) != string(pdf) ||
+		u.meta["document_type"] != "Rechnungseingang" || u.meta["note"] != "Amazon · feed-my-accounting" {
+		t.Fatalf("upload: %+v", u)
+	}
+	if err := c.Upload(cfg, "455148-2", "b.pdf", pdf, InvoiceReceived, ""); err == nil || !strings.Contains(err.Error(), "b.pdf") {
+		t.Fatalf("a client not shared: %v", err)
 	}
 }

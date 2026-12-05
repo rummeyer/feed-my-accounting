@@ -77,7 +77,7 @@ func RunServe(configPath string) error {
 		jobs:       jobs.NewJobs(filepath.Join(filepath.Dir(configPath), "feed-my-accounting-jobs.json")),
 		sessions:   newSessions(filepath.Join(filepath.Dir(configPath), "feed-my-accounting-sessions.json"), sessionIdle),
 		trusted:    newSessions(filepath.Join(filepath.Dir(configPath), "feed-my-accounting-trusted.json"), trustedFor),
-		datev:      datev.New(filepath.Dir(configPath)),
+		datev:      datev.For(filepath.Dir(configPath)),
 	}
 	// The Anthropic module of before, a mail rule now: written so, once.
 	if raw, err := os.ReadFile(configPath); err == nil && strings.Contains(string(raw), "anthropic-invoice") {

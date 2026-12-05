@@ -399,8 +399,13 @@ rclone lsd icloud:   # its folders: it works
 
 *Settings › Accounting* chooses where the bookkeeping is done. **sevDesk**: the receipts
 are mailed to its Autobox (the copy under E-mail), the customer invoice is drafted on sevDesk's
-pages with the login given here. **DATEV**: by DATEV's APIs, into DATEV Unternehmen online — in
-the making; so far logging in and listing the clients.
+pages with the login given here. **DATEV**: by DATEV's APIs, into DATEV Unternehmen online. The
+receipts — Amazon, Apple, Vodafone, Further invoices, the travel expenses — are uploaded to the
+chosen client's *Belege online* (the API *accounting:documents*) as *Rechnungseingang*, each with
+a note of where it came from; no mail goes to sevDesk then, there is no running both. As with
+sevDesk, none goes twice: each is noted as sent once DATEV has taken it, so one failing leaves
+the others done, and it alone goes again at the next run. The customer invoice stays to be
+decided: DATEV has no API to write one.
 
 For DATEV, register an app in the [DATEV Developer Portal](https://developer.datev.de) under
 your company's organisation, subscribe it to the APIs, and enter its client ID, secret and
@@ -408,7 +413,10 @@ redirect URI here — the redirect URI exactly as in the portal; `https://<this 
 finishes the login by itself, any other (`http://localhost:…`) by pasting the address the
 browser ends on after DATEV's login. *Testumgebung* uses the portal's sandbox: real clients only
 once DATEV has approved the app. Then save, and *Bei DATEV anmelden*: the tax adviser with his
-DATEV access, for all his clients. The token is kept in `feed-my-accounting-datev.json` beside
+DATEV access, for all his clients. *Mandanten abrufen* lists the clients the login may work for;
+*Wählen* picks the one the receipts go to, kept with *Speichern*. The API asked for is
+`openid profile offline_access accounting:documents` unless set otherwise — the app must be
+subscribed to *accounting:documents* in the portal. The token is kept in `feed-my-accounting-datev.json` beside
 the configuration, readable by its owner only, and renewed by itself; *Abmelden* has DATEV
 revoke it.
 

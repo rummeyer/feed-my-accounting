@@ -148,11 +148,14 @@ type DatevConfig struct {
 	ClientSecret string `yaml:"clientSecret,omitempty"`
 	RedirectURI  string `yaml:"redirectUri,omitempty"`
 	Scopes       string `yaml:"scopes,omitempty"` // empty: DefaultDatevScopes
+	// Client is the client whose Belege online the receipts go to: DATEV's technical ID,
+	// consultant and client number, "455148-1".
+	Client string `yaml:"client,omitempty"`
 }
 
-// DefaultDatevScopes are the scopes asked for without any set: the clients, their documents and
-// their booking batches.
-const DefaultDatevScopes = "openid profile accounting:clients:read accounting:documents datev:accounting:extf-files-import"
+// DefaultDatevScopes are the scopes asked for without any set: the login, staying logged in (a
+// refresh token), and accounting:documents — the clients and their Belege online.
+const DefaultDatevScopes = "openid profile offline_access accounting:documents"
 
 // AmazonInvoiceConfig is the Amazon Business login whose orders' invoices are fetched.
 type AmazonInvoiceConfig struct {
