@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.36.1] - 2026-12-05
+
+### Fixed
+
+- **Other mailboxes** under *Settings › E-mail*: on a narrow screen the address, the first field,
+  was squeezed out of sight. The fields now wrap, the address always shown.
+
 ## [1.36.0] - 2026-12-05
 
 ### Changed
