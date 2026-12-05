@@ -34,8 +34,8 @@ const (
 	left   = 21.0  // mm, the text's left edge
 	right  = 191.0 // its right edge
 	grey   = 236   // the table's header and the gross sum
-	light  = 245   // the net sum's band
-	muted  = 90    // grey text: the sender's line, the footer
+	light  = 240   // the net sum's band
+	muted  = 70    // grey text: the sender's line, the footer
 	draftW = "ENTWURF"
 )
 
@@ -77,129 +77,122 @@ func Render(inv Invoice, logo *Logo, at time.Time) ([]byte, error) {
 		opt := fpdf.ImageOptions{ImageType: logo.Type, ReadDpi: false}
 		f.RegisterImageOptionsReader("logo", opt, bytes.NewReader(logo.Data))
 		if info := f.GetImageInfo("logo"); info != nil {
-			w := 42.0
+			// As on sevDesk's, measured there: 41.7 mm across, from 141.5 mm, 11.1 mm from the top.
+			w := 41.7
 			h := w * info.Height() / info.Width()
-			if h > 30 {
-				h, w = 30, 30*info.Width()/info.Height()
+			if h > 32 {
+				h, w = 32, 32*info.Width()/info.Height()
 			}
-			f.ImageOptions("logo", right-w, 10, w, h, false, opt, 0, "")
+			f.ImageOptions("logo", 141.5, 11.1, w, h, false, opt, 0, "")
 		}
 	}
 
+	// Every line set on its baseline, where sevDesk's invoices have it (in mm from the top), in
+	// their sizes.
+	text := func(x, y float64, style string, size float64, s string) {
+		f.SetFont("OpenSans", style, size)
+		f.Text(x, y, s)
+	}
+	textR := func(xr, y float64, style string, size float64, s string) {
+		f.SetFont("OpenSans", style, size)
+		f.Text(xr-f.GetStringWidth(s), y, s)
+	}
+	const body, small, tiny = 9.0, 7.0, 6.0
+
 	s, b := inv.Seller, inv.Buyer
 	// The sender's line, above the window of the envelope.
-	f.SetFont("OpenSans", "", 6.5)
 	f.SetTextColor(muted, muted, muted)
-	f.SetXY(left, 47)
-	f.CellFormat(100, 4, strings.Join(nonEmpty(s.Name, s.Street, strings.TrimSpace(s.Zip+" "+s.City)), "  -  "), "", 0, "L", false, 0, "")
+	text(21, 50.3, "", tiny, strings.Join(nonEmpty(s.Name, s.Street, strings.TrimSpace(s.Zip+" "+s.City)), "  -  "))
 	f.SetTextColor(0, 0, 0)
 
 	// The address.
-	f.SetFont("OpenSans", "", 10)
-	y := 59.0
-	for _, line := range nonEmpty(b.Name, b.Street, strings.TrimSpace(b.Zip+" "+b.City), countryName(b.CountryOr())) {
-		f.SetXY(left, y)
-		f.CellFormat(95, 4.2, line, "", 0, "L", false, 0, "")
-		y += 4.2
+	for i, line := range nonEmpty(b.Name, b.Street, strings.TrimSpace(b.Zip+" "+b.City), countryName(b.CountryOr())) {
+		text(21, 63.2+float64(i)*3.8, "", body, line)
 	}
 
 	// The facts, on the right.
-	const fx, fw = 128.0, right - 128.0
-	f.SetFont("OpenSans", "", 12)
-	f.SetXY(fx, 52)
-	f.CellFormat(fw/2, 6, "Rechnungs-Nr.", "", 0, "L", false, 0, "")
-	f.CellFormat(fw/2, 6, number, "", 0, "R", false, 0, "")
-	f.SetFont("OpenSans", "", 7.5)
+	const fx, fr = 128.0, 192.2
+	text(fx, 57.3, "", 11, "Rechnungs-Nr.")
+	textR(fr, 57.3, "", 11, number)
 	fact := func(y float64, k, v string) {
 		if v == "" {
 			return
 		}
-		f.SetXY(fx, y)
-		f.CellFormat(fw/2, 3.8, k, "", 0, "L", false, 0, "")
-		f.CellFormat(fw/2, 3.8, v, "", 0, "R", false, 0, "")
+		text(fx, y, "", small, k)
+		textR(fr, y, "", small, v)
 	}
-	fact(58.5, "Rechnungsdatum", inv.Issued.Format("02.01.2006"))
+	fact(61.3, "Rechnungsdatum", inv.Issued.Format("02.01.2006"))
 	ref := inv.BuyerRef
 	if ref == "" {
 		ref = inv.OrderRef
 	}
-	fact(62.3, "Referenz", ref)
-	fact(66.1, "Leistungszeitraum", inv.PeriodFrom.Format("02.01.2006")+" - "+inv.PeriodTo.Format("02.01.2006"))
-	fact(72.5, "Ihre USt-Id.", b.VATID)
-	fact(76.3, "Ihr Ansprechpartner", s.Contact)
+	fact(65.1, "Referenz", ref)
+	fact(68.9, "Leistungszeitraum", inv.PeriodFrom.Format("02.01.2006")+" - "+inv.PeriodTo.Format("02.01.2006"))
+	fact(75.6, "Ihre USt-Id.", compact(b.VATID))
+	fact(79.4, "Ihr Ansprechpartner", s.Contact)
 
 	// The title.
-	f.SetFont("OpenSans", "B", 13)
-	f.SetXY(left+1, 91)
-	f.CellFormat(150, 8, "Rechnungs Nr. "+number, "", 0, "L", false, 0, "")
+	text(22.1, 97.3, "B", 12, "Rechnungs Nr. "+number)
 
-	// The table: its head, the positions.
-	cols := []struct {
-		w     float64
-		align string
-	}{{10, "L"}, {75, "L"}, {28, "R"}, {28, "R"}, {29, "R"}}
-	head := []string{"Pos.", "Beschreibung", "Menge", "Einzelpreis", "Gesamtpreis"}
-	f.SetXY(left+1, 106)
+	// The table: the head on its grey band, the positions; the amounts' right edges at 135, 162
+	// and 190 mm.
+	const band0, band1 = 22.2, 191.0
+	const qtyR, priceR, totalR = 135.0, 162.0, 190.0
 	f.SetFillColor(grey, grey, grey)
-	f.SetFont("OpenSans", "B", 9.5)
-	for i, c := range cols {
-		f.CellFormat(c.w, 6, pad(head[i], c.align), "", 0, c.align, true, 0, "")
-	}
-	f.SetY(113.5)
+	f.Rect(band0, 106.4, band1-band0, 6, "F")
+	text(23.1, 110.8, "B", body, "Pos.")
+	text(33.1, 110.8, "B", body, "Beschreibung")
+	textR(qtyR, 110.8, "B", body, "Menge")
+	textR(priceR, 110.8, "B", body, "Einzelpreis")
+	textR(totalR, 110.8, "B", body, "Gesamtpreis")
+	y := 116.8
 	for i, l := range inv.Lines {
-		y := f.GetY()
-		f.SetX(left + 1)
-		f.SetFont("OpenSans", "", 9.5)
-		f.CellFormat(cols[0].w, 5, pad(fmt.Sprintf("%d.", i+1), "L"), "", 0, "L", false, 0, "")
-		f.SetFont("OpenSans", "B", 9.5)
-		f.CellFormat(cols[1].w, 5, l.Name, "", 0, "L", false, 0, "")
-		f.SetFont("OpenSans", "", 9.5)
+		text(23.1, y, "", body, fmt.Sprintf("%d.", i+1))
+		text(33.1, y, "B", body, l.Name)
 		unit := unitNames[l.Unit]
 		if unit == "" {
 			unit = l.Unit
 		}
-		f.CellFormat(cols[2].w, 5, German(l.Quantity, 2)+" "+unit, "", 0, "R", false, 0, "")
-		f.CellFormat(cols[3].w, 5, Euro(l.Price), "", 0, "R", false, 0, "")
-		f.CellFormat(cols[4].w, 5, pad(Euro(l.Total()), "R"), "", 0, "R", false, 0, "")
-		f.SetY(y + 6)
+		textR(qtyR, y, "", body, German(l.Quantity, 2)+" "+unit)
+		textR(priceR, y, "", body, Euro(l.Price))
+		textR(totalR, y, "", body, Euro(l.Total()))
+		y += 5.6
 		for _, d := range strings.Split(l.Description, "\n") {
 			if strings.TrimSpace(d) == "" {
 				continue
 			}
-			f.SetX(left + 1 + cols[0].w)
-			f.MultiCell(cols[1].w+cols[2].w, 5, d, "", "L", false)
+			text(33.1, y, "", body, d)
+			y += 5
 		}
-		f.SetY(f.GetY() + 2)
+		y += 1
 	}
-	y = f.GetY() + 1
+	// A hairline beneath the positions, then the sums: net on a light band, the tax, the gross
+	// on the grey one.
+	line := y - 3.2
 	f.SetDrawColor(grey, grey, grey)
-	f.Line(left+1, y, right, y)
+	f.SetLineWidth(0.3)
+	f.Line(band0, line, band1, line)
+	f.SetFillColor(light, light, light)
+	f.Rect(band0, line+1.4, band1-band0, 5.1, "F")
+	f.SetFillColor(grey, grey, grey)
+	f.Rect(band0, line+12.9, band1-band0, 5.8, "F")
+	sy := line + 5.2
+	text(33.1, sy, "", body, "Gesamtbetrag netto")
+	textR(totalR, sy, "", body, Euro(inv.Net()))
+	text(33.1, sy+6, "", body, fmt.Sprintf("zzgl. Umsatzsteuer %d%%", inv.VATPercent))
+	textR(totalR, sy+6, "", body, Euro(inv.VAT()))
+	text(33.1, sy+12, "B", body, "Gesamtbetrag brutto")
+	textR(totalR, sy+12, "B", body, Euro(inv.Gross()))
 
-	// The sums.
-	sum := func(y float64, k, v string, bold bool, fill int) {
-		f.SetFillColor(fill, fill, fill)
-		f.SetXY(left+1, y)
-		style := ""
-		if bold {
-			style = "B"
-		}
-		f.SetFont("OpenSans", style, 9.5)
-		f.CellFormat(cols[0].w, 6, "", "", 0, "L", fill < 255, 0, "")
-		f.CellFormat(cols[1].w+cols[2].w+cols[3].w, 6, k, "", 0, "L", fill < 255, 0, "")
-		f.CellFormat(cols[4].w, 6, pad(v, "R"), "", 0, "R", fill < 255, 0, "")
-	}
-	y += 1.5
-	sum(y, "Gesamtbetrag netto", Euro(inv.Net()), false, light)
-	sum(y+6, fmt.Sprintf("zzgl. Umsatzsteuer %d%%", inv.VATPercent), Euro(inv.VAT()), false, 255)
-	sum(y+12, "Gesamtbetrag brutto", Euro(inv.Gross()), true, grey)
-
-	// The terms and the rest.
-	f.SetFont("OpenSans", "", 10)
-	f.SetY(y + 25)
+	// The terms and the rest: each its paragraph, wrapped at the text's width.
+	f.SetFont("OpenSans", "", body)
+	ty := sy + 24.9
 	for _, t := range inv.Texts {
-		f.SetX(left + 1)
-		f.MultiCell(right-left-1, 5, t, "", "L", false)
-		f.SetY(f.GetY() + 2.5)
+		for _, part := range f.SplitText(t, band1-22.1) {
+			text(22.1, ty, "", body, part)
+			ty += 3.8
+		}
+		ty += 3.2
 	}
 
 	var out bytes.Buffer
@@ -220,14 +213,23 @@ func footer(f *fpdf.Fpdf, s Party, bank Bank) {
 		nonEmpty(prefix("Bank ", bank.Name), prefix("IBAN ", spaced(bank.IBAN)), prefix("BIC ", compact(bank.BIC))),
 	}
 	f.SetFont("OpenSans", "", 7)
-	f.SetTextColor(muted+10, muted+10, muted+10)
-	widths := []float64{41, 41, 41, 47} // the bank's wider: an IBAN on one line
+	f.SetTextColor(muted, muted, muted)
+	// As on sevDesk's: the address a little closer, the others 4 mm a line; a line too long
+	// for its column wrapped.
 	for i, col := range columns {
-		x := 20 + float64(i)*43
-		f.SetXY(x, 264)
+		x, y, step := 20+float64(i)*43, 268.7, 4.05
+		if i == 0 {
+			y, step = 268.4, 3.55
+		}
 		for _, line := range col {
-			f.SetX(x)
-			f.MultiCell(widths[i], 3.6, line, "", "L", false)
+			width := 42.0
+			if i == 3 {
+				width = 48 // the bank's: an IBAN on one line
+			}
+			for _, part := range f.SplitText(line, width) {
+				f.Text(x, y, part)
+				y += step
+			}
 		}
 	}
 	f.SetTextColor(0, 0, 0)
@@ -257,14 +259,6 @@ func nonEmpty(in ...string) []string {
 		}
 	}
 	return out
-}
-
-// pad keeps a cell's text off the band's edge, as the table has it.
-func pad(s, align string) string {
-	if align == "R" {
-		return s + "  "
-	}
-	return "  " + s
 }
 
 // spaced is an IBAN in groups of four, as people read it.
