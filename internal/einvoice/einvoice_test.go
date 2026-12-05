@@ -14,10 +14,13 @@ func sample() Invoice {
 			Phone: "+49 30 1234567", Email: "max@example.com", VATID: "DE 123 456 789", TaxNo: "12/345/67890", Managers: "Max Mustermann", Register: "Amtsgericht Musterstadt, HRB 1234"},
 		Buyer:    Party{Name: "Acme GmbH", Street: "Hauptstraße 5", Zip: "54321", City: "Beispielstadt", Email: "rechnung@acme.example", VATID: "DE987654321"},
 		BuyerRef: "4500012345", OrderRef: "4500012345",
-		Lines:       []Line{{ArticleNo: "0102", Name: "Beratung", Description: "Software-Architektur & Projektleitung\nAbrechnung in Stunden gemäß Zeitnachweis", Quantity: 15400, Unit: "HUR", Price: 15000}},
-		VATPercent:  19,
-		Bank:        Bank{Name: "Musterbank", IBAN: "DE02 1203 0000 0000 2020 51", BIC: "BYLADEM1001"},
-		Title:       "Rechnungs Nr. 0204",
+		Lines:      []Line{{ArticleNo: "0102", Name: "Beratung", Description: "Software-Architektur & Projektleitung\nAbrechnung in Stunden gemäß Zeitnachweis", Quantity: 15400, Unit: "HUR", Price: 15000}},
+		VATPercent: 19,
+		Bank:       Bank{Name: "Musterbank", IBAN: "DE02 1203 0000 0000 2020 51", BIC: "BYLADEM1001"},
+		Title:      "Rechnungs Nr. 0204",
+		Texts: []string{"Zahlungsbedingungen: Zahlung innerhalb von 30 Tagen ab Rechnungseingang ohne Abzüge.",
+			"Den Betrag erlauben wir uns für die erbrachte Dienstleistung im Rahmen Ihrer Bestellung Nr. 4500012345 zu berechnen.",
+			"Der Leistungsnachweis befindet sich im Anhang.", "Vielen Dank."},
 		Attachments: []Attachment{{Name: "0204_WorkLog.pdf", Data: []byte("%PDF-1.4 work log")}},
 	}
 }

@@ -36,3 +36,35 @@ jobs:
       # The Raspberry Pi's binary: 64-bit ARM, as it runs there.
       - name: Build for the Pi
         run: GOOS=linux GOARCH=arm64 go build -o feed-my-accounting .
+
+  # The customer invoice feed-my-accounting writes itself, checked as the receivers check it:
+  # a sample with made-up data, its XRechnung by KoSIT's validator with the XRechnung
+  # configuration, the PDF by veraPDF as PDF/A-3. Java and Docker are on the runner; nothing of
+  # this is needed on the Pi.
+  einvoice:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Sample invoice
+        run: mkdir -p out && EINVOICE_SAMPLE=$PWD/out go test ./internal/einvoice -run TestPDFCarriesItsXRechnung -count=1
+
+      - name: XRechnung (KoSIT validator)
+        run: |
+          curl -sSfLo validator.jar https://github.com/itplr-kosit/validator/releases/download/v1.6.3/validator-1.6.3-standalone.jar
+          curl -sSfLo conf.zip https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/download/v2026-08-31/xrechnung-3.0.2-validator-configuration-2026-08-31.zip
+          unzip -q conf.zip -d conf
+          java -jar validator.jar -s conf/scenarios.xml -r conf -o report out/xrechnung.xml || true
+          report=$(ls report/*.xml | head -1)
+          if grep -q '<rep:accept' "$report"; then echo "XRechnung: accepted"; else
+            echo "XRechnung: rejected"; grep -o '<rep:message[^>]*level="error"[^>]*>[^<]*' "$report" | head -40; exit 1; fi
+
+      - name: PDF/A-3 (veraPDF)
+        run: |
+          docker run --rm -v "$PWD/out:/data" verapdf/cli:v1.30.4 --flavour 3b --format text /data/sample.pdf | tee verapdf.txt
+          grep -q '^PASS' verapdf.txt || { docker run --rm -v "$PWD/out:/data" verapdf/cli:v1.30.4 --flavour 3b --format text --verbose /data/sample.pdf | head -60; exit 1; }
