@@ -66,6 +66,15 @@ func (s *server) datevCallback(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		err = s.datev.Finish(cfg.Datev, r.URL.Query())
 	}
+	// The way back twice — a browser loading it again: the first finished it, the second's state
+	// is used up. Logged in a moment ago, that is no failure.
+	if errors.Is(err, datev.ErrUnknownLogin) {
+		if t, ok := s.datev.Saved(); ok && time.Since(t.Since) < 2*time.Minute {
+			log.Printf("DATEV: the way back a second time, logged in already")
+			http.Redirect(w, r, "/?datev=ok#settings", http.StatusSeeOther)
+			return
+		}
+	}
 	result := "ok"
 	if err != nil {
 		result = err.Error()
