@@ -221,3 +221,30 @@ func TestUploadPutsTheReceiptIntoBelegeOnline(t *testing.T) {
 		t.Fatalf("a client not shared: %v", err)
 	}
 }
+
+// A login started survives a restart between DATEV's page and its way back: the connection made
+// anew for the same folder finishes it.
+func TestALoginStartedSurvivesARestart(t *testing.T) {
+	f := &fakeDatev{expiresIn: 900}
+	c, cfg := testConnection(t, f)
+	address, err := c.Start(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info, err := os.Stat(filepath.Join(c.dir, PendingFile)); err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("pending file: %v", err)
+	}
+	u, _ := url.Parse(address)
+	f.challenge = u.Query().Get("code_challenge")
+	again := New(c.dir) // the restart
+	again.endpoints = c.endpoints
+	if err := again.Finish(cfg, url.Values{"code": {"the-code"}, "state": {u.Query().Get("state")}}); err != nil {
+		t.Fatalf("after a restart: %v", err)
+	}
+	if _, ok := again.Saved(); !ok {
+		t.Fatal("no token kept")
+	}
+	if _, err := os.Stat(filepath.Join(c.dir, PendingFile)); !os.IsNotExist(err) {
+		t.Fatalf("pending file left: %v", err)
+	}
+}

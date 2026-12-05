@@ -2,6 +2,7 @@ package web
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"net/url"
 	"time"
@@ -54,6 +55,7 @@ func (s *server) datevLogin(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, err)
 		return
 	}
+	log.Printf("DATEV: login started (%s), back by %s", map[bool]string{true: "sandbox", false: "production"}[cfg.Sandbox], cfg.RedirectURI)
 	reply(w, map[string]string{"url": address})
 }
 
@@ -67,6 +69,9 @@ func (s *server) datevCallback(w http.ResponseWriter, r *http.Request) {
 	result := "ok"
 	if err != nil {
 		result = err.Error()
+		log.Printf("DATEV: login not finished: %v", err)
+	} else {
+		log.Printf("DATEV: logged in, token kept")
 	}
 	http.Redirect(w, r, "/?datev="+url.QueryEscape(result)+"#settings", http.StatusSeeOther)
 }
@@ -88,9 +93,11 @@ func (s *server) datevFinish(w http.ResponseWriter, r *http.Request) {
 		err = s.datev.Finish(cfg, q)
 	}
 	if err != nil {
+		log.Printf("DATEV: login not finished (address pasted): %v", err)
 		fail(w, http.StatusBadRequest, err)
 		return
 	}
+	log.Printf("DATEV: logged in (address pasted), token kept")
 	reply(w, map[string]bool{"ok": true})
 }
 

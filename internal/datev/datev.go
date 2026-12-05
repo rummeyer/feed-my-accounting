@@ -76,9 +76,52 @@ type Token struct {
 
 // pending is a login started: its PKCE verifier, the nonce, and until when it may be finished.
 type pending struct {
-	verifier string
-	nonce    string
-	until    time.Time
+	Verifier string    `json:"verifier"`
+	Nonce    string    `json:"nonce"`
+	Until    time.Time `json:"until"`
+}
+
+// PendingFile keeps the logins started, beside the token: a restart between DATEV's login page
+// and its way back loses none. For this program's user only, as the token.
+const PendingFile = "feed-my-accounting-datev-pending.json"
+
+// loadPending reads the logins started that are not too old yet; none without the file.
+func (c *Connection) loadPending() {
+	raw, err := os.ReadFile(filepath.Join(c.dir, PendingFile))
+	if err != nil {
+		return
+	}
+	var all map[string]pending
+	if json.Unmarshal(raw, &all) != nil {
+		return
+	}
+	now := time.Now()
+	for k, p := range all {
+		if now.Before(p.Until) {
+			c.pending[k] = p
+		}
+	}
+}
+
+// savePending keeps the logins started; called with c.mu held. Failing, the login still works
+// without a restart in between.
+func (c *Connection) savePending() {
+	if c.dir == "" {
+		return
+	}
+	raw, err := json.Marshal(c.pending)
+	if err != nil {
+		return
+	}
+	path := filepath.Join(c.dir, PendingFile)
+	if len(c.pending) == 0 {
+		os.Remove(path)
+		return
+	}
+	tmp := path + ".tmp"
+	if os.WriteFile(tmp, raw, 0o600) == nil {
+		os.Rename(tmp, path)
+	}
 }
 
 // Connection is the way to DATEV: logins started, the token kept and renewed.
@@ -114,7 +157,9 @@ func For(dir string) *Connection {
 
 // New is the connection whose token is kept in dir, beside the configuration.
 func New(dir string) *Connection {
-	return &Connection{dir: dir, client: &http.Client{Timeout: 30 * time.Second}, pending: map[string]pending{}, endpoints: EndpointsFor}
+	c := &Connection{dir: dir, client: &http.Client{Timeout: 30 * time.Second}, pending: map[string]pending{}, endpoints: EndpointsFor}
+	c.loadPending()
+	return c
 }
 
 func (c *Connection) tokenPath() string { return filepath.Join(c.dir, TokenFile) }
@@ -162,11 +207,12 @@ func (c *Connection) Start(cfg config.DatevConfig) (string, error) {
 	c.mu.Lock()
 	now := time.Now()
 	for k, p := range c.pending {
-		if now.After(p.until) {
+		if now.After(p.Until) {
 			delete(c.pending, k)
 		}
 	}
-	c.pending[state] = pending{verifier: verifier, nonce: nonce, until: now.Add(loginFor)}
+	c.pending[state] = pending{Verifier: verifier, Nonce: nonce, Until: now.Add(loginFor)}
+	c.savePending()
 	c.mu.Unlock()
 	q := url.Values{
 		"response_type":         {"code"},
@@ -196,9 +242,12 @@ func (c *Connection) Finish(cfg config.DatevConfig, query url.Values) error {
 	state, code := query.Get("state"), query.Get("code")
 	c.mu.Lock()
 	p, ok := c.pending[state]
-	delete(c.pending, state)
+	if ok {
+		delete(c.pending, state)
+		c.savePending()
+	}
 	c.mu.Unlock()
-	if !ok || state == "" || time.Now().After(p.until) {
+	if !ok || state == "" || time.Now().After(p.Until) {
 		return ErrUnknownLogin
 	}
 	if code == "" {
@@ -208,7 +257,7 @@ func (c *Connection) Finish(cfg config.DatevConfig, query url.Values) error {
 		"grant_type":    {"authorization_code"},
 		"code":          {code},
 		"redirect_uri":  {strings.TrimSpace(cfg.RedirectURI)},
-		"code_verifier": {p.verifier},
+		"code_verifier": {p.Verifier},
 	}
 	t, err := c.token(cfg, form)
 	if err != nil {
