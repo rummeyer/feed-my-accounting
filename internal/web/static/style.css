@@ -553,3 +553,12 @@ ul.rows.datev-clients li { align-items: center; }
 .tab.invoices-off > :not(.off-note) { opacity: .45; pointer-events: none; user-select: none; }
 .off-note { border-left: 2px solid var(--accent); padding: 8px 12px; background: var(--cell); margin: 8px 0 0; }
 .tabs a.off { opacity: .5; }
+
+/* The clients on Kunden: each a card that folds, its travel and its invoice fields beneath. */
+details.client { border: 1px dotted var(--rule); padding: 10px 14px; margin: 10px 0; position: relative; }
+details.client > summary { cursor: pointer; list-style: none; padding-right: 2em; }
+details.client > summary::-webkit-details-marker { display: none; }
+details.client > summary::before { content: '▸ '; color: var(--muted); }
+details.client[open] > summary::before { content: '▾ '; }
+details.client > .remove { position: absolute; top: 8px; right: 10px; }
+details.client h4 { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin: 16px 0 6px; }

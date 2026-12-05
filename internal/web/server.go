@@ -200,6 +200,8 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("POST /api/live/clear", liveClear)
 	mux.HandleFunc("POST /api/live/fill", liveFill)
 	mux.HandleFunc("POST /api/live/cancel", liveCancel)
+	mux.HandleFunc("GET /api/invoices/next", s.invoicesNext)
+	mux.HandleFunc("POST /api/customers/template", s.customersTemplate)
 	mux.HandleFunc("GET /api/datev", s.datevStatus)
 	mux.HandleFunc("POST /api/datev/login", s.datevLogin)
 	mux.HandleFunc("GET /api/datev/callback", s.datevCallback)

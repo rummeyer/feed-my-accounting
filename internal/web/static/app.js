@@ -169,7 +169,7 @@ labelTheme();
 
 // ── Tabs ───────────────────────────────────────────────────────────────────
 
-const TABS = ['closing', 'cron', 'travel', 'receipts', 'invoice', 'log', 'settings'];
+const TABS = ['closing', 'cron', 'travel', 'receipts', 'invoice', 'customers', 'log', 'settings'];
 const loaders = {};
 
 /** Shows the tab the address names — the closing first — and loads what it shows. */
@@ -1225,7 +1225,15 @@ const DEFAULT = T('Standard', 'default');
 // The settings as the config file has them, each where it is used: per part of the page, its
 // sections with field path, label, type. Only what all of them share is under Einstellungen.
 const PARTS = {
-  company: [[T('Firma', 'Company'), [['Company.Name', T('Firmenname', 'Company name')]]]],
+  company: [[T('Firma', 'Company'), [['Company.Name', T('Firmenname', 'Company name')],
+    // What the customer invoices say of the company: letterhead, footer, XRechnung.
+    ['Company.Street', T('Straße', 'Street')], ['Company.Zip', T('PLZ', 'Postcode')], ['Company.City', T('Ort', 'City')],
+    ['Company.Contact', T('Ansprechpartner', 'Contact')], ['Company.Phone', T('Telefon', 'Phone')], ['Company.Email', T('E-Mail', 'Email')],
+    ['Company.Web', T('Web', 'Web')], ['Company.VATID', T('USt-IdNr.', 'VAT ID')], ['Company.TaxNo', T('Steuernummer', 'Tax number')],
+    ['Company.Register', T('Registergericht und -nummer', 'Register court and number')], ['Company.Managers', T('Geschäftsführung', 'Managing directors')],
+    BREAK,
+    ['Company.BankName', T('Bank', 'Bank')], ['Company.IBAN', 'IBAN'], ['Company.BIC', 'BIC'],
+  ]]],
   staff: [[T('Mitarbeiter', 'Employees'), []]],
   mail: [[T('E-Mail', 'E-mail'), [
     ['Mail.SMTPHost', 'SMTP-Server'], ['Mail.SMTPPort', 'SMTP-Port', 'number'],
@@ -1269,7 +1277,8 @@ const PARTS = {
   christmas: [['', [
     ['TravelExpense.ChristmasWeekOff', T('Weihnachtswoche frei (24. und 27.–31.12.)', 'Christmas week off (Dec 24 and 27–31)'), 'bool', true],
   ]]],
-  travel: [[CLIENTS, []], [INLAND, [
+  customers: [[T('Rechnungsnummer', 'Invoice number'), [['Company.NextInvoice', T('Nächste Rechnungsnummer', 'Next invoice number')]]], [CLIENTS, []]],
+  travel: [[INLAND, [
     ['TravelExpense.MealRates.Day', `${RATE_NAMES.mealDay} (€)`, 'money', 14],
     ['TravelExpense.MealRates.FullDay', `${RATE_NAMES.mealFullDay} (€)`, 'money', 28],
     ['TravelExpense.MealRates.TravelDay', `${RATE_NAMES.mealTravelDay} (€)`, 'money', 14],
@@ -1395,7 +1404,7 @@ function field(obj, [path, label, type, extra]) {
   } else {
     // A text of several lines — the mail to the tax adviser — in a box of its own.
     input = el(type === 'textarea' ? 'textarea' : 'input');
-    if (type === 'textarea') input.rows = 6;
+    if (type === 'textarea') input.rows = path === 'ItemText' ? 3 : 6;
     else input.type = type === 'secret' ? 'password' : type === 'number' || type === 'money' ? 'number' : 'text';
     input.dataset.path = path;
     if (type === 'money') {
@@ -1419,7 +1428,7 @@ function field(obj, [path, label, type, extra]) {
           : other && obj[other] ? T(`leer: ${obj[other]} (wie ${path === 'MealDay' ? 'An-/Abreisetag' : 'Tagesreise'})`, `empty: ${obj[other]} (as ${path === 'MealDay' ? 'arrival/departure day' : 'day trip'})`)
           : T('Satz des Landes', "the country's rate");
       } else {
-        input.placeholder = T(`Standard: ${extra} (gesetzlich)`, `default: ${extra} (legal)`);
+        if (extra !== undefined) input.placeholder = T(`Standard: ${extra} (gesetzlich)`, `default: ${extra} (legal)`);
       }
     }
     input.value = type === 'secret' ? '' : type === 'list' ? (value ?? []).join(', ')
@@ -1473,6 +1482,7 @@ async function loadSettings() {
   refreshSave();
 }
 for (const tab of ['settings', 'invoice']) loaders[tab] = loadSettings;
+loaders.customers = () => { loadSettings(); loadNextInvoice(); };
 loaders.receipts = () => { loadSettings(); loadProposals(); };
 $('proposals-scan').addEventListener('click', () => start('mail-proposals', 'POST', '/api/proposals/scan', {}, () => loadProposals()));
 
@@ -1519,6 +1529,7 @@ function renderSettings() {
           'For clients without their own rates. Empty: the legal allowances (meals 14 / 28 / 14 €, a night without a hotel invoice 20 €). Rates abroad: '), bmfLink(), '.'));
       }
       if (title === CLIENTS) children.push(renderClients(cfg));
+      if (title === INLAND) children.unshift(el('p', 'muted', T('Die Kunden pflegst du unter Kunden; hier werden sie den Tagen zugeordnet.', 'The clients are kept under Clients; here they are assigned to the days.')));
       if (part === 'staff') children.push(renderStaff(cfg));
       if (fields.length) children.push(el('fieldset', 'grid', ...fields.map((f) => field(cfg, f))));
       if (part === 'company') children.push(renderLogo());
@@ -1548,6 +1559,7 @@ function renderSettings() {
   }
   renderNeeds();
   renderProposals();
+  showNextInvoiceHint();
 }
 
 /**
@@ -2201,26 +2213,96 @@ function renderStaff(cfg) {
 }
 
 /** The clients' list: each a box of fields, to add and remove. */
+// The customer invoice's fields of a client: where it goes, its references, what is invoiced.
+const INVOICE_FIELDS = [
+  ['Street', T('Straße', 'Street')], ['Zip', T('PLZ', 'Postcode')], ['City', T('Ort', 'City')], ['VATID', T('USt-IdNr.', 'VAT ID')],
+  ['Email', T('Rechnung an (E-Mail)', 'Invoice to (email)')], ['CC', T('Kopie an (mehrere mit Komma)', 'Copy to (several with commas)')],
+  ['BuyerRef', T('Käuferreferenz / Leitweg-ID', 'Buyer reference / Leitweg-ID')], ['OrderRef', T('Bestellnummer', 'Order number')],
+  ['ArticleNo', T('Artikelnummer', 'Article number')], ['Item', T('Position', 'Item')], ['ItemText', T('Text darunter', 'Text beneath'), 'textarea'],
+  ['Rate', T('Stundensatz netto (€)', 'Hourly rate net (€)'), 'money'], ['PaymentDays', T('Zahlungsziel (Tage)', 'Payment terms (days)'), 'number', 30],
+  ['Harvest', T('Name in Harvest', 'Name in Harvest'), 'shadow', 'Name'],
+];
+
 function renderClients(cfg) {
+  cfg.TravelExpense ??= {};
   cfg.TravelExpense.Clients ??= [];
-  const box = el('div', '', el('p', 'muted',
-    T('Feiertage: in Deutschland die des Bundeslands, sonst die des Landes. Kunden außerhalb Europas bekommen nur zugeordnete Tage. Im Ausland die Pauschalen des Landes eintragen: ',
-      "Holidays: in Germany the state's, elsewhere the country's. Clients outside Europe get assigned days only. Abroad, enter the country's allowances: "),
-    bmfLink(), T(' (ganzer Tag = 24 Stunden, An-/Abreisetag = An- und Abreisetag).', ' (full day = 24 hours, arrival/departure day = the day of arrival and of departure).')));
+  const box = el('div', '');
   cfg.TravelExpense.Clients.forEach((c, i) => {
-    box.append(el('div', 'client',
+    const card = el('details', 'client');
+    card.open = !c.Name;
+    card.append(el('summary', '', el('strong', '', c.Name || T('Neuer Kunde', 'New client')), c.ID ? ` · ${c.ID}` : ''),
       removeX(T('Kunde entfernen', 'Remove client'), () => { cfg.TravelExpense.Clients.splice(i, 1); renderSettings(); refreshSave(); }, 'remove'),
+      el('h4', '', T('Reisekosten', 'Travel expenses')),
+      el('p', 'muted', T('Feiertage: in Deutschland die des Bundeslands, sonst die des Landes. Kunden außerhalb Europas bekommen nur zugeordnete Tage. Im Ausland die Pauschalen des Landes eintragen: ',
+        "Holidays: in Germany the state's, elsewhere the country's. Clients outside Europe get assigned days only. Abroad, enter the country's allowances: "), bmfLink(), '.'),
       el('div', 'grid', ...CLIENT_FIELDS
         .filter(([key]) => key !== 'Province' || (c.Country || 'DE').toUpperCase() === 'DE')
-        .map((f) => field(c, f)))));
+        .map((f) => field(c, f))),
+      el('h4', '', T('Kundenrechnung', 'Customer invoice')),
+      el('div', 'grid', ...INVOICE_FIELDS.map((f) => field(c, f))));
+    box.append(card);
   });
   box.append(el('div', 'actions', button(T('Kunde hinzufügen', 'Add client'), '', () => {
-    cfg.TravelExpense.Clients.push({ Province: 'BW' });
+    cfg.TravelExpense.Clients.push({ Province: 'BW', PaymentDays: 30 });
     renderSettings();
     refreshSave();
   })));
   return box;
 }
+
+// The next invoice's number as the storage has it: the highest there plus one — shown where it
+// is left empty.
+let nextInvoiceHint = '';
+async function loadNextInvoice() {
+  try {
+    const r = await api('GET', '/api/invoices/next');
+    nextInvoiceHint = T(`automatisch: ${r.next}${r.highest ? ` (höchste in der Ablage: ${r.highest})` : ''}`, `automatic: ${r.next}${r.highest ? ` (highest in the storage: ${r.highest})` : ''}`);
+  } catch (err) {
+    nextInvoiceHint = err.message;
+  }
+  showNextInvoiceHint();
+}
+function showNextInvoiceHint() {
+  const input = document.querySelector('[data-path="Company.NextInvoice"]');
+  if (input && nextInvoiceHint) input.placeholder = nextInvoiceHint;
+}
+
+// Company and client taken over from the last invoice in the storage: only the fields empty, the
+// client found by name or VAT ID, else added; saved with the button at the bottom.
+$('customers-template').addEventListener('click', async (e) => {
+  const b = e.currentTarget;
+  b.disabled = true;
+  try {
+    const { template: t, file } = await api('POST', '/api/customers/template');
+    const cfg = settings.config;
+    const fill = (obj, key, v) => { if (v !== undefined && v !== null && v !== '' && v !== 0 && !obj[key]) obj[key] = v; };
+    cfg.Company ??= {};
+    const co = cfg.Company, s = t.seller;
+    for (const [k, v] of [['Name', s.name], ['Street', s.street], ['Zip', s.zip], ['City', s.city], ['Contact', s.contact], ['Phone', s.phone],
+      ['Email', s.email], ['VATID', s.vatId], ['TaxNo', s.taxNo], ['Register', s.register], ['Managers', s.managers], ['IBAN', t.bank.iban], ['BIC', t.bank.bic]]) fill(co, k, v);
+    if (s.country && s.country !== 'DE') fill(co, 'Country', s.country);
+    cfg.TravelExpense ??= {};
+    cfg.TravelExpense.Clients ??= [];
+    const b2 = t.buyer;
+    const same = (a, x) => String(a || '').trim().toLowerCase() === String(x || '').trim().toLowerCase() && String(a || '').trim() !== '';
+    let c = cfg.TravelExpense.Clients.find((x) => same(x.Name, b2.name) || same(x.VATID, b2.vatId));
+    if (!c) {
+      c = { Province: 'BW' };
+      cfg.TravelExpense.Clients.push(c);
+    }
+    for (const [k, v] of [['Name', b2.name], ['Street', b2.street], ['Zip', b2.zip], ['City', b2.city], ['VATID', b2.vatId], ['Email', b2.email],
+      ['BuyerRef', t.buyerRef], ['OrderRef', t.orderRef], ['ArticleNo', t.articleNo], ['Item', t.itemName], ['ItemText', t.description],
+      ['Rate', t.price / 100], ['PaymentDays', t.paymentDays]]) fill(c, k, v);
+    if (b2.country && b2.country !== 'DE') fill(c, 'Country', b2.country);
+    renderSettings();
+    refreshSave();
+    tell(T(`Übernommen aus ${file.split('/').pop()} – prüfen und speichern.`, `Taken over from ${file.split('/').pop()} – check and save.`));
+  } catch (err) {
+    tell(err.message);
+  } finally {
+    b.disabled = false;
+  }
+});
 
 // ── Closing: a month's books, source by source ─────────────────────────────
 

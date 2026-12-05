@@ -42,6 +42,7 @@
       <a href="#travel"><span lang="de">Reisekosten</span><span lang="en">Travel</span></a>
       <a href="#receipts"><span lang="de">Belege</span><span lang="en">Receipts</span></a>
       <a href="#invoice"><span lang="de">Kundenrechnung</span><span lang="en">Invoice</span></a>
+      <a href="#customers"><span lang="de">Kunden</span><span lang="en">Clients</span></a>
       <a href="#log"><span lang="de">Protokoll</span><span lang="en">Log</span></a>
       <a href="#settings"><span lang="de">Einstellungen</span><span lang="en">Settings</span></a>
     </nav>
@@ -243,6 +244,16 @@
       <h2><span lang="de">Läufe</span><span lang="en">Runs</span></h2>
       <ul id="jobs" class="rows jobs"></ul>
       <p id="no-jobs" class="muted" hidden><span lang="de">Noch nichts gelaufen.</span><span lang="en">Nothing has run yet.</span></p>
+    </section>
+
+    <!-- Kunden: for the travel expenses and the customer invoices alike -->
+    <section id="tab-customers" class="tab" hidden>
+      <p class="muted"><span lang="de">Die Kunden – für die Reisekosten (Ort, Entfernung, Sätze) und für die Kundenrechnung (Anschrift, USt-IdNr., wohin die Rechnung geht, was berechnet wird). Bei den Reisekosten werden sie den Tagen zugeordnet.</span><span lang="en">The clients – for the travel expenses (place, distance, rates) and for the customer invoice (address, VAT ID, where the invoice goes, what is invoiced). On Travel they are assigned to the days.</span></p>
+      <div class="actions">
+        <button type="button" id="customers-template"><span lang="de">Aus letzter Rechnung übernehmen</span><span lang="en">Take over from the last invoice</span></button>
+        <span class="muted" id="customers-template-note"><span lang="de">Firma und Kunde aus der letzten Rechnung in der Ablage – nur leere Felder, dann speichern.</span><span lang="en">Company and client from the last invoice in the storage – empty fields only, then save.</span></span>
+      </div>
+      <form class="part" data-part="customers"></form>
     </section>
 
     <!-- Einstellungen -->

@@ -36,6 +36,23 @@ type Client struct {
 	MealTravelDay float64 `yaml:"mealTravelDay,omitempty"` // arrival or departure day
 	// Flat rate for a night without a hotel invoice; empty for the inland one (lodgingRate).
 	Lodging float64 `yaml:"lodging,omitempty"`
+
+	// For the customer invoice: the client's address, who gets the invoice, its tax ID and its
+	// references, and what is invoiced — the position, its price per hour, the days to pay.
+	Street      string  `yaml:"street,omitempty"`
+	Zip         string  `yaml:"zip,omitempty"`
+	City        string  `yaml:"city,omitempty"`
+	Email       string  `yaml:"email,omitempty"`    // the invoice goes there
+	CC          string  `yaml:"cc,omitempty"`       // and in copy there, several with commas
+	VATID       string  `yaml:"vatId,omitempty"`    // USt-IdNr.
+	BuyerRef    string  `yaml:"buyerRef,omitempty"` // Leitweg-ID or the client's reference (BT-10)
+	OrderRef    string  `yaml:"orderRef,omitempty"` // the client's order number (BT-13)
+	ArticleNo   string  `yaml:"articleNo,omitempty"`
+	Item        string  `yaml:"item,omitempty"`     // the position's name: "Beratung"
+	ItemText    string  `yaml:"itemText,omitempty"` // beneath it, more lines
+	Rate        float64 `yaml:"rate,omitempty"`     // net EUR per hour
+	PaymentDays int     `yaml:"paymentDays,omitempty"`
+	Harvest     string  `yaml:"harvest,omitempty"` // the client's name in Harvest, if another
 }
 
 // DateRange is days from From to To (YYYY-MM-DD), inclusive; To empty for one day.
@@ -278,6 +295,27 @@ type HarvestInvoiceConfig struct {
 // CompanyConfig is the company the tool works for, as its documents name it.
 type CompanyConfig struct {
 	Name string `yaml:"name,omitempty"` // empty: the work log takes Harvest's account name
+
+	// What the customer invoices say of the company — the seller — in the letterhead, the footer
+	// and the XRechnung.
+	Street   string `yaml:"street,omitempty"`
+	Zip      string `yaml:"zip,omitempty"`
+	City     string `yaml:"city,omitempty"`
+	Country  string `yaml:"country,omitempty"` // ISO 3166, DE if empty
+	Contact  string `yaml:"contact,omitempty"` // Ihr Ansprechpartner
+	Phone    string `yaml:"phone,omitempty"`
+	Email    string `yaml:"email,omitempty"`
+	Web      string `yaml:"web,omitempty"`
+	VATID    string `yaml:"vatId,omitempty"`    // USt-IdNr.
+	TaxNo    string `yaml:"taxNo,omitempty"`    // Steuernummer
+	Register string `yaml:"register,omitempty"` // "Amtsgericht Stuttgart, HRB 744506"
+	Managers string `yaml:"managers,omitempty"` // Geschäftsführung
+	BankName string `yaml:"bankName,omitempty"`
+	IBAN     string `yaml:"iban,omitempty"`
+	BIC      string `yaml:"bic,omitempty"`
+	// NextInvoice is the number the next customer invoice gets; empty: the highest in the
+	// storage's folder for invoices, plus one. Counted on as each is issued.
+	NextInvoice string `yaml:"nextInvoice,omitempty"`
 }
 
 // StaffConfig is who works with the tool: the employees, and the one selected — the Lieferant on
