@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.38.0] - 2026-12-05
+
+### Added
+
+- **Clients card**: the clients for the travel expenses and the customer invoice alike, each a
+  card that folds — address, VAT ID, where the invoice goes, references, position, hourly rate,
+  payment terms beside the travel fields. On top, which client the month's invoice from Harvest
+  is for, the next invoice number and the Harvest token. *Take over from the last invoice* fills
+  the company's and the client's data from the latest invoice in the storage (its XRechnung).
+- **The customer invoice with DATEV, written here**: *Draft from Harvest*, *View preview* (the
+  PDF with ENTWURF across it), and only after *Sure?* *Issue & send*: the next number, checked
+  against the storage; the invoice mailed to the client in copy to the company, uploaded to DATEV
+  as Rechnungsausgang, stored and queued for Paperless — each way ticked, a failed one sent again
+  alone. Not yet tried with real data.
+- **E-invoice**: the invoice is a PDF/A-3 with its XRechnung inside (CII, XRechnung 3.0, ZUGFeRD /
+  Factur-X profile XRECHNUNG), in the look of sevDesk's, Open Sans embedded. Checked on every
+  push in CI by KoSIT's validator and veraPDF.
+- **Settings › Company**: the company's address, contact, tax numbers, register and bank, as the
+  invoices say them.
+
+### Changed
+
+- **With DATEV**, the sevDesk ways of the invoice card are not shown, its scheduled runs are
+  skipped, and Closing expects no sevDesk draft.
+- **The sevDesk invoice's settings are on Clients**: the client chosen there makes the draft — its
+  name, position (product search term), article number and reference. The settings of before are
+  taken over once into that client.
+- DATEV: the login asks for `accounting:clients:read` again; the clients' list needs it. A second
+  way back right after a login no longer shows as a failure.
+
 ## [1.37.0] - 2026-12-05
 
 ### Added
