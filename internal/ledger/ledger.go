@@ -162,6 +162,16 @@ func (l *Ledger) Sent(source string, a email.Attachment) (string, bool, error) {
 	return "sent on " + doc.At.Local().Format("02.01.2006 15:04") + " already", true, nil
 }
 
+// Done says whether a receipt is done with — mailed before, filed by hand or marked private, and
+// not taken out to go again — and how: what a run on its own leaves alone.
+func (l *Ledger) Done(source string, a email.Attachment) (string, bool) {
+	how, sent, err := l.Sent(source, a)
+	if err != nil || !sent || l.again(source, a) {
+		return "", false
+	}
+	return how, true
+}
+
 // again says whether a receipt was taken out to go again.
 func (l *Ledger) again(source string, a email.Attachment) bool {
 	d, err := l.Data()

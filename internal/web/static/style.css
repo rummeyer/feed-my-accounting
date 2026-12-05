@@ -68,7 +68,7 @@
 [hidden] { display: none !important; }
 html, body { min-height: 100%; }
 /* Everything a step smaller, as the browser's zoom out to 90 % would have it. */
-html { zoom: 0.9; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; zoom: 0.9; }
 body {
   margin: 0;
   background-color: var(--bg);
@@ -244,6 +244,10 @@ ul.rows { list-style: none; padding: 0; margin: 0 0 10px; }
 ul.rows li { display: flex; align-items: baseline; gap: 12px; padding: 6px 0; border-bottom: 1px dotted var(--rule); }
 ul.rows li .grow { flex: 1; }
 ul.rows li .when { color: var(--headline); }
+/* Senders proposed: the text wraps — long PDF names too — and the buttons go beneath it when
+   narrow, never past the page's edge. */
+ul.rows.proposals li { flex-wrap: wrap; align-items: center; row-gap: 6px; }
+ul.rows.proposals li .grow { flex: 1 1 22em; min-width: 0; overflow-wrap: anywhere; }
 .inline-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 /* Zuordnungen on one line: a short note. With an overnight trip's checkboxes, note and button go beneath. */
 #a-client { width: 190px; }

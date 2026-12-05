@@ -715,20 +715,28 @@ func Generate(cfg Config, year int, month time.Month) (*Result, error) {
 	return r, nil
 }
 
-// Send mails a month's PDFs to the configured address.
-func Send(cfg Config, year int, month time.Month, r *Result) error {
+// Send mails a month's PDFs to the configured address. Made anew each time, one sent before —
+// or filed by hand — goes again only if asked (again: a correction, by a press on the page), and
+// not unremarked; a run on its own leaves it alone (05.12.2026: December's, sent on 11.11.,
+// went to sevDesk a second time by the schedule).
+func Send(cfg Config, year int, month time.Month, r *Result, again bool) error {
 	var attachments []email.Attachment
 	for _, d := range r.Documents() {
-		attachments = append(attachments, email.Attachment{Filename: d.Filename, Data: d.Data})
-	}
-	// Made anew each time, they go again if asked — a correction — but not unremarked.
-	for i, a := range attachments {
-		attachments[i].Key = a.Filename
+		a := email.Attachment{Filename: d.Filename, Data: d.Data, Key: d.Filename}
 		if ledger := cfg.Mail.Ledger; ledger != nil {
-			if how, sent, _ := ledger.Sent("Reisekosten", attachments[i]); sent {
+			if how, done := ledger.Done("Reisekosten", a); done {
+				if !again {
+					logger.Printf("%s: %s: not sent again", a.Filename, how)
+					continue
+				}
 				logger.Printf("WARNING: %s: %s: sevDesk gets it a second time", a.Filename, how)
 			}
 		}
+		attachments = append(attachments, a)
+	}
+	if len(attachments) == 0 {
+		logger.Printf("Nothing to send: the month's travel expenses are done with")
+		return nil
 	}
 	logger.Printf("Sending email with %d travel expense PDF attachment(s)...", len(attachments))
 	subject := fmt.Sprintf("Deine Reisekostenabrechnung %02d/%d", month, year)
@@ -757,5 +765,5 @@ func Run(cfg Config, year int, month time.Month) error {
 	if err != nil {
 		return err
 	}
-	return Send(cfg, year, month, r)
+	return Send(cfg, year, month, r, false)
 }

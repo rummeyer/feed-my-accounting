@@ -55,6 +55,8 @@ type Ledger interface {
 	// Sent says whether a receipt went to the books before, and how — "sent on 12.11.2026
 	// 11:37", "filed by hand as …" — or that it could not be told.
 	Sent(vendor string, a Attachment) (how string, sent bool, err error)
+	// Done says whether a receipt is done with — sent or filed, not taken out to go again — and how.
+	Done(vendor string, a Attachment) (how string, done bool)
 	// Record notes receipts as mailed now.
 	Record(vendor string, files []Attachment) error
 }

@@ -14,10 +14,10 @@ import (
 // filed in the storage as the others are. Before a run sends one, it looks there too: the same
 // file is booked already. By name as well where the name says which invoice it is and the file
 // differs each time it is made: Apple's, made from the mail, with the order's number; Vodafone's,
-// a month's per contract. Not Amazon's: the orders of a day are numbered as found, _2, _3.
+// a month's per contract; the travel expenses', a month's per kind, made anew each run. Not Amazon's: the orders of a day are numbered as found, _2, _3.
 
 // filedByName are the sources whose receipts' names tell them apart.
-var filedByName = map[string]bool{"Apple": true, "Vodafone": true}
+var filedByName = map[string]bool{"Apple": true, "Vodafone": true, "Reisekosten": true}
 
 // filedLedger is the ledger, and beyond it the storage's receipts of the months asked about,
 // fetched once per run.
@@ -62,6 +62,19 @@ func (f *FiledLedger) Sent(source string, a email.Attachment) (string, bool, err
 		}
 	}
 	return "", false, nil
+}
+
+// Done is the ledger's, with the storage looked in too: a receipt filed by hand is done with.
+func (f *FiledLedger) Done(source string, a email.Attachment) (string, bool) {
+	how, sent, err := f.Sent(source, a)
+	if err != nil {
+		// The storage not to be read: done, so that nothing goes twice on its own.
+		return "not to be checked (" + err.Error() + ")", true
+	}
+	if !sent || f.again(source, a) {
+		return "", false
+	}
+	return how, true
 }
 
 var copyMark = regexp.MustCompile(`(?:\s\(\d+\)|-(\d+))(\.[A-Za-z]+)$`)

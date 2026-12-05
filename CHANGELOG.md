@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.35.0] - 2026-12-05
+
+### Fixed
+
+- **The schedule sent the travel expenses a second time**: a month's PDFs sent before, filed by
+  hand in the storage under their name, or marked private are now left alone by a run on its own
+  — only a press on *Travel* sends them again, a correction, with a warning. Receipts filed by
+  hand count for the travel expenses too.
+- *Senders proposed* on a phone: the text wraps, long PDF names too, and the buttons go beneath
+  it instead of past the page's edge.
+
 ### Added
 
 - **Senders proposed** on *Receipts › Further invoices*: senders of PDFs over two months or more

@@ -68,3 +68,18 @@ func TestSameName(t *testing.T) {
 		}
 	}
 }
+
+// The travel expenses, made anew each run, filed by hand under their name: done with — what a run
+// on its own leaves alone; another month's not.
+func TestTravelFiledByHandIsDone(t *testing.T) {
+	cfg := &config.Config{Dir: t.TempDir()}
+	f := &FiledLedger{Ledger: LedgerOf(cfg), months: map[string][]email.Attachment{"2026-12": {
+		{Filename: "12_2026_Reisekosten_Verpflegungsmehraufwand.pdf", Data: []byte("uploaded by hand")},
+	}, "2027-01": nil}}
+	if how, done := f.Done("Reisekosten", email.Attachment{Filename: "12_2026_Reisekosten_Verpflegungsmehraufwand.pdf", Key: "12_2026_Reisekosten_Verpflegungsmehraufwand.pdf", Data: []byte("made anew")}); !done || how == "" {
+		t.Error("filed by hand: not done")
+	}
+	if _, done := f.Done("Reisekosten", email.Attachment{Filename: "01_2027_Reisekosten_Verpflegungsmehraufwand.pdf", Data: []byte("january, made anew")}); done {
+		t.Error("another month: done")
+	}
+}

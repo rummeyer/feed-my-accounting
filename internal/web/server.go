@@ -465,7 +465,7 @@ func (s *server) travelRun(send bool) http.HandlerFunc {
 				files = append(files, jobs.FileOf(d.Filename, d.Data))
 			}
 			if send {
-				return files, travelexpense.Send(tc, year, month, result)
+				return files, travelexpense.Send(tc, year, month, result, true)
 			}
 			return files, nil
 		})
