@@ -4,6 +4,7 @@ import (
 	"log"
 	"time"
 
+	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/jobs"
 	"feed-my-accounting/internal/logins"
 	"feed-my-accounting/internal/notify"
@@ -41,6 +42,11 @@ func (s *server) scheduler() {
 				continue
 			}
 			if spec.Matches(now) {
+				// The customer invoices off — DATEV chosen: skipped, said so, no failure pushed.
+				if jobs.InvoiceJobs[entry.Job] && cfg.InvoicesOff() {
+					log.Printf("schedule: %s skipped: %v", entry.Job, config.ErrInvoicesOff)
+					continue
+				}
 				// A login the gate holds back is skipped, not started to fail.
 				if site, gated := jobs.GatedJobs[entry.Job]; gated {
 					if err := logins.LoginGate(cfg, site, now); err != nil {

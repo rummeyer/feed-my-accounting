@@ -136,3 +136,20 @@ func (s *server) datevClients(w http.ResponseWriter, r *http.Request) {
 	}
 	reply(w, map[string]any{"clients": clients, "at": time.Now()})
 }
+
+// invoicesOn lets a customer invoice's call through only while the invoices are on: with DATEV
+// chosen, refused, as the page greys them out.
+func (s *server) invoicesOn(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		cfg, err := config.ReadConfig(s.configPath)
+		if err != nil {
+			fail(w, http.StatusInternalServerError, err)
+			return
+		}
+		if cfg.InvoicesOff() {
+			fail(w, http.StatusConflict, config.ErrInvoicesOff)
+			return
+		}
+		next(w, r)
+	}
+}

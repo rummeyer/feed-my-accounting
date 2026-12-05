@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -135,6 +136,13 @@ type PaperlessConfig struct {
 type AccountingConfig struct {
 	Provider string `yaml:"provider,omitempty"` // "sevdesk" or "datev"
 }
+
+// InvoicesOff says the customer invoices are switched off: with DATEV, which has no way to write
+// one yet, all of them — from Harvest, by hand, from the mailbox — until that is settled.
+func (c *Config) InvoicesOff() bool { return c.Accounting.Provider == "datev" }
+
+// ErrInvoicesOff is a customer invoice asked for with DATEV chosen.
+var ErrInvoicesOff = errors.New("Kundenrechnungen gibt es mit DATEV noch nicht – nur mit sevDesk")
 
 // DatevConfig is the app registered in the DATEV Developer Portal: its client ID and secret, the
 // redirect URI given there, and the scopes of the APIs subscribed. Sandbox for the portal's test

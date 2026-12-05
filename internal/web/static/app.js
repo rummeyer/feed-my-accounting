@@ -357,10 +357,11 @@ function renderSchedule() {
     on.addEventListener('change', () => { e.enabled = on.checked; });
     // One line: when it ran last and how, then the next runs, as many as fit.
     const last = el('span', 'muted', `${T('zuletzt', 'last')}: ${e.last ? lastRun(e.last) : T('noch nie', 'never')}`);
-    const next = e.error ? el('span', 'badge failed', e.error)
+    const next = e.off ? el('span', 'muted', T(e.off, 'off with DATEV – customer invoices only with sevDesk'))
+      : e.error ? el('span', 'badge failed', e.error)
       : el('span', `runs${e.enabled ? '' : ' muted'}`, e.enabled ? T('nächste: ', 'next: ') : T('aus — nächste wären: ', 'off — next would be: '),
         ...(e.next.length ? e.next.map((at, k) => el('span', 'run', `${k ? ' · ' : ''}${when(at)}`)) : ['—']));
-    return el('div', `entry ${e.enabled ? '' : 'off'}`,
+    return el('div', `entry ${e.enabled && !e.off ? '' : 'off'}`,
       el('div', 'entry-head',
         el('label', 'check', on, T('an', 'on')), job, cron,
         removeX(T('Zeitplan entfernen', 'Remove schedule'), () => { schedule.entries.splice(i, 1); renderSchedule(); refreshSave(); })),
@@ -1676,15 +1677,21 @@ function renderNeeds() {
     const note = document.querySelector(`[data-need="${name}"]`);
     if (note) note.textContent = buttons.map(missing).find(Boolean) || '';
   };
+  // With DATEV the customer invoices are off, all of them: the tab greyed, its buttons too.
+  const invoicesOff = cfg.Accounting?.Provider === 'datev';
+  const offNote = T('Mit DATEV noch nicht – Kundenrechnungen nur mit sevDesk', 'Not with DATEV yet – customer invoices only with sevDesk');
+  $('tab-invoice').classList.toggle('invoices-off', invoicesOff);
+  $('invoice-off').hidden = !invoicesOff;
+  document.querySelector('.tabs a[href="#invoice"]')?.classList.toggle('off', invoicesOff);
   const token = set[3];
   const sevdesk = has(cfg.HarvestInvoice?.SevDesk?.Username) && set[2];
   const noToken = T('Harvest-API-Token fehlt (Einstellungen Kundenrechnung)', 'No Harvest API token (Invoice settings)');
   const noSevdesk = T('sevDesk-Login fehlt (Einstellungen › Buchhaltung)', 'No sevDesk login (Settings › Accounting)');
-  need('harvest', [$('harvest-run'), $('harvest-worklog')], (b) => !token ? noToken : b.id === 'harvest-run' && !sevdesk ? noSevdesk : '');
-  need('draft', [document.querySelector('#draft-form button[type=submit]')], () => !sevdesk ? noSevdesk : '');
+  need('harvest', [$('harvest-run'), $('harvest-worklog')], (b) => invoicesOff ? offNote : !token ? noToken : b.id === 'harvest-run' && !sevdesk ? noSevdesk : '');
+  need('draft', [document.querySelector('#draft-form button[type=submit]')], () => invoicesOff ? offNote : !sevdesk ? noSevdesk : '');
   const archive = cfg.Archive?.Enabled && has(cfg.Archive.Remote) && has(cfg.Archive.InvoiceFolder);
   const paperless = cfg.Paperless?.Enabled && has(cfg.Paperless.URL) && set[8];
-  need('rechnungen', [document.querySelector('[data-store="rechnungen"]')], () => archive || paperless ? ''
+  need('rechnungen', [document.querySelector('[data-store="rechnungen"]'), document.querySelector('[data-view="rechnungen"]')], (b) => invoicesOff ? offNote : b.dataset.view || archive || paperless ? ''
     : T('Weder rclone mit Ordner für Rechnungen noch Paperless eingerichtet (Einstellungen)', 'Neither rclone with a folder for invoices nor Paperless set up (Settings)'));
   const test = $('notify-test');
   if (test) {

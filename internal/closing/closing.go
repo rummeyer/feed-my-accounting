@@ -34,6 +34,9 @@ type closingRow struct {
 func closingSources(cfg *config.Config) [][2]string {
 	out := [][2]string{}
 	for _, job := range []string{"travel-expense", "harvest-invoice", "amazon-invoice", "apple-invoice", "vodafone-invoice"} {
+		if job == "harvest-invoice" && cfg.InvoicesOff() {
+			continue // no customer invoice with DATEV yet: none expected
+		}
 		out = append(out, [2]string{ledger.JobSources[job], job})
 	}
 	for _, r := range cfg.MailReceipts.Rules {
@@ -97,7 +100,7 @@ func Closing(cfg *config.Config, d ledger.LedgerData, month time.Time, last map[
 // drafted in sevDesk; "none" while nothing has happened for it yet — nothing sent, nothing looked
 // at; else "progress".
 func ClosingState(rows []closingRow) string {
-	open, drafted, begun := false, false, false
+	open, drafted, begun := false, true, false // without an invoice's row — DATEV — none to wait for
 	for _, r := range rows {
 		open = open || r.Open
 		did := len(r.Docs) > 0 || !r.Checked.IsZero()

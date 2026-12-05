@@ -172,16 +172,16 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("POST /api/proposals/scan", s.scanProposals)
 	mux.HandleFunc("POST /api/mail/view", s.mailReceiptsRun(false))
 	mux.HandleFunc("POST /api/mail/send", s.mailReceiptsRun(true))
-	mux.HandleFunc("POST /api/rechnungen/view", s.invoiceMailsRun(false))
-	mux.HandleFunc("POST /api/rechnungen/store", s.invoiceMailsRun(true))
-	mux.HandleFunc("POST /api/harvest/run", s.harvestRun(false))
-	mux.HandleFunc("POST /api/harvest/worklog", s.harvestRun(true))
+	mux.HandleFunc("POST /api/rechnungen/view", s.invoicesOn(s.invoiceMailsRun(false)))
+	mux.HandleFunc("POST /api/rechnungen/store", s.invoicesOn(s.invoiceMailsRun(true)))
+	mux.HandleFunc("POST /api/harvest/run", s.invoicesOn(s.harvestRun(false)))
+	mux.HandleFunc("POST /api/harvest/worklog", s.invoicesOn(s.harvestRun(true)))
 	mux.HandleFunc("GET /api/bmf-table", s.bmfTable)
 	mux.HandleFunc("GET /api/logo", s.getLogo)
 	mux.HandleFunc("PUT /api/logo", s.putLogo)
 	mux.HandleFunc("DELETE /api/logo", s.deleteLogo)
-	mux.HandleFunc("POST /api/harvest/upload", s.harvestUpload)
-	mux.HandleFunc("POST /api/harvest/draft", s.harvestDraft)
+	mux.HandleFunc("POST /api/harvest/upload", s.invoicesOn(s.harvestUpload))
+	mux.HandleFunc("POST /api/harvest/draft", s.invoicesOn(s.harvestDraft))
 	mux.HandleFunc("GET /api/closing", s.getClosing)
 	mux.HandleFunc("DELETE /api/sent", s.forgetSent)
 	mux.HandleFunc("POST /api/sent/private", s.privateSent)
@@ -308,6 +308,8 @@ func (s *server) getSchedule(w http.ResponseWriter, r *http.Request) {
 		Next  []string  `json:"next"`
 		Error string    `json:"error,omitempty"`
 		Last  *jobs.Job `json:"last,omitempty"`
+		// Off is why it does not run whatever its switch says: a customer invoice's, with DATEV.
+		Off string `json:"off,omitempty"`
 	}
 	entries := []entry{}
 	for _, e := range cfg.Schedule {
@@ -315,7 +317,9 @@ func (s *server) getSchedule(w http.ResponseWriter, r *http.Request) {
 		if job, ok := last[e.Job]; ok {
 			out.Last = &job
 		}
-		if spec, err := jobs.ScheduleSpec(cfg, e.Cron); err != nil {
+		if jobs.InvoiceJobs[e.Job] && cfg.InvoicesOff() {
+			out.Off = "mit DATEV aus – Kundenrechnungen nur mit sevDesk"
+		} else if spec, err := jobs.ScheduleSpec(cfg, e.Cron); err != nil {
 			out.Error = err.Error()
 		} else {
 			// As many as the page has room for, it shows; those the login gate holds back left out.

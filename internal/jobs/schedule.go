@@ -344,6 +344,9 @@ func noFiles(run func(*config.Config) error) func(*config.Config) ([]File, error
 	return func(cfg *config.Config) ([]File, error) { return nil, run(cfg) }
 }
 
+// InvoiceJobs are the scheduled jobs of the customer invoices: skipped while they are off.
+var InvoiceJobs = map[string]bool{"harvest-invoice": true, "invoice-mails": true}
+
 // gatedJobs are the scheduled jobs that log in to a site the login gate holds, by that site.
 var GatedJobs = map[string]string{"amazon-invoice": "amazon", "vodafone-invoice": "vodafone"}
 
