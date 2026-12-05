@@ -24,6 +24,7 @@ import (
 
 	amazon "feed-my-accounting/internal/amazon"
 	apple "feed-my-accounting/internal/apple"
+	"feed-my-accounting/internal/billing"
 	"feed-my-accounting/internal/email"
 	harvest "feed-my-accounting/internal/harvest"
 	"feed-my-accounting/internal/invoices"
@@ -46,5 +47,6 @@ func SetModuleLogs(w io.Writer) {
 	ledger.ArchiveLog.SetOutput(w)
 	paperless.PaperlessLog.SetOutput(w)
 	invoices.InvoiceLog.SetOutput(w)
+	billing.Log.SetOutput(w)
 	log.SetOutput(w)
 }

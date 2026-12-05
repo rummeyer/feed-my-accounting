@@ -1694,6 +1694,8 @@ function renderNeeds() {
   const offNote = T('Mit DATEV noch nicht – Kundenrechnungen nur mit sevDesk', 'Not with DATEV yet – customer invoices only with sevDesk');
   $('tab-invoice').classList.toggle('invoices-off', invoicesOff);
   $('invoice-off').hidden = !invoicesOff;
+  $('billing').hidden = !invoicesOff;
+  if (invoicesOff && !billingLoaded) { billingLoaded = true; loadBilling(); }
   document.querySelector('.tabs a[href="#invoice"]')?.classList.toggle('off', invoicesOff);
   const token = set[3];
   const sevdesk = has(cfg.HarvestInvoice?.SevDesk?.Username) && set[2];
@@ -2528,3 +2530,85 @@ $('advisor-send').addEventListener('click', async () => {
 loadOverview();
 showTab();
 setInterval(loadOverview, 10_000);
+
+// ── The invoice written here (DATEV) ────────────────────────────────────────
+
+let billingLoaded = false;
+{
+  const now = new Date();
+  $('billing-month').value = `${now.getMonth() + 1}/${now.getFullYear()}`;
+}
+
+/** The draft and the invoices issued, as the server has them. */
+async function loadBilling() {
+  try {
+    showBilling(await api('GET', '/api/billing'));
+  } catch (err) {
+    $('billing-box').replaceChildren(el('p', 'badge failed', err.message));
+  }
+}
+
+function showBilling(st) {
+  const box = $('billing-box');
+  const d = st.draft;
+  if (!d) {
+    box.replaceChildren(el('p', 'muted', T('Kein Entwurf offen.', 'No draft open.')));
+  } else {
+    const row = (k, v) => [el('dt', '', k), el('dd', '', v)];
+    const facts = el('dl', '',
+      ...row(T('Kunde', 'Client'), d.client),
+      ...row(T('Leistungszeitraum', 'Period'), `${d.from} – ${d.to}`),
+      ...row(T('Stunden', 'Hours'), String(d.hours).replace('.', ',')),
+      ...row(T('Netto / Brutto', 'Net / gross'), `${d.net} / ${d.gross}`),
+      ...row(T('Geht an', 'Goes to'), [d.mail || '–', d.cc ? ` (${T('Kopie', 'copy')}: ${d.cc})` : ''].join('')),
+      ...row(T('Nummer', 'Number'), st.next ? T(`${st.next} – beim Ausstellen`, `${st.next} – when issued`) : (st.nextError || '–')));
+    const view = button(T('Vorschau ansehen', 'View preview'), '', () => window.open('/api/billing/preview.pdf', '_blank', 'noopener'));
+    const issue = button(T('Ausstellen & senden', 'Issue & send'), 'strong', async (b) => {
+      const ok = await ask(T(`Rechnung ${st.next} über ${d.gross} an ${d.mail} ausstellen und senden? Danach geht sie auch zu DATEV und in die Ablage – zurück geht das nicht.`,
+        `Issue invoice ${st.next} of ${d.gross} to ${d.mail} and send it? It then goes to DATEV and the storage too – there is no undoing it.`),
+      { yes: T('Ausstellen & senden', 'Issue & send') });
+      if (!ok) return;
+      b.disabled = true;
+      try {
+        const r = await api('POST', '/api/billing/issue');
+        tell(r.error ? T(`Rechnung ${r.issued.number} ausgestellt, aber: ${r.error}`, `Invoice ${r.issued.number} issued, but: ${r.error}`)
+          : T(`Rechnung ${r.issued.number} ausgestellt und gesendet.`, `Invoice ${r.issued.number} issued and sent.`));
+      } catch (err) {
+        tell(err.message);
+      } finally {
+        loadBilling();
+      }
+    });
+    issue.disabled = !!d.problem || !st.next;
+    box.replaceChildren(facts, d.problem ? el('p', 'problem', d.problem) : '', el('div', 'actions', view, issue));
+  }
+  const ways = (i) => [`${i.mailed ? '✓' : '✗'} ${T('Mail', 'mail')}`, `${i.datev ? '✓' : '✗'} DATEV`, `${i.stored ? '✓' : '✗'} ${T('Ablage', 'storage')}`].join(' · ');
+  $('billing-issued').replaceChildren(...(st.issued || []).slice(0, 12).map((i) => {
+    const done = i.mailed && i.datev && i.stored;
+    const again = done ? '' : button(T('Erneut senden', 'Send again'), 'slim', async (b) => {
+      b.disabled = true;
+      try {
+        const r = await api('POST', '/api/billing/send', { number: i.number });
+        tell(r.error || T(`Rechnung ${i.number}: alles gesendet.`, `Invoice ${i.number}: all sent.`));
+      } catch (err) {
+        tell(err.message);
+      } finally {
+        loadBilling();
+      }
+    });
+    return el('li', '', el('span', 'grow', el('strong', '', i.number), ` · ${i.client} · ${shortWhen(i.at)}`),
+      el('span', 'ways', ways(i)), i.error ? el('span', 'badge failed', i.error) : '', again);
+  }));
+}
+
+$('billing-draft').addEventListener('click', async (e) => {
+  const b = e.currentTarget;
+  b.disabled = true;
+  try {
+    showBilling(await api('POST', '/api/billing/draft', { month: $('billing-month').value }));
+  } catch (err) {
+    tell(err.message);
+  } finally {
+    b.disabled = false;
+  }
+});

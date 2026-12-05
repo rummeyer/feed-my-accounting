@@ -140,7 +140,18 @@
 
     <!-- Kundenrechnung -->
     <section id="tab-invoice" class="tab" hidden>
-      <p id="invoice-off" class="off-note" hidden><span lang="de">Mit DATEV gibt es die Kundenrechnung noch nicht – alles hier ist aus, bis das geklärt ist. Mit sevDesk als Anbieter (Einstellungen › Buchhaltung) wieder an.</span><span lang="en">With DATEV there is no customer invoice yet – all here is off until that is settled. On again with sevDesk as the provider (Settings › Accounting).</span></p>
+      <p id="invoice-off" class="off-note" hidden><span lang="de">Mit DATEV schreibt feed-my-accounting die Rechnung selbst – hier oben. Die sevDesk-Wege darunter sind aus.</span><span lang="en">With DATEV, feed-my-accounting writes the invoice itself – up here. The sevDesk ways beneath are off.</span></p>
+      <!-- The invoice written here, with DATEV: a draft from Harvest to look at; out only at a press. -->
+      <div id="billing" class="billing" hidden>
+        <h2><span lang="de">Rechnung schreiben</span><span lang="en">Write the invoice</span></h2>
+        <p class="muted"><span lang="de">Die Stunden des Monats aus Harvest, mit Zeitnachweis, als Entwurf zum Prüfen. Raus geht erst etwas bei „Ausstellen &amp; senden“: dann bekommt die Rechnung ihre Nummer und geht an den Kunden, in Kopie an dich, zu DATEV, in die Ablage und zu Paperless.</span><span lang="en">The month's hours from Harvest, with the work log, as a draft to check. Nothing goes out before "Issue &amp; send": then the invoice gets its number and goes to the client, in copy to you, to DATEV, to the storage and to Paperless.</span></p>
+        <div class="actions">
+          <input id="billing-month" class="month" inputmode="numeric" autocomplete="off" aria-label="Monat (M/JJJJ)" data-en-aria-label="Month (M/YYYY)">
+          <button type="button" id="billing-draft" class="strong"><span lang="de">Entwurf aus Harvest</span><span lang="en">Draft from Harvest</span></button>
+        </div>
+        <div id="billing-box"></div>
+        <ul id="billing-issued" class="rows billing-issued"></ul>
+      </div>
       <h2><span lang="de">Aus Harvest</span><span lang="en">From Harvest</span></h2>
       <p class="muted"><span lang="de">Stunden des Monats über die Harvest-API holen und den Entwurf in sevDesk anlegen — nie verschickt, nie doppelt. Dazu der Zeitnachweis als PDF, am Entwurf angehängt (0203_WorkLog.pdf), hier und im Protokoll bis zum Neustart. „Nur Zeitnachweis“: nur das PDF. Braucht den Harvest-API-Token (Einstellungen Kundenrechnung).</span><span lang="en">Get the month's hours from the Harvest API and create the draft in sevDesk — never sent, never twice. With it the work log as PDF, attached to the draft (0203_WorkLog.pdf), here and in the log until a restart. “Work log only”: just the PDF. Needs the Harvest API token (Invoice settings).</span></p>
       <div class="actions">

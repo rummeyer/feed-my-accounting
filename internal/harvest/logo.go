@@ -107,3 +107,6 @@ func shrinkOnWhite(src image.Image, width int) *image.RGBA {
 	}
 	return dst
 }
+
+// LogoForPDF is the company's logo as a PDF embeds it, and its type for fpdf: "PNG" or "JPG".
+func LogoForPDF(path string) ([]byte, string, error) { return logoForPDF(path) }

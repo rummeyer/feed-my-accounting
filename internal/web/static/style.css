@@ -550,7 +550,7 @@ ul.rows.staff.mailboxes li input.password { flex: 1 1 10em; width: auto; min-wid
 ul.rows.datev-clients li { align-items: center; }
 
 /* Customer invoices off — DATEV chosen: the tab greyed, nothing in it to press; a note on top. */
-.tab.invoices-off > :not(.off-note) { opacity: .45; pointer-events: none; user-select: none; }
+.tab.invoices-off > :not(.off-note):not(.billing) { opacity: .45; pointer-events: none; user-select: none; }
 .off-note { border-left: 2px solid var(--accent); padding: 8px 12px; background: var(--cell); margin: 8px 0 0; }
 .tabs a.off { opacity: .5; }
 
@@ -562,3 +562,11 @@ details.client > summary::before { content: '▸ '; color: var(--muted); }
 details.client[open] > summary::before { content: '▾ '; }
 details.client > .remove { position: absolute; top: 8px; right: 10px; }
 details.client h4 { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin: 16px 0 6px; }
+
+/* The invoice written here: the draft's facts, its buttons, the invoices issued. */
+.billing dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 12px 0; }
+.billing dt { color: var(--muted); }
+.billing dd { margin: 0; }
+.billing .problem { color: var(--bad); }
+ul.rows.billing-issued li { flex-wrap: wrap; align-items: center; }
+ul.rows.billing-issued .ways { color: var(--muted); }

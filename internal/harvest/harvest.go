@@ -366,3 +366,6 @@ func budgetWarning(b Budget, harvestURL string) string {
 	return fmt.Sprintf("the %s of project %s exceeded: %.2f%s of %.2f%s spent, %.2f%s over: see %s/projects/%d",
 		kind, b.Project, b.Spent, unit, b.Budget, unit, b.Spent-b.Budget, unit, harvestURL, b.ProjectID)
 }
+
+// MonthReport is the month's hours in Harvest and their work log, for an invoice written here.
+func MonthReport(cfg Config) (*ReportData, *pdfdoc.Document, error) { return monthReport(cfg) }
