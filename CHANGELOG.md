@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.37.0] - 2026-12-05
+
+### Added
+
+- **DATEV: receipts by the API.** With DATEV as the provider (*Settings › Accounting*), Amazon,
+  Apple, Vodafone, the further invoices and the travel expenses are uploaded to the chosen
+  client's Belege online as *Rechnungseingang*, instead of mailed to sevDesk's Autobox. Each is
+  noted as sent once DATEV took it, so none goes twice. The client is picked on the page after
+  *Mandanten abrufen*. Not yet tried against DATEV's sandbox.
+
+### Fixed
+
+- **"Save the settings first" with nothing changed**: drawing the proposed senders counted as a
+  change since 1.35.0, so DATEV's login and leaving the page asked to save.
+- **DATEV login not kept**: a restart between DATEV's login page and its way back lost the
+  login, without a word. Logins started are now kept beside the token, and the outcome is logged.
+
+### Changed
+
+- The note under *Settings › Accounting* is short and only the chosen provider's.
+
 ## [1.36.1] - 2026-12-05
 
 ### Fixed

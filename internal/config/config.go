@@ -589,7 +589,7 @@ func anthropicToRule(cfg *Config) {
 	cfg.AnthropicInvoice = nil
 }
 
-const Version = "1.36.1"
+const Version = "1.37.0"
 
 // logOut is where all module log output is written. Defaults to stderr;
 // main() tees it to a log file next to the executable at startup.

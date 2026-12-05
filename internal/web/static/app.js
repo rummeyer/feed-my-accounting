@@ -1467,6 +1467,9 @@ async function loadSettings() {
     return;
   }
   renderSettings();
+  // Taken again once drawn: what the drawing fills in — an empty list for none — is no change.
+  settings.saved = JSON.stringify(settings.config);
+  refreshSave();
 }
 for (const tab of ['settings', 'invoice']) loaders[tab] = loadSettings;
 loaders.receipts = () => { loadSettings(); loadProposals(); };
@@ -1474,8 +1477,13 @@ $('proposals-scan').addEventListener('click', () => start('mail-proposals', 'POS
 
 /** The notes beneath a settings part: what it does, in German and English. */
 const NOTES = {
-  accounting: ['sevDesk: Die Belege gehen per Mail an die Autobox (E-Mail › Kopie), die Kundenrechnung entsteht als Entwurf auf den sevDesk-Seiten – dafür der Login. DATEV: Die Belege – Amazon, Apple, Vodafone, Weitere Rechnungen, Reisekosten – gehen per Schnittstelle in Belege online des gewählten Mandanten, als Rechnungseingang; keine Mail an sevDesk mehr. Client-ID, Secret und Weiterleitungs-URL stehen bei deiner App im DATEV Developer Portal; die Weiterleitungs-URL muss genau dieselbe sein. Erst speichern, dann bei DATEV anmelden, Mandanten abrufen, einen wählen und speichern.',
-    'sevDesk: the receipts are mailed to its Autobox (E-mail › Copy), the customer invoice is drafted on sevDesk\'s pages – hence the login. DATEV: the receipts – Amazon, Apple, Vodafone, Further invoices, travel expenses – go by the interface into the chosen client\'s Belege online, as invoices received; no more mail to sevDesk. Client ID, secret and redirect URL are with your app in the DATEV Developer Portal; the redirect URL must be exactly the same. Save first, then log in at DATEV, fetch the clients, choose one and save.'],
+  // By the provider chosen: only its own.
+  accounting: {
+    sevdesk: ['Belege gehen per Mail an die sevDesk-Autobox (E-Mail › Kopie); die Kundenrechnung entsteht als Entwurf in sevDesk.',
+      'Receipts are mailed to the sevDesk Autobox (E-mail › Copy); the customer invoice is drafted in sevDesk.'],
+    datev: ['Belege gehen per Schnittstelle in Belege online des gewählten Mandanten. Die Weiterleitungs-URL genau wie im DATEV Developer Portal.',
+      'Receipts go by the interface into the chosen client\'s Belege online. The redirect URL exactly as in the DATEV Developer Portal.'],
+  },
   archive: ['Belege und Kundenrechnungen zusätzlich per rclone ablegen – iCloud Drive, Google Drive oder jeder andere Speicher mit rclone-Remote auf dem Pi (rclone config). {YYYY} und {MM} stehen für Jahr und Monat. Belege: Vorhandenes bleibt, die neue Datei heißt dann „… (1).pdf“. Rechnungen: Rechnung und Zeitnachweis unter ihrer Nummer, 11_2026_Rechnung_0203.pdf, nur einmal.',
     'Receipts and invoices also stored with rclone – iCloud Drive, Google Drive or any other storage with an rclone remote on the Pi (rclone config). {YYYY} and {MM} stand for year and month. Receipts: what is there stays, the new file is then called “… (1).pdf”. Invoices: invoice and work log under its number, 11_2026_Rechnung_0203.pdf, once only.'],
   paperless: ['Für Belege und Kundenrechnungen. Gesendete Belege gehen zusätzlich an Paperless-ngx, mit dem Absender als Korrespondent, dem Datum aus dem Dateinamen und den Tags für Belege – etwa Firma, nach dem ein Workflow in Paperless ablegt. Die versendeten Kundenrechnungen (Kundenrechnung › Aus dem Postfach) bekommen den Kunden als Korrespondent und die Tags für Rechnungen. Ist Paperless nicht erreichbar (NAS aus), warten die Belege auf dem Pi und gehen hoch, sobald es wieder da ist; alle zehn Minuten wird es versucht. Das API-Token steht in Paperless unter Mein Profil.',
@@ -1514,7 +1522,8 @@ function renderSettings() {
       if (fields.length) children.push(el('fieldset', 'grid', ...fields.map((f) => field(cfg, f))));
       if (part === 'company') children.push(renderLogo());
     }
-    if (NOTES[part]) children.push(el('p', 'muted', T(...NOTES[part])));
+    const note = part === 'accounting' ? NOTES.accounting[cfg.Accounting?.Provider === 'datev' ? 'datev' : 'sevdesk'] : NOTES[part];
+    if (note) children.push(el('p', 'muted', T(...note)));
     if (part === 'mail') children.push(renderMailboxes(cfg));
     if (part === 'mailrules') children.unshift(renderRules(cfg));
     if (part === 'invoicerules') children.unshift(renderInvoiceRules(cfg));
