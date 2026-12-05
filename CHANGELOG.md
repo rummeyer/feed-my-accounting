@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.36.0] - 2026-12-05
+
+### Changed
+
+- **Settings in parts**: one part at a time, picked on the left (*Company*, *E-mail*,
+  *Accounting*, *Storage*, *Tax adviser*, *Notifications*, *Access*), on a phone in a row above
+  that scrolls sideways, as in mighty-mail-filter. The part last looked at opens again; *Save*
+  beneath keeps the changes of all of them.
+
 ## [1.35.0] - 2026-12-05
 
 ### Fixed
