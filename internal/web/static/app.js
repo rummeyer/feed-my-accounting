@@ -1706,10 +1706,9 @@ function renderNeeds() {
   const invoicesOff = cfg.Accounting?.Provider === 'datev';
   const offNote = T('Mit DATEV noch nicht – Kundenrechnungen nur mit sevDesk', 'Not with DATEV yet – customer invoices only with sevDesk');
   $('tab-invoice').classList.toggle('invoices-off', invoicesOff);
-  $('invoice-off').hidden = !invoicesOff;
+  $('invoice-off').hidden = true; // with DATEV, sevDesk's ways are not shown: nothing to say of them
   $('billing').hidden = !invoicesOff;
   if (invoicesOff && !billingLoaded) { billingLoaded = true; loadBilling(); }
-  document.querySelector('.tabs a[href="#invoice"]')?.classList.toggle('off', invoicesOff);
   const token = set[3];
   const sevdesk = has(cfg.HarvestInvoice?.SevDesk?.Username) && set[2];
   const noToken = T('Harvest-API-Token fehlt (Kunden › Monatsrechnung aus Harvest)', "No Harvest API token (Clients › The month's invoice from Harvest)");

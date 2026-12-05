@@ -550,7 +550,8 @@ ul.rows.staff.mailboxes li input.password { flex: 1 1 10em; width: auto; min-wid
 ul.rows.datev-clients li { align-items: center; }
 
 /* Customer invoices off — DATEV chosen: the tab greyed, nothing in it to press; a note on top. */
-.tab.invoices-off > :not(.off-note):not(.billing) { opacity: .45; pointer-events: none; user-select: none; }
+/* With DATEV only the invoice written here: sevDesk's ways not shown at all. */
+.tab.invoices-off > :not(.billing) { display: none; }
 .off-note { border-left: 2px solid var(--accent); padding: 8px 12px; background: var(--cell); margin: 8px 0 0; }
 .tabs a.off { opacity: .5; }
 
