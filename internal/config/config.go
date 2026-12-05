@@ -154,8 +154,9 @@ type DatevConfig struct {
 }
 
 // DefaultDatevScopes are the scopes asked for without any set: the login, staying logged in (a
-// refresh token), and accounting:documents — the clients and their Belege online.
-const DefaultDatevScopes = "openid profile offline_access accounting:documents"
+// refresh token), and of the API accounting:documents its clients' list (accounting:clients:read)
+// and the upload to their Belege online (accounting:documents).
+const DefaultDatevScopes = "openid profile offline_access accounting:clients:read accounting:documents"
 
 // AmazonInvoiceConfig is the Amazon Business login whose orders' invoices are fetched.
 type AmazonInvoiceConfig struct {

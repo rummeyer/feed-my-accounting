@@ -415,7 +415,7 @@ browser ends on after DATEV's login. *Testumgebung* uses the portal's sandbox: r
 once DATEV has approved the app. Then save, and *Bei DATEV anmelden*: the tax adviser with his
 DATEV access, for all his clients. *Mandanten abrufen* lists the clients the login may work for;
 *Wählen* picks the one the receipts go to, kept with *Speichern*. The API asked for is
-`openid profile offline_access accounting:documents` unless set otherwise — the app must be
+`openid profile offline_access accounting:clients:read accounting:documents` unless set otherwise — the app must be
 subscribed to *accounting:documents* in the portal. The token is kept in `feed-my-accounting-datev.json` beside
 the configuration, readable by its owner only, and renewed by itself; *Abmelden* has DATEV
 revoke it.

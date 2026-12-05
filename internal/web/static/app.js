@@ -1242,7 +1242,7 @@ const PARTS = {
     BREAK,
     ['Datev.ClientID', 'Client-ID'], ['Datev.ClientSecret', 'Client-Secret', 'secret', 9],
     ['Datev.RedirectURI', T('Weiterleitungs-URL (wie im Portal)', 'Redirect URI (as in the portal)')],
-    ['Datev.Scopes', T('Scopes', 'Scopes'), 'text', 'openid profile offline_access accounting:documents'],
+    ['Datev.Scopes', T('Scopes', 'Scopes'), 'text', 'openid profile offline_access accounting:clients:read accounting:documents'],
   ]]],
   // Receipts mailed, copied to a storage too, by rclone set up on the Pi: iCloud Drive, Google Drive, …
   archive: [[T('Ablage (rclone)', 'Storage (rclone)'), [
