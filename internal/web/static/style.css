@@ -526,3 +526,19 @@ textarea:focus { outline: 1px dotted var(--headline); outline-offset: 1px; }
   ul.rows.staff.employees li > :nth-child(n+3) { grid-column: 2; justify-self: start; }
   ul.rows.staff.employees li > span:empty { display: none; }
 }
+
+/* Settings: a part at a time, picked on the left; on a phone, in a row above that scrolls sideways. */
+.settings-split:not([hidden]) { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 0 32px; align-items: start; }
+.set-nav { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 2px; padding-top: 22px; }
+.set-nav button { all: unset; box-sizing: border-box; font-family: var(--mono); cursor: pointer; padding: 8px 12px; border-left: 2px solid transparent; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+.set-nav button:hover { color: var(--ink); }
+.set-nav button.on { color: var(--headline); font-weight: 700; border-left-color: var(--headline); background: var(--cell); }
+.set-nav button:focus-visible { outline: 2px solid var(--headline); outline-offset: 2px; }
+.set-pages { min-width: 0; }
+@media (max-width: 720px) {
+  .settings-split:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .set-nav { position: sticky; top: 0; z-index: 2; flex-direction: row; overflow-x: auto; gap: 0; padding: 6px 0 0; background: var(--panel); border-bottom: 2px dotted var(--rule); scrollbar-width: none; }
+  .set-nav::-webkit-scrollbar { display: none; }
+  .set-nav button { flex: none; padding: 10px 12px; border-left: 0; border-bottom: 2px solid transparent; }
+  .set-nav button.on { border-bottom-color: var(--headline); }
+}

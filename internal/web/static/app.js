@@ -185,6 +185,28 @@ function showTab() {
 }
 window.addEventListener('hashchange', showTab);
 
+// The settings: one part at a time, picked on the left (on a phone, in a row above) — the one
+// last looked at kept in this browser. The save bar stays beneath, for all parts alike.
+const SETPAGE_KEY = 'fma-settings-page';
+function showSetPage(name) {
+  const pages = [...document.querySelectorAll('#tab-settings .set-page')];
+  if (!pages.some((p) => p.dataset.page === name)) name = pages[0].dataset.page;
+  for (const p of pages) p.hidden = p.dataset.page !== name;
+  for (const b of document.querySelectorAll('#set-nav button')) b.classList.toggle('on', b.dataset.page === name);
+  try { localStorage.setItem(SETPAGE_KEY, name); } catch { /* not kept then */ }
+}
+$('set-nav').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-page]');
+  if (!b) return;
+  showSetPage(b.dataset.page);
+  if (innerWidth <= 720) b.scrollIntoView({ block: 'nearest', inline: 'center' });
+});
+{
+  let page = '';
+  try { page = localStorage.getItem(SETPAGE_KEY) || ''; } catch { /* the first then */ }
+  showSetPage(page);
+}
+
 // ── Overview and status ────────────────────────────────────────────────────
 
 let overview = null;

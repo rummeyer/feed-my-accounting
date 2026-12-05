@@ -245,16 +245,42 @@
     </section>
 
     <!-- Einstellungen -->
-    <section id="tab-settings" class="tab" hidden>
-      <form class="part" data-part="company"></form>
-      <form class="part" data-part="staff"></form>
-      <form class="part" data-part="mail"></form>
-      <form class="part" data-part="accounting"></form>
-      <form class="part" data-part="archive"></form>
-      <form class="part" data-part="paperless"></form>
-      <form class="part" data-part="notify"></form>
-      <form class="part" data-part="advisor"></form>
-      <form class="part" data-part="web"></form>
+    <!-- One part at a time, picked on the left; on a phone, in a row above. -->
+    <section id="tab-settings" class="tab settings-split" hidden>
+      <nav class="set-nav" id="set-nav">
+        <button type="button" data-page="company"><span lang="de">Firma</span><span lang="en">Company</span></button>
+        <button type="button" data-page="mail"><span lang="de">E-Mail</span><span lang="en">E-mail</span></button>
+        <button type="button" data-page="accounting"><span lang="de">Buchhaltung</span><span lang="en">Accounting</span></button>
+        <button type="button" data-page="archive"><span lang="de">Ablage</span><span lang="en">Storage</span></button>
+        <button type="button" data-page="advisor"><span lang="de">Steuerberater</span><span lang="en">Tax adviser</span></button>
+        <button type="button" data-page="notify"><span lang="de">Benachrichtigung</span><span lang="en">Notifications</span></button>
+        <button type="button" data-page="web"><span lang="de">Zugang</span><span lang="en">Access</span></button>
+      </nav>
+      <div class="set-pages">
+        <div class="set-page" data-page="company" hidden>
+          <form class="part" data-part="company"></form>
+          <form class="part" data-part="staff"></form>
+        </div>
+        <div class="set-page" data-page="mail" hidden>
+          <form class="part" data-part="mail"></form>
+        </div>
+        <div class="set-page" data-page="accounting" hidden>
+          <form class="part" data-part="accounting"></form>
+        </div>
+        <div class="set-page" data-page="archive" hidden>
+          <form class="part" data-part="archive"></form>
+          <form class="part" data-part="paperless"></form>
+        </div>
+        <div class="set-page" data-page="advisor" hidden>
+          <form class="part" data-part="advisor"></form>
+        </div>
+        <div class="set-page" data-page="notify" hidden>
+          <form class="part" data-part="notify"></form>
+        </div>
+        <div class="set-page" data-page="web" hidden>
+          <form class="part" data-part="web"></form>
+        </div>
+      </div>
     </section>
     <div class="savebar">
       <span id="save-note" class="muted"></span>
