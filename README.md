@@ -495,19 +495,17 @@ the configuration, readable by its owner only, and renewed by itself; *Abmelden*
 revoke it.
 
 
-The mail it goes to the customer with is set beneath, under *Mail to the customer*: subject and text, with `{Nr}` the number, `{Monat}` month and year, `{Betrag}` the gross sum, `{Kunde}`, `{Firma}` and `{Ansprechpartner}` — empty, a short default. Attached: one PDF, as sevDesk's came — the invoice, the XRechnung inside, with its Zeitnachweis behind it, still a PDF/A-3. DATEV's address for *Rechnungsausgang* gets the invoice alone; the storage keeps the two as two files.
+The mail it goes to the customer with is set beneath, under *Mail to the customer*: subject and text, with `{Nr}` the number, `{Monat}` month and year, `{Betrag}` the gross sum, `{Kunde}`, `{Bestellung}` the order number (without one, " zur Bestellung Nr. {Bestellung}" goes), `{Firma}`, `{Ansprechpartner}` and `{Signatur}` — contact, phone, mobile, e-mail, address, register, from *Settings › Company*. Empty: sevDesk's mail word for word. Attached as sevDesk sent it: one PDF named by the number — the invoice, the XRechnung inside, with its Zeitnachweis behind it, still a PDF/A-3 — and the Zeitnachweis once more on its own. DATEV's address for *Rechnungsausgang* gets the invoice alone; the storage keeps the two as two files.
 
 ```yaml
 invoice-mail:
-  subject: "Rechnung {Nr} – {Firma}"
+  subject: "Rechnung Nr. {Nr} von {Firma} zur Bestellung Nr. {Bestellung}"
   text: |
     Sehr geehrte Damen und Herren,
 
-    anbei erhalten Sie unsere Rechnung {Nr} für {Monat} über {Betrag} als E-Rechnung (XRechnung im PDF) und den Zeitnachweis.
+    Im Anhang befindet sich eine PDF-Datei meiner Rechnung sowie des Zeitnachweises. Bei Überweisung geben Sie bitte die Rechnungsnummer an. Vielen Dank.
 
-    Mit freundlichen Grüßen
-    {Ansprechpartner}
-    {Firma}
+    {Signatur}
 ```
 
 ### Paperless

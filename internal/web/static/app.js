@@ -1328,7 +1328,7 @@ const PARTS = {
   company: [[T('Firma', 'Company'), [['Company.Name', T('Firmenname', 'Company name')],
     // What the customer invoices say of the company: letterhead, footer, XRechnung.
     ['Company.Street', T('Straße', 'Street')], ['Company.Zip', T('PLZ', 'Postcode')], ['Company.City', T('Ort', 'City')],
-    ['Company.Contact', T('Ansprechpartner', 'Contact')], ['Company.Phone', T('Telefon', 'Phone')], ['Company.Email', T('E-Mail', 'Email')],
+    ['Company.Contact', T('Ansprechpartner', 'Contact')], ['Company.Phone', T('Telefon', 'Phone')], ['Company.Mobile', T('Mobil', 'Mobile')], ['Company.Email', T('E-Mail', 'Email')],
     ['Company.Web', T('Web', 'Web')], ['Company.VATID', T('USt-IdNr.', 'VAT ID')], ['Company.TaxNo', T('Steuernummer', 'Tax number')],
     ['Company.Register', T('Registergericht und -nummer', 'Register court and number')], ['Company.Managers', T('Geschäftsführung', 'Managing directors')],
     BREAK,
@@ -1389,8 +1389,8 @@ const PARTS = {
   // The mail the invoice written here goes to the customer with: the invoice and its work log
   // attached.
   invoicemail: [['', [
-    ['InvoiceMail.Subject', T('Betreff', 'Subject'), 'text', 'Rechnung {Nr} – {Firma}'],
-    ['InvoiceMail.Text', T('Text', 'Text'), 'textarea', 'Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie unsere Rechnung {Nr} für {Monat} über {Betrag} als E-Rechnung (XRechnung im PDF) und den Zeitnachweis.\n\nMit freundlichen Grüßen\n{Ansprechpartner}\n{Firma}'],
+    ['InvoiceMail.Subject', T('Betreff', 'Subject'), 'text', 'Rechnung Nr. {Nr} von {Firma} zur Bestellung Nr. {Bestellung}'],
+    ['InvoiceMail.Text', T('Text', 'Text'), 'textarea', 'Sehr geehrte Damen und Herren,\n\nIm Anhang befindet sich eine PDF-Datei meiner Rechnung sowie des Zeitnachweises. Bei Überweisung geben Sie bitte die Rechnungsnummer an. Vielen Dank.\n\n{Signatur}'],
   ]]],
   // What is not tried with real data yet: shown only when asked for.
   advanced: [[T('Erweitert', 'Advanced'), [
@@ -1638,8 +1638,8 @@ const NOTES = {
     'Receipts and invoices also stored with rclone – iCloud Drive, Google Drive or any other storage with an rclone remote on the Pi (rclone config). {YYYY} and {MM} stand for year and month. Receipts: what is there stays, the new file is then called “… (1).pdf”. Invoices: invoice and work log under its number, 11_2026_Rechnung_0203.pdf, once only.'],
   paperless: ['Für Belege und Kundenrechnungen. Gesendete Belege gehen zusätzlich an Paperless-ngx, mit dem Absender als Korrespondent, dem Datum aus dem Dateinamen und den Tags für Belege – etwa Firma, nach dem ein Workflow in Paperless ablegt. Die versendeten Kundenrechnungen (Kundenrechnung › Aus dem Postfach) bekommen den Kunden als Korrespondent und die Tags für Rechnungen. Ist Paperless nicht erreichbar (NAS aus), warten die Belege auf dem Pi und gehen hoch, sobald es wieder da ist; alle zehn Minuten wird es versucht. Das API-Token steht in Paperless unter Mein Profil.',
     'For receipts and invoices. Receipts sent also go to Paperless-ngx, with the sender as correspondent, the date from the file name and the tags for receipts – Firma, say, for a workflow in Paperless to file them by. The invoices sent (Invoice › From the mailbox) get the customer as correspondent and the tags for invoices. While Paperless cannot be reached (NAS off), the receipts wait on the Pi and go up once it is back; it is tried every ten minutes. The API token is in Paperless under My Profile.'],
-  invoicemail: ['Geht bei „Ausstellen & senden“ an den Kunden – an seine Rechnungsadresse, in Kopie an die unter Kunden und an die Firmen-E-Mail –, mit der Rechnung (XRechnung im PDF) und dem Zeitnachweis im Anhang. Platzhalter: {Nr} Rechnungsnummer, {Monat} Monat und Jahr, {Betrag} brutto, {Kunde}, {Firma}, {Ansprechpartner}. Leer: der Standard.',
-    'Goes to the customer at “Issue & send” – to their invoice address, a copy to the one under Clients and to the company e-mail –, with the invoice (XRechnung in the PDF) and the work log attached. Placeholders: {Nr} invoice number, {Monat} month and year, {Betrag} gross, {Kunde}, {Firma}, {Ansprechpartner}. Empty: the default.'],
+  invoicemail: ['Geht bei „Ausstellen & senden“ an den Kunden – an seine Rechnungsadresse, in Kopie an die unter Kunden und an die Firmen-E-Mail –, wie von sevDesk: Rechnung und Zeitnachweis in einem PDF (XRechnung darin) und der Zeitnachweis noch einmal einzeln. Platzhalter: {Nr} Rechnungsnummer, {Monat} Monat und Jahr, {Betrag} brutto, {Kunde}, {Bestellung} Bestellnummer (ohne sie entfällt „zur Bestellung Nr.“), {Firma}, {Ansprechpartner}, {Signatur} aus Einstellungen › Firma. Leer: der Standard, sevDesks Text.',
+    'Goes to the customer at “Issue & send” – to their invoice address, a copy to the one under Clients and to the company e-mail –, as from sevDesk: invoice and work log in one PDF (the XRechnung inside) and the work log once more on its own. Placeholders: {Nr} invoice number, {Monat} month and year, {Betrag} gross, {Kunde}, {Bestellung} order number (without it, “zur Bestellung Nr.” goes), {Firma}, {Ansprechpartner}, {Signatur} from Settings › Company. Empty: the default, sevDesk\'s text.'],
   advanced: ['Experimentell: DATEV (API) unter Buchhaltung – nur in der DATEV-Testumgebung erprobt, für echte Mandanten braucht es DATEVs Freigabe.',
     'Experimental: DATEV (API) under Accounting – tried in DATEV\'s test environment only, real clients need DATEV\'s approval.'],
   web: ['Nur im Heimnetz: nur Geräte mit privater Adresse (192.168.…, 10.…, localhost), auch bei versehentlich offenem Port. Aus: auch von außen, etwa über Caddy — aber nur, wenn ein Mitarbeiter ein Passwort hat, und nur mit Anmeldung. Hinter Caddy zählt die Adresse des Besuchers; Caddy in Docker (172.…) braucht das Proxy-Token, dasselbe wie im Caddyfile.',

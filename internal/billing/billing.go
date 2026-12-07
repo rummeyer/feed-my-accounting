@@ -179,7 +179,7 @@ func Build(cfg *config.Config, d *Draft, number string, issued time.Time) (einvo
 		Due:        issued.AddDate(0, 0, days),
 		Seller: einvoice.Party{Name: co.Name, Street: co.Street, Zip: co.Zip, City: co.City, Country: co.Country, Contact: co.Contact,
 			Phone: co.Phone, Email: co.Email, Web: co.Web, VATID: co.VATID, TaxNo: co.TaxNo, Register: co.Register, Managers: co.Managers},
-		Buyer:      einvoice.Party{Name: c.Name, Street: c.Street, Zip: c.Zip, City: c.City, Country: c.Country, Email: c.Email, VATID: c.VATID},
+		Buyer:      einvoice.Party{Name: c.Name, Contact: c.Name, Street: c.Street, Zip: c.Zip, City: c.City, Country: c.Country, Email: c.Email, VATID: c.VATID}, // the contact by its name, as sevDesk had it
 		BuyerRef:   firstOf(c.BuyerRef, c.OrderRef),
 		OrderRef:   c.OrderRef,
 		VATPercent: 19,
@@ -407,12 +407,13 @@ func Send(cfg *config.Config, number string) (Issued, error) {
 	if !is.Mailed {
 		err := cerr
 		if err == nil {
-			// One PDF, the work log behind the invoice, under the invoice's name; without it, the
-			// two apart.
+			// As sevDesk sent it: the invoice with its work log behind in one PDF, named by its
+			// number, and the work log once more on its own. Without the one PDF: the two apart.
 			files := []email.Attachment{{Filename: name, Data: pdf}}
 			if both, err := os.ReadFile(is.Mail); is.Mail != "" && err == nil {
-				files = []email.Attachment{{Filename: name, Data: both}}
-			} else if len(wl) > 0 {
+				files = []email.Attachment{{Filename: is.Number + ".pdf", Data: both}}
+			}
+			if len(wl) > 0 {
 				files = append(files, email.Attachment{Filename: logName, Data: wl})
 			}
 			m := email.Mail{To: c.Email, Cc: joinList(c.CC, cfg.Company.Email), Subject: mailSubject(cfg, c, *is),
@@ -490,17 +491,53 @@ func mailSubject(cfg *config.Config, c config.Client, is Issued) string {
 }
 
 // fillMail fills the invoice mail's placeholders: the number, the month, the gross sum, the
-// customer, the company, the contact signing.
+// customer, their order number, the company, the contact, the signature. Without an order
+// number, " zur Bestellung Nr. {Bestellung}" goes, as sevDesk's subject has it only with one.
 func fillMail(cfg *config.Config, c config.Client, is Issued, tpl string) string {
 	month, _ := time.ParseInLocation("2006-01", is.Month, time.Local)
+	order := strings.TrimSpace(c.OrderRef)
+	if order == "" {
+		tpl = strings.ReplaceAll(tpl, " zur Bestellung Nr. {Bestellung}", "")
+	}
 	return strings.NewReplacer(
 		"{Nr}", is.Number,
 		"{Monat}", monthName(month),
 		"{Betrag}", einvoice.Euro(is.Gross),
 		"{Kunde}", firstOf(c.Name, is.Client),
+		"{Bestellung}", order,
 		"{Firma}", cfg.Company.Name,
 		"{Ansprechpartner}", firstOf(cfg.Company.Contact, cfg.Company.Name),
+		"{Signatur}", signature(cfg.Company),
 	).Replace(tpl)
+}
+
+// signature is the mail's signature as sevDesk's was: the greeting, the contact, how to reach
+// them, the address, the register; each line only if set.
+func signature(co config.CompanyConfig) string {
+	var b strings.Builder
+	line := func(label, v string) {
+		if v = strings.TrimSpace(v); v != "" {
+			b.WriteString(label + v + "\n")
+		}
+	}
+	b.WriteString("—\nGruß / Kind regards\n")
+	line("", firstOf(co.Contact, co.Name))
+	b.WriteString("\n")
+	line("Telefon: ", co.Phone)
+	line("Mobil: ", co.Mobile)
+	line("E-Mail: ", co.Email)
+	if co.Name != "" || co.Street != "" {
+		b.WriteString("\nAnschrift:\n")
+		line("", co.Name)
+		line("", strings.Trim(co.Street+", "+strings.TrimSpace(co.Zip+" "+co.City), ", "))
+	}
+	if co.Register != "" || co.VATID != "" || co.Managers != "" {
+		b.WriteString("\n")
+		line("Registergericht: ", co.Register)
+		line("USt-IdNr.: ", co.VATID)
+		line("Geschäftsführer: ", co.Managers)
+	}
+	return strings.TrimRight(b.String(), "\n")
 }
 
 var months = []string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"}

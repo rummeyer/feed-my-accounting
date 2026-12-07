@@ -111,21 +111,25 @@ func TestIssueKeepsWhatFailedForLater(t *testing.T) {
 	}
 }
 
-// The mail to the customer: as set, its placeholders filled; empty, the default — the work log
-// named in it.
+// The mail to the customer: by default sevDesk's, word for word — the order number in the
+// subject only with one, the signature from the company; as set, its placeholders filled.
 func TestInvoiceMail(t *testing.T) {
 	cfg := &config.Config{}
-	cfg.Company.Name, cfg.Company.Contact = "Muster Consulting GmbH", "Max Mustermann"
+	cfg.Company = config.CompanyConfig{Name: "Muster Consulting GmbH", Contact: "Max Mustermann", Street: "Musterweg 1", Zip: "12345", City: "Musterstadt",
+		Phone: "+49 30 1234567", Mobile: "+49 170 1234567", Email: "max@example.com", Register: "Amtsgericht Musterstadt, HRB 12345", VATID: "DE123456789", Managers: "Max Mustermann"}
 	is := Issued{Number: "0204", Month: "2026-11", Client: "Acme GmbH", Gross: 2748900}
-	c := config.Client{Name: "Acme GmbH"}
-	if got := mailSubject(cfg, c, is); got != "Rechnung 0204 – Muster Consulting GmbH" {
+	c := config.Client{Name: "Acme GmbH", OrderRef: "4500012345"}
+	if got := mailSubject(cfg, c, is); got != "Rechnung Nr. 0204 von Muster Consulting GmbH zur Bestellung Nr. 4500012345" {
 		t.Errorf("subject: %q", got)
 	}
-	text := mailText(cfg, c, is)
-	for _, want := range []string{"Rechnung 0204 für November 2026 über 27.489,00 EUR", "Zeitnachweis", "Max Mustermann\nMuster Consulting GmbH"} {
-		if !strings.Contains(text, want) {
-			t.Errorf("text without %q: %q", want, text)
-		}
+	if got := mailSubject(cfg, config.Client{Name: "Acme GmbH"}, is); got != "Rechnung Nr. 0204 von Muster Consulting GmbH" {
+		t.Errorf("subject without an order: %q", got)
+	}
+	want := "Sehr geehrte Damen und Herren,\n\nIm Anhang befindet sich eine PDF-Datei meiner Rechnung sowie des Zeitnachweises. Bei Überweisung geben Sie bitte die Rechnungsnummer an. Vielen Dank.\n\n" +
+		"—\nGruß / Kind regards\nMax Mustermann\n\nTelefon: +49 30 1234567\nMobil: +49 170 1234567\nE-Mail: max@example.com\n\nAnschrift:\nMuster Consulting GmbH\nMusterweg 1, 12345 Musterstadt\n\n" +
+		"Registergericht: Amtsgericht Musterstadt, HRB 12345\nUSt-IdNr.: DE123456789\nGeschäftsführer: Max Mustermann"
+	if got := mailText(cfg, c, is); got != want {
+		t.Errorf("text:\n%q\nwant:\n%q", got, want)
 	}
 	cfg.InvoiceMail.Subject, cfg.InvoiceMail.Text = "{Kunde}: Rechnung {Nr}", "Hallo {Kunde}, {Betrag} für {Monat}."
 	if got := mailSubject(cfg, c, is); got != "Acme GmbH: Rechnung 0204" {

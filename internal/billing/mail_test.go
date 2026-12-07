@@ -100,6 +100,29 @@ func (f *fakeSMTP) serve(c net.Conn) {
 	}
 }
 
+// readable is a mail's subject and its text, decoded.
+func readable(t *testing.T, data string) (subject, text string) {
+	t.Helper()
+	msg, err := mail.ReadMessage(strings.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	subject, _ = new(mime.WordDecoder).DecodeHeader(msg.Header.Get("Subject"))
+	_, params, _ := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+	r := multipart.NewReader(msg.Body, params["boundary"])
+	for {
+		part, err := r.NextPart() // the text is quoted-printable: undone by the reader
+		if err != nil {
+			break
+		}
+		if strings.HasPrefix(part.Header.Get("Content-Type"), "text/plain") {
+			b, _ := io.ReadAll(part)
+			text = string(b)
+		}
+	}
+	return subject, text
+}
+
 // attachments are a mail's attached files by name, decoded.
 func attachments(t *testing.T, data string) map[string][]byte {
 	t.Helper()
@@ -130,9 +153,9 @@ func attachments(t *testing.T, data string) map[string][]byte {
 	return out
 }
 
-// Issued with DATEV by mail: the customer gets one PDF — the invoice, the XRechnung inside, and
-// its Zeitnachweis behind — with the mail's text, as sevDesk's came; DATEV's address for invoices
-// sent the invoice alone; kept apart, the two.
+// Issued with DATEV by mail: the customer gets the mail as sevDesk sent it — one PDF, the
+// invoice with the XRechnung inside and its Zeitnachweis behind, and the Zeitnachweis on its own;
+// DATEV's address for invoices sent the invoice alone.
 func TestIssueMailsCustomerAndDatev(t *testing.T) {
 	f, host, port := startSMTP(t)
 	cfg := testConfig(t)
@@ -160,12 +183,14 @@ func TestIssueMailsCustomerAndDatev(t *testing.T) {
 	if customer.to[0] != "rechnung@acme.example" || datev.to[0] != "ausgang@example.com" {
 		t.Errorf("to %v and %v", customer.to, datev.to)
 	}
-	if !strings.Contains(customer.data, "Subject: =?UTF-8?q?Rechnung_0001_=E2=80=93_Muster_Consulting_GmbH?=") || !strings.Contains(customer.data, "Zeitnachweis") || !strings.Contains(customer.data, "November 2026") {
-		t.Error("the customer's mail: its subject and text")
+	subject, text := readable(t, customer.data)
+	if subject != "Rechnung Nr. 0001 von Muster Consulting GmbH zur Bestellung Nr. 4500012345" || !strings.Contains(text, "meiner Rechnung sowie des Zeitnachweises") {
+		t.Errorf("the customer's mail: %q %q", subject, text)
 	}
+	// As sevDesk's: the one PDF by its number, the work log once more on its own.
 	got := attachments(t, customer.data)
-	both, ok := got["11_2026_Rechnung_0001.pdf"]
-	if len(got) != 1 || !ok {
+	both, ok := got["0001.pdf"]
+	if len(got) != 2 || !ok || len(got["11_2026_Rechnung_0001_Zeitnachweis.pdf"]) == 0 {
 		t.Fatalf("the customer's attachments: %d", len(got))
 	}
 	invoice, _ := os.ReadFile(is.File)

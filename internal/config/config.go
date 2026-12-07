@@ -240,7 +240,8 @@ type AdvisorConfig struct {
 }
 
 // InvoiceMailConfig is the mail a customer invoice written here goes out with: subject and text,
-// with {Nr}, {Monat}, {Betrag}, {Kunde}, {Firma} and {Ansprechpartner} in them. Empty: the defaults.
+// with {Nr}, {Monat}, {Betrag}, {Kunde}, {Bestellung}, {Firma}, {Ansprechpartner} and {Signatur}
+// in them. Empty: the defaults — sevDesk's mail, word for word, as the customers know it.
 type InvoiceMailConfig struct {
 	Subject string `yaml:"subject,omitempty"`
 	Text    string `yaml:"text,omitempty"`
@@ -248,8 +249,8 @@ type InvoiceMailConfig struct {
 
 // The invoice mail's defaults.
 const (
-	DefaultInvoiceSubject = "Rechnung {Nr} – {Firma}"
-	DefaultInvoiceText    = "Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie unsere Rechnung {Nr} für {Monat} über {Betrag} als E-Rechnung (XRechnung im PDF) und den Zeitnachweis.\n\nMit freundlichen Grüßen\n{Ansprechpartner}\n{Firma}\n"
+	DefaultInvoiceSubject = "Rechnung Nr. {Nr} von {Firma} zur Bestellung Nr. {Bestellung}"
+	DefaultInvoiceText    = "Sehr geehrte Damen und Herren,\n\nIm Anhang befindet sich eine PDF-Datei meiner Rechnung sowie des Zeitnachweises. Bei Überweisung geben Sie bitte die Rechnungsnummer an. Vielen Dank.\n\n{Signatur}\n"
 )
 
 // NotifyConfig is how the phone is told: by Pushover, of a scheduled run that failed, and on the
@@ -346,6 +347,7 @@ type CompanyConfig struct {
 	Country  string `yaml:"country,omitempty"` // ISO 3166, DE if empty
 	Contact  string `yaml:"contact,omitempty"` // Ihr Ansprechpartner
 	Phone    string `yaml:"phone,omitempty"`
+	Mobile   string `yaml:"mobile,omitempty"` // in the invoice mail's signature only
 	Email    string `yaml:"email,omitempty"`
 	Web      string `yaml:"web,omitempty"`
 	VATID    string `yaml:"vatId,omitempty"`    // USt-IdNr.
