@@ -1175,6 +1175,7 @@ function takeReceipt(file) {
 }
 dropZone($('receipt-drop'), takeReceipt);
 $('receipt-file').addEventListener('change', () => { if ($('receipt-file').files[0]) takeReceipt($('receipt-file').files[0]); });
+$('receipt-camera').addEventListener('change', () => { if ($('receipt-camera').files[0]) takeReceipt($('receipt-camera').files[0]); });
 $('receipt-date').value = isoDay(new Date());
 $('receipt-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -1193,6 +1194,7 @@ $('receipt-form').addEventListener('submit', async (e) => {
     tell(T(`Gesendet: ${r.name}`, `Sent: ${r.name}`));
     receiptFile = null;
     $('receipt-file').value = '';
+    $('receipt-camera').value = '';
     $('receipt-issuer').value = '';
     $('receipt-date').value = isoDay(new Date());
     $('receipt-drop-text').textContent = T('PDF oder Foto hierher ziehen oder auswählen', 'Drop a PDF or photo here or choose it');

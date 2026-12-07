@@ -335,6 +335,8 @@ var open = map[string]bool{
 	"/style.css": true, "/logo.webp": true, "/api/login": true, "/api/session": true,
 	// The icons, for the browser's tab and the phone's home screen: asked for before any login.
 	"/favicon.ico": true, "/apple-touch-icon.png": true,
+	// The manifest and its icons, for the page added to the home screen as an app of its own.
+	"/manifest.json": true, "/icon-192.png": true, "/icon-512.png": true,
 	// DATEV's login sends the browser back here: without our cookie, which stays home on a
 	// redirect from another site. The login's state, made here and used once, and PKCE guard it.
 	"/api/datev/callback": true,

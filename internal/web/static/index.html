@@ -7,6 +7,14 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect width='16' height='16' fill='%232e2e2e'/><rect x='3' y='3' width='10' height='2' fill='%23fbfbfa'/><rect x='3' y='7' width='10' height='2' fill='%23fbfbfa'/><rect x='3' y='11' width='6' height='2' fill='%23fbfbfa'/></svg>">
   <link rel="icon" href="favicon.ico" sizes="48x48">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <!-- On the phone's home screen an app of its own: full screen, its icon and name. -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ececeb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#18181b" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Buchhaltung">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="style.css">
   <script src="lang.js"></script>
   <script src="theme.js"></script>
@@ -258,6 +266,8 @@
         <input type="file" id="receipt-file" accept="application/pdf,image/jpeg,image/png" aria-label="Beleg (PDF, JPEG, PNG)" data-en-aria-label="Receipt (PDF, JPEG, PNG)">
         <span id="receipt-drop-text"><span lang="de">PDF oder Foto hierher ziehen oder auswählen</span><span lang="en">Drop a PDF or photo here or choose it</span></span>
       </form>
+      <!-- On a phone: the camera at once, the receipt photographed. -->
+      <label class="button camera"><input type="file" id="receipt-camera" accept="image/*" capture="environment" hidden><span lang="de">Foto aufnehmen</span><span lang="en">Take a photo</span></label>
       <form id="receipt-form" class="grid">
         <label><span lang="de">Von</span><span lang="en">From</span><input type="text" id="receipt-issuer" required autocomplete="off"></label>
         <label><span lang="de">Rechnungsdatum</span><span lang="en">Invoice date</span><input type="date" id="receipt-date" required></label>

@@ -660,11 +660,21 @@ Without a hotel invoice, the employer may pay a flat rate per night instead, tax
 
 ---
 
+## On the phone
+
+The web interface works on a phone as it is, and added to the home screen — Safari's *Share ›
+Add to Home Screen*, Chrome's *Install app* — it opens as an app of its own: its icon, its name
+*Buchhaltung*, full screen without the browser's bar. On a narrow screen the picture at the top
+is smaller and the lists wrap; on *Receipts*, *Take a photo* photographs a receipt for the upload.
+Reached from outside, it needs HTTPS and the login, as in the browser — see [Behind Caddy with HTTPS](#behind-caddy-with-https).
+
 ## Uploading a receipt
 
 A receipt no module fetches — a hotel's invoice handed over at the desk, a shop's slip, a PDF
 from a portal — is uploaded on *Receipts › Upload a receipt*: a PDF, or a photo (JPEG, PNG), put
-on an A4 page of its own as a PDF; *From*, who issued it; its *Invoice date*. *Send*, after
+on an A4 page of its own as a PDF — turned the way the phone was held, and made smaller when
+larger than 2400 pixels; *From*, who issued it; its *Invoice date*. On a phone or tablet,
+*Take a photo* opens the camera at once. *Send*, after
 *Sure?*, sends it the ways the fetched receipts go:
 
 - to the books — mailed to sevDesk's Autobox or DATEV's address for *Rechnungseingang*, or with

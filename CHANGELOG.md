@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **On the phone as an app**: added to the home screen, the web interface opens full screen with
+  its own icon and name (a web app manifest, icons of 192 and 512 pixels). On a narrow screen the
+  picture at the top is smaller and the lists wrap beneath.
+- **Take a photo** on *Receipts › Upload a receipt*, on a phone or tablet: the camera at once.
+
+### Fixed
+
+- **A phone's photo on its side**: an uploaded photo is turned the way it was held, by its Exif
+  orientation, and made smaller when larger than 2400 pixels.
+
 ## [2.0.0] - 2026-12-07
 
 ### Fixed

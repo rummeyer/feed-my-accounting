@@ -36,6 +36,7 @@ func ToPDF(data []byte) ([]byte, error) {
 	if bytes.HasPrefix(data, []byte("%PDF")) {
 		return data, nil
 	}
+	data = upright(data) // a phone's photo the way it was held
 	cfg, kind, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil || (kind != "jpeg" && kind != "png") || cfg.Width == 0 || cfg.Height == 0 {
 		return nil, ErrKind

@@ -269,6 +269,9 @@ ul.rows.proposals li .grow { flex: 1 1 22em; min-width: 0; overflow-wrap: anywhe
 }
 .drop.over { border-color: var(--headline); color: var(--headline); }
 .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+/* The camera's button only where there is one to hand: a phone, a tablet. */
+label.camera { display: none; }
+@media (pointer: coarse) { label.camera { display: inline-block; margin-top: 12px; } }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 18px; margin-top: 18px; }
 .grid label { display: grid; gap: 4px; font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
 .grid .span { grid-column: 1 / -1; }
@@ -319,6 +322,12 @@ footer {
   .day { min-height: 60px; font-size: 10px; padding: 2px 3px; }
   .day .eur, .day .note { display: none; }
   .tabs a { padding: 8px 8px 6px; font-size: 10px; letter-spacing: 1px; }
+  /* On a phone the work comes first: the picture smaller, a list's line wrapping beneath. */
+  .masthead { margin-bottom: 18px; }
+  .masthead img.logo { width: min(300px, 80%); }
+  .tagline { font-size: 9px; letter-spacing: 3px; }
+  ul.rows li { flex-wrap: wrap; row-gap: 4px; }
+  ul.rows li .grow { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; }
 }
 .totals dd.muted { font-size: 13px; font-weight: 400; color: var(--muted); }
 
