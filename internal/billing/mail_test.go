@@ -179,11 +179,14 @@ func TestIssueMailsCustomerAndDatev(t *testing.T) {
 	if pages(both) != pages(invoice)+pages(wl) {
 		t.Errorf("one PDF: %d pages, the invoice %d, the work log %d", pages(both), pages(invoice), pages(wl))
 	}
-	if x, err := einvoice.XMLFromPDF(both); err != nil || !strings.Contains(string(x), "<ram:ID>0001</ram:ID>") {
-		t.Errorf("the XRechnung in the customer's PDF: %v", err)
+	x, err := einvoice.XMLFromPDF(both)
+	if err != nil || !strings.Contains(string(x), "<ram:ID>0001</ram:ID>") || !strings.Contains(string(x), `filename="0001_Zeitnachweis.pdf"`) {
+		t.Errorf("the XRechnung in the customer's PDF, the work log in it: %v", err)
 	}
+	// For CI: the PDF to veraPDF, its XRechnung — the work log inside — to KoSIT's validator.
 	if dir := os.Getenv("EINVOICE_SAMPLE"); dir != "" {
 		os.WriteFile(filepath.Join(dir, "sample-with-worklog.pdf"), both, 0o644)
+		os.WriteFile(filepath.Join(dir, "xrechnung-with-worklog.xml"), x, 0o644)
 	}
 	if got := attachments(t, datev.data); len(got) != 1 || pages(got["11_2026_Rechnung_0001.pdf"]) != pages(invoice) {
 		t.Error("DATEV's mail: the invoice alone")

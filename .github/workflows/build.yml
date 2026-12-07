@@ -61,10 +61,13 @@ jobs:
           curl -sSfLo validator.jar https://github.com/itplr-kosit/validator/releases/download/v1.6.3/validator-1.6.3-standalone.jar
           curl -sSfLo conf.zip https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/download/v2026-08-31/xrechnung-3.0.2-validator-configuration-2026-08-31.zip
           unzip -q conf.zip -d conf
-          java -jar validator.jar -s conf/scenarios.xml -r conf -o report out/xrechnung.xml || true
-          report=$(ls report/*.xml | head -1)
-          if grep -q '<rep:accept' "$report"; then echo "XRechnung: accepted"; else
-            echo "XRechnung: rejected"; grep -o '<rep:message[^>]*level="error"[^>]*>[^<]*' "$report" | head -40; exit 1; fi
+          # The sample, and the customer's own: its work log inside.
+          for f in xrechnung.xml xrechnung-with-worklog.xml; do
+            rm -rf report && java -jar validator.jar -s conf/scenarios.xml -r conf -o report out/$f || true
+            report=$(ls report/*.xml | head -1)
+            if grep -q '<rep:accept' "$report"; then echo "$f: accepted"; else
+              echo "$f: rejected"; grep -o '<rep:message[^>]*level="error"[^>]*>[^<]*' "$report" | head -40; exit 1; fi
+          done
 
       - name: PDF/A-3 (veraPDF)
         # The invoice alone, and the customer's: its Zeitnachweis behind it in one.
