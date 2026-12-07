@@ -8,9 +8,10 @@ feed-my-accounting is **source-available**: its code is public, its use is licen
 | For a business — a freelancer's, a company's books, a tax adviser's office | Commercial license | on request |
 
 Feeding a business's accounting is commercial use, even by a freelancer for their own books: it
-needs a commercial license. To ask for one, open a
-[license request](https://github.com/rummeyer/feed-my-accounting/issues/new?template=commercial-license.yml)
-(no confidential data in it, please) — the answer comes by mail.
+needs a commercial license. To ask for one, mail
+[oliver@rummeyer.com](mailto:oliver@rummeyer.com?subject=feed-my-accounting%20%E2%80%93%20Lizenzanfrage)
+(Rummeyer Consulting GmbH), or open a public
+[license request](https://github.com/rummeyer/feed-my-accounting/issues/new?template=commercial-license.yml).
 
 ## Versions before 2.0.0
 
