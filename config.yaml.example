@@ -15,8 +15,6 @@ mail:
   username: "user@example.com"
   password: "your-password"
   from: "user@example.com"       # optional, falls back to username
-  to: "autobox@sevdesk.email"    # Belege: sevDesk's Autobox (with DATEV (E-Mail): unused)
-  cc: "you@example.com"          # optional: a copy
 
 archive:                         # optional: receipts mailed and invoices are copied to a storage too, by rclone
   enabled: false
@@ -90,6 +88,9 @@ invoice-mails:                     # optional: the customers' invoices from sevD
 
 accounting:
   provider: sevdesk                # sevdesk, datev-mail, or datev (experimental: needs experimental: true)
+  autobox: "autobox@sevdesk.email" # with sevdesk: where the receipts are mailed
+  receiptsCopy: false              # the receipts in copy to company.email; default off
+  invoiceCopy: true                # with DATEV: the invoice in copy to company.email; default on
   datevMail:                       # with datev-mail: the client's addresses at Belege online
     incoming: "rechnungseingang@example.com"
     outgoing: "rechnungsausgang@example.com"

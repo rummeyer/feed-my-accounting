@@ -154,7 +154,12 @@ type PaperlessConfig struct {
 // Belege online or by its APIs. Empty: sevDesk, as before.
 type AccountingConfig struct {
 	Provider  string          `yaml:"provider,omitempty"` // "sevdesk", "datev-mail" or "datev" (the APIs)
+	Autobox   string          `yaml:"autobox,omitempty"`  // sevDesk's: where its receipts are mailed
 	DatevMail DatevMailConfig `yaml:"datevMail,omitempty"`
+	// ReceiptsCopy sends the receipts mailed in copy to the company's e-mail too; off by default.
+	ReceiptsCopy bool `yaml:"receiptsCopy,omitempty"`
+	// InvoiceCopy sends the invoice written here in copy to the company's e-mail; nil: yes.
+	InvoiceCopy *bool `yaml:"invoiceCopy,omitempty"`
 }
 
 // DatevMailConfig are the client's addresses at DATEV Unternehmen online, Belege online: the
@@ -180,13 +185,43 @@ func (c *Config) UsesDatev() bool {
 // DatevByMail says DATEV is reached by mail, to the client's addresses for Belege online.
 func (c *Config) DatevByMail() bool { return c.Accounting.Provider == ProviderDatevMail }
 
-// ReceiptsTo is where the receipts are mailed: the recipient under E-mail, or with DATEV by mail
-// the client's address for invoices received.
+// ReceiptsTo is where the receipts are mailed: sevDesk's Autobox, or with DATEV by mail the
+// client's address for invoices received.
 func (c *Config) ReceiptsTo() string {
 	if c.DatevByMail() {
 		return c.Accounting.DatevMail.Incoming
 	}
-	return c.Mail.To
+	return c.Accounting.Autobox
+}
+
+// ReceiptsCopyTo is whom the receipts mailed go to in copy: the company's e-mail, if ticked.
+func (c *Config) ReceiptsCopyTo() string {
+	if c.Accounting.ReceiptsCopy {
+		return strings.TrimSpace(c.Company.Email)
+	}
+	return ""
+}
+
+// InvoiceCopyTo is whom the invoice written here goes to in copy: the company's e-mail, unless
+// unticked.
+func (c *Config) InvoiceCopyTo() string {
+	if c.Accounting.InvoiceCopy == nil || *c.Accounting.InvoiceCopy {
+		return strings.TrimSpace(c.Company.Email)
+	}
+	return ""
+}
+
+// receiptsAddresses takes mail.to and mail.cc of before 2.0, where the receipts went: the
+// recipient as the Autobox, a copy to the company's e-mail as the tick for it. A copy elsewhere
+// has no place: dropped.
+func receiptsAddresses(cfg *Config) {
+	if to := strings.TrimSpace(cfg.Mail.To); to != "" && cfg.Accounting.Autobox == "" {
+		cfg.Accounting.Autobox = to
+	}
+	if cc := strings.TrimSpace(cfg.Mail.CC); cc != "" && strings.EqualFold(cc, strings.TrimSpace(cfg.Company.Email)) {
+		cfg.Accounting.ReceiptsCopy = true
+	}
+	cfg.Mail.To, cfg.Mail.CC = "", ""
 }
 
 // InvoicesOff says sevDesk's customer invoices are switched off — from Harvest, by hand, from
@@ -541,6 +576,7 @@ func ReadConfig(path string) (*Config, error) {
 	}
 	anthropicToRule(&cfg)
 	invoiceClient(&cfg)
+	receiptsAddresses(&cfg)
 	naming.Use(cfg.Naming)
 	cfg.Dir = filepath.Dir(path)
 	return &cfg, nil

@@ -37,8 +37,10 @@ type MailConfig struct {
 	Username string `yaml:"username"`
 	Password string `yaml:"password"`
 	From     string `yaml:"from"`
-	To       string `yaml:"to"`
-	CC       string `yaml:"cc"`
+	// To and CC are where Send mails, set by the caller — before 2.0 they were configuration, and
+	// are read from an older file once, to the accounting's addresses.
+	To string `yaml:"to,omitempty"`
+	CC string `yaml:"cc,omitempty"`
 	// Mailboxes are further accounts searched after this one's, for whatever mails are looked
 	// for — receipts, the customers' invoices: by IMAP only, the mail goes out from this one.
 	Mailboxes []Mailbox `yaml:"mailboxes,omitempty"`

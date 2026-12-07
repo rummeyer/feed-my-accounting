@@ -400,7 +400,7 @@ func Send(cfg *config.Config, number string) (Issued, error) {
 			if len(wl) > 0 {
 				files = append(files, email.Attachment{Filename: logName, Data: wl})
 			}
-			m := email.Mail{To: c.Email, Cc: joinList(c.CC, cfg.Company.Email), Subject: mailSubject(cfg, c, *is),
+			m := email.Mail{To: c.Email, Cc: joinList(c.CC, cfg.InvoiceCopyTo()), Subject: mailSubject(cfg, c, *is),
 				Text: mailText(cfg, c, *is), Attachments: files}
 			err = email.SendMail(cfg.Mail, m)
 		}

@@ -197,9 +197,9 @@ The config file is searched in the following order:
 2. Current working directory
 3. Directory of the executable
 
-The mail account is on *Settings › E-mail*: SMTP and IMAP, the sender; under *Belege* where the receipts are mailed — the recipient, sevDesk's Autobox, and an optional copy — and beneath it the further mailboxes searched for receipts and invoices. The Autobox takes mails from the sevDesk account's own address only: the sender must be it.
+The mail account is on *Settings › E-mail*: SMTP and IMAP, the sender, and beneath it the further mailboxes searched for receipts and invoices. Where the receipts are mailed — sevDesk's Autobox, or DATEV's address — is on *Settings › Accounting*, with the copies to the company's e-mail. The Autobox takes mails from the sevDesk account's own address only: the sender must be it.
 
-<p align="center"><img src="docs/mail.png" alt="Settings › E-mail with made-up data: SMTP and IMAP server and port, the user and the sender; beneath, Receipts with the recipient — here the address for invoices received, with DATEV (e-mail) — and an empty copy, and what goes where; then Other mailboxes and Add mailbox" width="760"></p>
+<p align="center"><img src="docs/mail.png" alt="Settings › E-mail with made-up data: SMTP and IMAP server and port, the user and the sender; beneath, Other mailboxes and Add mailbox" width="760"></p>
 
 ## Logging
 
@@ -228,8 +228,6 @@ mail:
   username: "user@example.com"
   password: "your-password"
   from: "user@example.com"       # optional, falls back to username
-  to: "autobox@sevdesk.email"   # sevDesk's Autobox
-  cc: "user@example.com"         # optional: a copy, to yourself say
   mailboxes:                     # optional: further accounts receipts come to, searched after this one
     - username: "max@example.de"
       password: "the-other-password"
@@ -397,13 +395,26 @@ naming:
 > after its onboarding. *DATEV (E-Mail)* needs no approval, but is new. sevDesk is the way in daily
 > use; take DATEV as an experiment.
 
-*Settings › Accounting* chooses where the bookkeeping is done. **sevDesk**: the receipts
-are mailed to its Autobox (E-mail › Belege), the customer invoice is drafted on sevDesk's
-pages with the login given here.
+*Settings › Accounting* chooses where the bookkeeping is done, and where the receipts are mailed.
+**sevDesk**: to its Autobox, the address given here; the customer invoice is drafted on
+sevDesk's pages with the login given here, and sevDesk sends it. Copies go to the company's
+e-mail (*Settings › Company*), each by its tick: *Receipts in copy to me*, off by default — the
+receipts go to the books alone —, and with DATEV *Customer invoices in copy to me*, on by
+default. Before 2.0 the receipts' recipient and copy were `mail.to` and `mail.cc`: read once
+into these — the recipient as the Autobox, a copy to the company's e-mail as the receipts' tick;
+a copy elsewhere is dropped.
+
+```yaml
+accounting:
+  provider: sevdesk
+  autobox: "autobox@sevdesk.email"
+  receiptsCopy: false                # the receipts in copy to company.email; default off
+  invoiceCopy: true                  # with DATEV: the invoice in copy to company.email; default on
+```
 
 **DATEV (E-Mail)**: Belege online gives each client mail addresses to send documents to, one per
 kind. The receipts are mailed to the one for *Rechnungseingang* instead of the Autobox — the copy
-under E-mail › Belege still goes along, if set — and the customer invoice written here goes to the
+to me goes along, if ticked — and the customer invoice written here goes to the
 customer and to the one for *Rechnungsausgang*. No API, no approval by DATEV, no sevDesk. DATEV
 takes such mails from the sender addresses allowed for the client only: yours must be one of them.
 
@@ -413,9 +424,10 @@ accounting:
   datevMail:
     incoming: "rechnungseingang@example.com"   # Rechnungseingang
     outgoing: "rechnungsausgang@example.com"   # Rechnungsausgang
+  invoiceCopy: true
 ```
 
-<p align="center"><img src="docs/accounting.png" alt="Settings › Accounting with made-up data: the provider DATEV (e-mail), the address for invoices received rechnungseingang@example.com and for invoices sent rechnungsausgang@example.com, and the note what goes where" width="760"></p>
+<p align="center"><img src="docs/accounting.png" alt="Settings › Accounting with made-up data: the provider DATEV (e-mail), the address for invoices received rechnungseingang@example.com and for invoices sent rechnungsausgang@example.com, Receipts in copy to me unticked, Customer invoices in copy to me ticked, and the note what goes where" width="760"></p>
 
 **DATEV (API, experimental)** — offered only with *Settings › Advanced › Enable experimental features* ticked (`experimental: true`), off by default: by DATEV's APIs, into DATEV Unternehmen online. The
 receipts — Amazon, Apple, Vodafone, Further invoices, the travel expenses — are uploaded to the
@@ -439,7 +451,7 @@ number yet, no XRechnung: a draft is no invoice. Nothing goes out before **Issue
 that only after *Sure?*: the next number — the one set on *Clients* unless taken, else the one
 after the highest in the storage and of those issued here — checked against the storage; the
 invoice made and kept beside the configuration (`invoices/11_2026_Rechnung_0204.pdf` and its work
-log); then mailed to the client, in copy to the company's address, with the work log; uploaded
+log); then mailed to the client, in copy to the company's address unless unticked (*Customer invoices in copy to me*), with the work log; uploaded
 to DATEV as *Rechnungsausgang*; copied to the storage's folder for invoices and queued for
 Paperless. Each way is ticked as it is done; one that failed shows with its error and *Send
 again*, which sends it alone — nothing twice. With DATEV, the schedule's invoice runs of sevDesk

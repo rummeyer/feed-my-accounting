@@ -338,7 +338,7 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 		"next":     jobs.NextRun(cfg, time.Now()),
 		"clients":  clients,
 		"sevdesk":  modules.HarvestConfig(cfg).SevDesk.ClientName,
-		"mail":     map[string]string{"to": cfg.ReceiptsTo(), "cc": cfg.Mail.CC},
+		"mail":     map[string]string{"to": cfg.ReceiptsTo(), "cc": cfg.ReceiptsCopyTo()},
 		"running":  s.jobs.Running(),
 		"last":     last,
 	})
@@ -1157,6 +1157,17 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request) {
 					return fmt.Errorf(say(r, "DATEV (E-Mail): %s ist keine Mail-Adresse", "DATEV (e-mail): %s is no mail address"), a)
 				}
 			}
+		}
+		// The Autobox: a mail address, if set.
+		in.Accounting.Autobox = strings.TrimSpace(in.Accounting.Autobox)
+		if a := in.Accounting.Autobox; a != "" {
+			if p, err := mail.ParseAddress(a); err != nil || p.Address != a {
+				return fmt.Errorf(say(r, "sevDesk: %s ist keine Mail-Adresse", "sevDesk: %s is no mail address"), a)
+			}
+		}
+		// A copy to me wants my address.
+		if (in.Accounting.ReceiptsCopy || in.UsesDatev() && (in.Accounting.InvoiceCopy == nil || *in.Accounting.InvoiceCopy)) && strings.TrimSpace(in.Company.Email) == "" {
+			return errors.New(say(r, "Kopie an mich: erst unter Firma eine E-Mail eintragen", "Copy to me: enter an e-mail under Company first"))
 		}
 		// The file names' templates: each with what a name must say.
 		if err := in.Naming.Check(); err != nil {

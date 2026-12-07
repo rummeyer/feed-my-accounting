@@ -6,11 +6,12 @@ import (
 	"feed-my-accounting/internal/config"
 )
 
-// DATEV by mail: the receipts mailed to the client's address for invoices received, the copy
-// kept; no upload.
+// DATEV by mail: the receipts mailed to the client's address for invoices received, the copy to
+// me if ticked; no upload.
 func TestDatevByMail(t *testing.T) {
 	cfg := &config.Config{Dir: t.TempDir()}
-	cfg.Mail.To, cfg.Mail.CC = "autobox@sevdesk.email", "max@example.com"
+	cfg.Accounting.Autobox, cfg.Accounting.ReceiptsCopy = "autobox@sevdesk.email", true
+	cfg.Company.Email = "max@example.com"
 	cfg.Accounting.Provider = config.ProviderDatevMail
 	cfg.Accounting.DatevMail.Incoming = "eingang@example.datev.de"
 	m := LedgerMail(cfg)

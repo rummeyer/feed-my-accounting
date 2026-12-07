@@ -45,8 +45,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (veraPDF and KoSIT in CI check this one too), and the Zeitnachweis once more on its own.
   DATEV's address for *Rechnungsausgang* gets the invoice alone; the storage keeps the two apart.
 - **The XRechnung names the buyer's contact** by the customer's name, as sevDesk's did.
-- **Settings › E-mail in groups**: the account, then *Belege* — recipient and copy, said what
-  for —, then the further mailboxes. The labels without examples.
+- **Where the receipts go, on *Settings › Accounting***: sevDesk's Autobox there, beside DATEV's
+  addresses, with a tick each for a copy to the company's e-mail: *Receipts in copy to me*, off
+  by default, and with DATEV *Customer invoices in copy to me*, on by default. *Settings ›
+  E-mail* keeps the account and the further mailboxes only. An older `mail.to` is read as the
+  Autobox, `mail.cc` as the receipts' tick if it is the company's e-mail (another address is
+  dropped). The labels without examples.
 - **Invalid file-name templates are said in the log**, once, the defaults used instead.
 - **The state files are written one way**: jobs, logins, sessions, the ledger, DATEV's token, the
   storage's and Amazon's state, Paperless's queue — by a file beside renamed over it, never half

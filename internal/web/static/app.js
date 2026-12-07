@@ -334,10 +334,10 @@ function nextText(next) {
   return `${T('nächster Lauf', 'next run')}: ${SHORT[next.job] || next.job} · ${at}`;
 }
 
-/** Where the mails go: Einstellungen › E-Mail, its recipient and any copy. */
+/** Where the receipts go: Settings › Accounting, the Autobox or DATEV's address, and any copy. */
 function mailTo() {
   const m = overview?.mail;
-  if (!m?.to) return T('den Empfänger aus Einstellungen › E-Mail (noch keiner eingetragen)', 'the recipient from Settings › E-mail (none entered yet)');
+  if (!m?.to) return T('die Adresse aus Einstellungen › Buchhaltung (noch keine eingetragen)', 'the address from Settings › Accounting (none entered yet)');
   return m.cc ? `${m.to} (${T('Kopie', 'copy')} ${m.cc})` : m.to;
 }
 
@@ -1314,7 +1314,6 @@ const SCAN = T('Maximale Mail-Anzahl (je Ordner)', 'Maximum number of mails (per
 const FOLDERS = T('Ordner, der Reihe nach', 'Folders, in order');
 const DEFAULT = T('Standard', 'default');
 // The mail part's second group: where the receipts are mailed.
-const RECEIPTS_MAIL = T('Belege', 'Receipts');
 const SIGNATURE = T('Signatur', 'Signature');
 
 // The settings as the config file has them, each where it is used: per part of the page, its
@@ -1338,8 +1337,6 @@ const PARTS = {
     ['Mail.IMAPHost', 'IMAP-Server'], ['Mail.IMAPPort', 'IMAP-Port', 'number'],
     ['Mail.Username', T('Benutzer', 'User')], ['Mail.Password', T('Passwort', 'Password'), 'secret', 0],
     ['Mail.From', T('Absender', 'Sender')],
-  ]], [RECEIPTS_MAIL, [
-    ['Mail.To', T('Empfänger', 'Recipient')], ['Mail.CC', T('Kopie', 'Copy')],
   ]]],
   // How the files made here are named, by kind: empty, as always.
   naming: [[T('Dateinamen', 'File names'), [
@@ -1352,16 +1349,20 @@ const PARTS = {
   accounting: [[T('Buchhaltung', 'Accounting'), [
     ['Accounting.Provider', T('Anbieter', 'Provider'), 'choice', [['sevdesk', 'sevDesk'], ['datev-mail', T('DATEV (E-Mail)', 'DATEV (e-mail)')], ['datev', T('DATEV (API, experimentell)', 'DATEV (API, experimental)'), { experimental: true }]]],
   ]], ['sevdesk', [
+    ['Accounting.Autobox', T('Adresse der Autobox', "The Autobox's address")],
     ['HarvestInvoice.SevDesk.Username', T('sevDesk-Benutzer', 'sevDesk user')], ['HarvestInvoice.SevDesk.Password', T('sevDesk-Passwort', 'sevDesk password'), 'secret', 2],
+    BREAK, ['Accounting.ReceiptsCopy', T('Belege in Kopie an mich (Firmen-E-Mail)', 'Receipts in copy to me (company e-mail)'), 'bool', false],
   ]], ['datev-mail', [
     ['Accounting.DatevMail.Incoming', T('Adresse Rechnungseingang', 'Address for invoices received')],
     ['Accounting.DatevMail.Outgoing', T('Adresse Rechnungsausgang', 'Address for invoices sent')],
+    BREAK, ['Accounting.ReceiptsCopy', T('Belege in Kopie an mich (Firmen-E-Mail)', 'Receipts in copy to me (company e-mail)'), 'bool', false], ['Accounting.InvoiceCopy', T('Kundenrechnungen in Kopie an mich (Firmen-E-Mail)', 'Customer invoices in copy to me (company e-mail)'), 'bool', true],
   ]], ['datev', [
     ['Datev.Sandbox', T('Testumgebung (Sandbox)', 'Test environment (sandbox)'), 'bool', true],
     BREAK,
     ['Datev.ClientID', 'Client-ID'], ['Datev.ClientSecret', 'Client-Secret', 'secret', 9],
     ['Datev.RedirectURI', T('Weiterleitungs-URL (wie im Portal)', 'Redirect URI (as in the portal)')],
     ['Datev.Scopes', T('Scopes', 'Scopes'), 'text', 'openid profile offline_access accounting:clients:read accounting:documents'],
+    BREAK, ['Accounting.ReceiptsCopy', T('Belege in Kopie an mich (Firmen-E-Mail)', 'Receipts in copy to me (company e-mail)'), 'bool', false], ['Accounting.InvoiceCopy', T('Kundenrechnungen in Kopie an mich (Firmen-E-Mail)', 'Customer invoices in copy to me (company e-mail)'), 'bool', true],
   ]]],
   // Receipts mailed, copied to a storage too, by rclone set up on the Pi: iCloud Drive, Google Drive, …
   archive: [[T('Ablage (rclone)', 'Storage (rclone)'), [
@@ -1628,8 +1629,8 @@ $('proposals-scan').addEventListener('click', () => start('mail-proposals', 'POS
 const NOTES = {
   // By the provider chosen: only its own.
   accounting: {
-    sevdesk: ['Belege gehen per Mail an die sevDesk-Autobox (E-Mail › Belege); die Kundenrechnung entsteht als Entwurf in sevDesk.',
-      'Receipts are mailed to the sevDesk Autobox (E-mail › Receipts); the customer invoice is drafted in sevDesk.'],
+    sevdesk: ['Belege (Apple, Amazon, Vodafone, Weitere Rechnungen, Reisekosten) gehen per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier.',
+      'Receipts (Apple, Amazon, Vodafone, further invoices, travel expenses) are mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here.'],
     'datev-mail': ['Belege gehen per Mail an die Adresse für Rechnungseingang deines Mandanten in Belege online, statt an die sevDesk-Autobox. Die Kundenrechnung entsteht hier (Kundenrechnung › Rechnung schreiben) und geht an den Kunden und an die Adresse für Rechnungsausgang. Deine Absenderadresse muss bei DATEV für den Mandanten freigeschaltet sein.',
       'Receipts are mailed to your client\'s address for invoices received in Belege online, instead of the sevDesk Autobox. The customer invoice is written here (Invoice › Write the invoice) and goes to the customer and to the address for invoices sent. Your sender address must be allowed at DATEV for the client.'],
     datev: ['Experimentell, nur in der Testumgebung erprobt. Belege gehen per Schnittstelle in Belege online des gewählten Mandanten. Die Weiterleitungs-URL genau wie im DATEV Developer Portal.',
@@ -1639,8 +1640,8 @@ const NOTES = {
     'Receipts and invoices also stored with rclone – iCloud Drive, Google Drive or any other storage with an rclone remote on the Pi (rclone config). {YYYY} and {MM} stand for year and month. Receipts: what is there stays, the new file is then called “… (1).pdf”. Invoices: invoice and work log under its number, 11_2026_Rechnung_0203.pdf, once only.'],
   paperless: ['Für Belege und Kundenrechnungen. Gesendete Belege gehen zusätzlich an Paperless-ngx, mit dem Absender als Korrespondent, dem Datum aus dem Dateinamen und den Tags für Belege – etwa Firma, nach dem ein Workflow in Paperless ablegt. Die versendeten Kundenrechnungen (Kundenrechnung › Aus dem Postfach) bekommen den Kunden als Korrespondent und die Tags für Rechnungen. Ist Paperless nicht erreichbar (NAS aus), warten die Belege auf dem Pi und gehen hoch, sobald es wieder da ist; alle zehn Minuten wird es versucht. Das API-Token steht in Paperless unter Mein Profil.',
     'For receipts and invoices. Receipts sent also go to Paperless-ngx, with the sender as correspondent, the date from the file name and the tags for receipts – Firma, say, for a workflow in Paperless to file them by. The invoices sent (Invoice › From the mailbox) get the customer as correspondent and the tags for invoices. While Paperless cannot be reached (NAS off), the receipts wait on the Pi and go up once it is back; it is tried every ten minutes. The API token is in Paperless under My Profile.'],
-  invoicemail: ['Geht bei „Ausstellen & senden“ an den Kunden – an seine Rechnungsadresse, in Kopie an die unter Kunden und an die Firmen-E-Mail –, wie von sevDesk: Rechnung und Zeitnachweis in einem PDF (XRechnung darin) und der Zeitnachweis noch einmal einzeln. Platzhalter: {Nr} Rechnungsnummer, {Monat} Monat und Jahr, {Betrag} brutto, {Kunde}, {Bestellung} Bestellnummer, {Firma}, {Ansprechpartner} und {Signatur}: die Signatur aus Einstellungen › Firma. Ein Teil in [Klammern] entfällt, wenn ein Platzhalter darin leer ist. Leer: der Standard, sevDesks Text.',
-    'Goes to the customer at “Issue & send” – to their invoice address, a copy to the one under Clients and to the company e-mail –, as from sevDesk: invoice and work log in one PDF (the XRechnung inside) and the work log once more on its own. Placeholders: {Nr} invoice number, {Monat} month and year, {Betrag} gross, {Kunde}, {Bestellung} order number, {Firma}, {Ansprechpartner} and {Signatur}: the signature of Settings › Company. A part in [brackets] goes if a placeholder in it is empty. Empty: the default, sevDesk\'s text.'],
+  invoicemail: ['Geht bei „Ausstellen & senden“ an den Kunden – an seine Rechnungsadresse, in Kopie an die unter Kunden und an die Firmen-E-Mail (abschaltbar unter Buchhaltung) –, wie von sevDesk: Rechnung und Zeitnachweis in einem PDF (XRechnung darin) und der Zeitnachweis noch einmal einzeln. Platzhalter: {Nr} Rechnungsnummer, {Monat} Monat und Jahr, {Betrag} brutto, {Kunde}, {Bestellung} Bestellnummer, {Firma}, {Ansprechpartner} und {Signatur}: die Signatur aus Einstellungen › Firma. Ein Teil in [Klammern] entfällt, wenn ein Platzhalter darin leer ist. Leer: der Standard, sevDesks Text.',
+    'Goes to the customer at “Issue & send” – to their invoice address, a copy to the one under Clients and to the company e-mail (can be switched off under Accounting) –, as from sevDesk: invoice and work log in one PDF (the XRechnung inside) and the work log once more on its own. Placeholders: {Nr} invoice number, {Monat} month and year, {Betrag} gross, {Kunde}, {Bestellung} order number, {Firma}, {Ansprechpartner} and {Signatur}: the signature of Settings › Company. A part in [brackets] goes if a placeholder in it is empty. Empty: the default, sevDesk\'s text.'],
   advanced: ['Experimentell: DATEV (API) unter Buchhaltung – nur in der DATEV-Testumgebung erprobt, für echte Mandanten braucht es DATEVs Freigabe.',
     'Experimental: DATEV (API) under Accounting – tried in DATEV\'s test environment only, real clients need DATEV\'s approval.'],
   web: ['Nur im Heimnetz: nur Geräte mit privater Adresse (192.168.…, 10.…, localhost), auch bei versehentlich offenem Port. Aus: auch von außen, etwa über Caddy — aber nur, wenn ein Mitarbeiter ein Passwort hat, und nur mit Anmeldung. Hinter Caddy zählt die Adresse des Besuchers; Caddy in Docker (172.…) braucht das Proxy-Token, dasselbe wie im Caddyfile.',
@@ -1676,10 +1677,6 @@ function renderSettings() {
       if (title === INLAND) children.unshift(el('p', 'muted', T('Die Kunden pflegst du unter Kunden; hier werden sie den Tagen zugeordnet.', 'The clients are kept under Clients; here they are assigned to the days.')));
       if (part === 'staff') children.push(renderStaff(cfg));
       if (fields.length) children.push(el('fieldset', 'grid', ...fields.map((f) => field(cfg, f))));
-      if (part === 'mail' && title === RECEIPTS_MAIL) {
-        children.push(el('p', 'muted', T('An diese Adresse gehen die Belege (Apple, Amazon, Vodafone, Weitere Rechnungen, Reisekosten), mit sevDesk an die Autobox. Kopie: optional, eine weitere Adresse. Mit DATEV (E-Mail) gehen sie an die Adresse für Rechnungseingang unter Buchhaltung, mit DATEV (API) per Schnittstelle.',
-          'The receipts are mailed here (Apple, Amazon, Vodafone, further invoices, travel expenses), with sevDesk to the Autobox. Copy: optional, one more address. With DATEV (e-mail) they go to the address for invoices received under Accounting, with DATEV (API) by the interface.')));
-      }
       if (part === 'company' && title !== SIGNATURE) children.push(renderLogo());
       if (part === 'company' && title === SIGNATURE) children.push(renderSignatureNote(cfg));
       if (part === 'naming') children.push(renderNamingPreview(cfg));

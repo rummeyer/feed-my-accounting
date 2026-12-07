@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -62,8 +63,8 @@ vodafone-invoice:
 	if cfg.Mail.From != "user@example.com" {
 		t.Errorf("Mail.From = %q, want user@example.com", cfg.Mail.From)
 	}
-	if cfg.Mail.CC != "cc@example.com" {
-		t.Errorf("Mail.CC = %q, want cc@example.com", cfg.Mail.CC)
+	if cfg.Mail.CC != "" { // the receipts' copy of before 2.0: a tick now, or nothing
+		t.Errorf("Mail.CC = %q, want none", cfg.Mail.CC)
 	}
 	// The travel expenses' employee of before 1.10 is the first employee now, and the selected one.
 	if cfg.Staff.Current != "Max Mustermann" || len(cfg.Staff.Names) != 1 || cfg.TravelExpense.Employee != "" {
@@ -261,5 +262,38 @@ func TestInvoiceClientTakesTheSevDeskSettings(t *testing.T) {
 	invoiceClient(&cfg) // chosen already: left as it is
 	if c, _ := cfg.InvoiceClient(); c.Name != "Initech" {
 		t.Fatalf("chosen: %+v", c)
+	}
+}
+
+// Before 2.0 the receipts went to mail.to with mail.cc: now the Autobox, and the tick for a copy
+// to the company's e-mail; the invoice's copy on by default.
+func TestReceiptsAddressesTakenOver(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	os.WriteFile(path, []byte(`
+company:
+  email: max@example.com
+mail:
+  to: autobox@sevdesk.email
+  cc: max@example.com
+`), 0o600)
+	cfg, err := ReadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Accounting.Autobox != "autobox@sevdesk.email" || cfg.ReceiptsTo() != "autobox@sevdesk.email" || cfg.Mail.To != "" || cfg.Mail.CC != "" ||
+		cfg.ReceiptsCopyTo() != "max@example.com" || cfg.InvoiceCopyTo() != "max@example.com" {
+		t.Errorf("taken over: %+v, mail to %q cc %q", cfg.Accounting, cfg.Mail.To, cfg.Mail.CC)
+	}
+	if err := SaveConfig(path, cfg); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(path)
+	if !strings.Contains(string(data), "autobox: autobox@sevdesk.email") || strings.Contains(string(data), "to: autobox") || strings.Contains(string(data), "cc:") {
+		t.Errorf("saved:\n%s", data)
+	}
+	no := false
+	cfg.Accounting.ReceiptsCopy, cfg.Accounting.InvoiceCopy = false, &no
+	if cfg.ReceiptsCopyTo() != "" || cfg.InvoiceCopyTo() != "" {
+		t.Errorf("unticked: %q %q", cfg.ReceiptsCopyTo(), cfg.InvoiceCopyTo())
 	}
 }
