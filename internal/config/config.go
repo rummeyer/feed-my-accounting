@@ -239,6 +239,19 @@ type AdvisorConfig struct {
 	Text    string `yaml:"text,omitempty"`    // default: all receipts of {MM}/{YYYY} booked in sevDesk
 }
 
+// InvoiceMailConfig is the mail a customer invoice written here goes out with: subject and text,
+// with {Nr}, {Monat}, {Betrag}, {Kunde}, {Firma} and {Ansprechpartner} in them. Empty: the defaults.
+type InvoiceMailConfig struct {
+	Subject string `yaml:"subject,omitempty"`
+	Text    string `yaml:"text,omitempty"`
+}
+
+// The invoice mail's defaults.
+const (
+	DefaultInvoiceSubject = "Rechnung {Nr} – {Firma}"
+	DefaultInvoiceText    = "Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie unsere Rechnung {Nr} für {Monat} über {Betrag} als E-Rechnung (XRechnung im PDF) und den Zeitnachweis.\n\nMit freundlichen Grüßen\n{Ansprechpartner}\n{Firma}\n"
+)
+
 // NotifyConfig is how the phone is told: by Pushover, of a scheduled run that failed, and on the
 // closing day of what last month is still waiting for.
 type NotifyConfig struct {
@@ -414,6 +427,8 @@ type Config struct {
 	// Naming is how the files made here are named: receipts, travel expenses, invoices, work
 	// logs. Empty: as always, 11_2026_Rechnung_….
 	Naming naming.Templates `yaml:"naming,omitempty"`
+	// InvoiceMail is the mail the customer invoice written here goes to the customer with.
+	InvoiceMail InvoiceMailConfig `yaml:"invoice-mail,omitempty"`
 	// Experimental shows what is not tried with real data yet: DATEV's APIs. Off by default.
 	Experimental bool `yaml:"experimental,omitempty"`
 	// LoginTest lifts the login gate for logins by hand, to test them: Amazon's and Vodafone's

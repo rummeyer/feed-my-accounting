@@ -272,7 +272,7 @@ ul.rows.proposals li .grow { flex: 1 1 22em; min-width: 0; overflow-wrap: anywhe
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 18px; margin-top: 18px; }
 .grid label { display: grid; gap: 4px; font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
 .grid .span { grid-column: 1 / -1; }
-form[data-part="naming"] .grid { grid-template-columns: 1fr; }
+form[data-part="naming"] .grid, form[data-part="invoicemail"] .grid { grid-template-columns: 1fr; }
 .naming-rows li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
 .naming-rows li .muted { min-width: 150px; }
 

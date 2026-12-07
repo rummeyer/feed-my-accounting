@@ -110,3 +110,28 @@ func TestIssueKeepsWhatFailedForLater(t *testing.T) {
 		t.Fatal("issued again without a draft")
 	}
 }
+
+// The mail to the customer: as set, its placeholders filled; empty, the default — the work log
+// named in it.
+func TestInvoiceMail(t *testing.T) {
+	cfg := &config.Config{}
+	cfg.Company.Name, cfg.Company.Contact = "Muster Consulting GmbH", "Max Mustermann"
+	is := Issued{Number: "0204", Month: "2026-11", Client: "Acme GmbH", Gross: 2748900}
+	c := config.Client{Name: "Acme GmbH"}
+	if got := mailSubject(cfg, c, is); got != "Rechnung 0204 – Muster Consulting GmbH" {
+		t.Errorf("subject: %q", got)
+	}
+	text := mailText(cfg, c, is)
+	for _, want := range []string{"Rechnung 0204 für November 2026 über 27.489,00 EUR", "Zeitnachweis", "Max Mustermann\nMuster Consulting GmbH"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("text without %q: %q", want, text)
+		}
+	}
+	cfg.InvoiceMail.Subject, cfg.InvoiceMail.Text = "{Kunde}: Rechnung {Nr}", "Hallo {Kunde}, {Betrag} für {Monat}."
+	if got := mailSubject(cfg, c, is); got != "Acme GmbH: Rechnung 0204" {
+		t.Errorf("own subject: %q", got)
+	}
+	if got := mailText(cfg, c, is); got != "Hallo Acme GmbH, 27.489,00 EUR für November 2026." {
+		t.Errorf("own text: %q", got)
+	}
+}

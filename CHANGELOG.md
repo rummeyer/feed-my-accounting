@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that uses it; while it fails, a red ⚠ "Verbindung abgelaufen" beneath Apple's buttons and a ⚠ at
   Apple's schedule entry, the
   error and `rclone config reconnect …` on hovering it, a click to try again.
+- **The mail to the customer, one's own**: beneath *Write the invoice*, *Mail to the customer*
+  with subject and text — `{Nr}`, `{Monat}`, `{Betrag}`, `{Kunde}`, `{Firma}`,
+  `{Ansprechpartner}` — the invoice and its Zeitnachweis attached. Empty: the default, which now
+  names the Zeitnachweis.
 - **DATEV (E-Mail)**, a third choice under *Settings › Accounting*: the receipts mailed to the
   client's address for *Rechnungseingang* in Belege online instead of sevDesk's Autobox, the
   customer invoice written here mailed to the customer and to the address for

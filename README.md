@@ -492,6 +492,22 @@ subscribed to *accounting:documents* in the portal. The token is kept in `feed-m
 the configuration, readable by its owner only, and renewed by itself; *Abmelden* has DATEV
 revoke it.
 
+
+The mail it goes to the customer with is set beneath, under *Mail to the customer*: subject and text, with `{Nr}` the number, `{Monat}` month and year, `{Betrag}` the gross sum, `{Kunde}`, `{Firma}` and `{Ansprechpartner}` — empty, a short default. Attached: the invoice, the XRechnung inside, and its Zeitnachweis.
+
+```yaml
+invoice-mail:
+  subject: "Rechnung {Nr} – {Firma}"
+  text: |
+    Sehr geehrte Damen und Herren,
+
+    anbei erhalten Sie unsere Rechnung {Nr} für {Monat} über {Betrag} als E-Rechnung (XRechnung im PDF) und den Zeitnachweis.
+
+    Mit freundlichen Grüßen
+    {Ansprechpartner}
+    {Firma}
+```
+
 ### Paperless
 
 Beside the storage, or instead of it, the receipts mailed can go to [Paperless-ngx](https://docs.paperless-ngx.com) by its API: the sender as the correspondent (Amazon, Apple, a rule's name; none for the travel expenses), the day from the name as created (`…_17112026.pdf`, else Paperless reads it from the PDF), the title from the name (*Rechnung Amazon 17.11.2026*) and the tags for receipts — `Firma`, say, for a workflow there to give it its storage path. A tag or correspondent Paperless does not have yet is made. On *Settings › Storage › Paperless* or in `config.yaml` — *Use Paperless* (`enabled`) switches it for the receipts and the customers' invoices alike:

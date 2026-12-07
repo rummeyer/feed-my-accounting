@@ -1386,6 +1386,12 @@ const PARTS = {
     ['Web.HomeOnly', T('Nur im Heimnetz erreichbar', 'Home network only'), 'bool', true],
     ['Web.ProxyToken', T('Proxy-Token (Caddy in Docker)', 'Proxy token (Caddy in Docker)'), 'secret', 4],
   ]]],
+  // The mail the invoice written here goes to the customer with: the invoice and its work log
+  // attached.
+  invoicemail: [['', [
+    ['InvoiceMail.Subject', T('Betreff', 'Subject'), 'text', 'Rechnung {Nr} – {Firma}'],
+    ['InvoiceMail.Text', T('Text', 'Text'), 'textarea', 'Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie unsere Rechnung {Nr} für {Monat} über {Betrag} als E-Rechnung (XRechnung im PDF) und den Zeitnachweis.\n\nMit freundlichen Grüßen\n{Ansprechpartner}\n{Firma}'],
+  ]]],
   // What is not tried with real data yet: shown only when asked for.
   advanced: [[T('Erweitert', 'Advanced'), [
     ['Experimental', T('Experimentelle Funktionen aktivieren', 'Enable experimental features'), 'bool', false],
@@ -1535,7 +1541,7 @@ function field(obj, [path, label, type, extra]) {
   } else {
     // A text of several lines — the mail to the tax adviser — in a box of its own.
     input = el(type === 'textarea' ? 'textarea' : 'input');
-    if (type === 'textarea') input.rows = path === 'ItemText' ? 3 : 6;
+    if (type === 'textarea') input.rows = path === 'ItemText' ? 3 : path === 'InvoiceMail.Text' ? 10 : 6;
     else input.type = type === 'secret' ? 'password' : type === 'number' || type === 'money' ? 'number' : 'text';
     input.dataset.path = path;
     if (type === 'money') {
@@ -1632,6 +1638,8 @@ const NOTES = {
     'Receipts and invoices also stored with rclone – iCloud Drive, Google Drive or any other storage with an rclone remote on the Pi (rclone config). {YYYY} and {MM} stand for year and month. Receipts: what is there stays, the new file is then called “… (1).pdf”. Invoices: invoice and work log under its number, 11_2026_Rechnung_0203.pdf, once only.'],
   paperless: ['Für Belege und Kundenrechnungen. Gesendete Belege gehen zusätzlich an Paperless-ngx, mit dem Absender als Korrespondent, dem Datum aus dem Dateinamen und den Tags für Belege – etwa Firma, nach dem ein Workflow in Paperless ablegt. Die versendeten Kundenrechnungen (Kundenrechnung › Aus dem Postfach) bekommen den Kunden als Korrespondent und die Tags für Rechnungen. Ist Paperless nicht erreichbar (NAS aus), warten die Belege auf dem Pi und gehen hoch, sobald es wieder da ist; alle zehn Minuten wird es versucht. Das API-Token steht in Paperless unter Mein Profil.',
     'For receipts and invoices. Receipts sent also go to Paperless-ngx, with the sender as correspondent, the date from the file name and the tags for receipts – Firma, say, for a workflow in Paperless to file them by. The invoices sent (Invoice › From the mailbox) get the customer as correspondent and the tags for invoices. While Paperless cannot be reached (NAS off), the receipts wait on the Pi and go up once it is back; it is tried every ten minutes. The API token is in Paperless under My Profile.'],
+  invoicemail: ['Geht bei „Ausstellen & senden“ an den Kunden – an seine Rechnungsadresse, in Kopie an die unter Kunden und an die Firmen-E-Mail –, mit der Rechnung (XRechnung im PDF) und dem Zeitnachweis im Anhang. Platzhalter: {Nr} Rechnungsnummer, {Monat} Monat und Jahr, {Betrag} brutto, {Kunde}, {Firma}, {Ansprechpartner}. Leer: der Standard.',
+    'Goes to the customer at “Issue & send” – to their invoice address, a copy to the one under Clients and to the company e-mail –, with the invoice (XRechnung in the PDF) and the work log attached. Placeholders: {Nr} invoice number, {Monat} month and year, {Betrag} gross, {Kunde}, {Firma}, {Ansprechpartner}. Empty: the default.'],
   advanced: ['Experimentell: DATEV (API) unter Buchhaltung – nur in der DATEV-Testumgebung erprobt, für echte Mandanten braucht es DATEVs Freigabe.',
     'Experimental: DATEV (API) under Accounting – tried in DATEV\'s test environment only, real clients need DATEV\'s approval.'],
   web: ['Nur im Heimnetz: nur Geräte mit privater Adresse (192.168.…, 10.…, localhost), auch bei versehentlich offenem Port. Aus: auch von außen, etwa über Caddy — aber nur, wenn ein Mitarbeiter ein Passwort hat, und nur mit Anmeldung. Hinter Caddy zählt die Adresse des Besuchers; Caddy in Docker (172.…) braucht das Proxy-Token, dasselbe wie im Caddyfile.',

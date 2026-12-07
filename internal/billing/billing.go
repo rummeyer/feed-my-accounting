@@ -402,7 +402,7 @@ func Send(cfg *config.Config, number string) (Issued, error) {
 			if len(wl) > 0 {
 				files = append(files, email.Attachment{Filename: logName, Data: wl})
 			}
-			m := email.Mail{To: c.Email, Cc: joinList(c.CC, cfg.Company.Email), Subject: fmt.Sprintf("Rechnung %s – %s", is.Number, cfg.Company.Name),
+			m := email.Mail{To: c.Email, Cc: joinList(c.CC, cfg.Company.Email), Subject: mailSubject(cfg, c, *is),
 				Text: mailText(cfg, c, *is), Attachments: files}
 			err = email.SendMail(cfg.Mail, m)
 		}
@@ -468,10 +468,26 @@ func joinList(parts ...string) string {
 
 // mailText is the mail the invoice goes with.
 func mailText(cfg *config.Config, c config.Client, is Issued) string {
+	return fillMail(cfg, c, is, firstOf(strings.TrimSpace(cfg.InvoiceMail.Text), config.DefaultInvoiceText))
+}
+
+// mailSubject is the invoice mail's subject, as set or by default.
+func mailSubject(cfg *config.Config, c config.Client, is Issued) string {
+	return fillMail(cfg, c, is, firstOf(strings.TrimSpace(cfg.InvoiceMail.Subject), config.DefaultInvoiceSubject))
+}
+
+// fillMail fills the invoice mail's placeholders: the number, the month, the gross sum, the
+// customer, the company, the contact signing.
+func fillMail(cfg *config.Config, c config.Client, is Issued, tpl string) string {
 	month, _ := time.ParseInLocation("2006-01", is.Month, time.Local)
-	sign := firstOf(cfg.Company.Contact, cfg.Company.Name)
-	return fmt.Sprintf("Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie unsere Rechnung %s für %s über %s als E-Rechnung (XRechnung im PDF) und den Leistungsnachweis.\n\nMit freundlichen Grüßen\n%s\n%s\n",
-		is.Number, monthName(month), einvoice.Euro(is.Gross), sign, cfg.Company.Name)
+	return strings.NewReplacer(
+		"{Nr}", is.Number,
+		"{Monat}", monthName(month),
+		"{Betrag}", einvoice.Euro(is.Gross),
+		"{Kunde}", firstOf(c.Name, is.Client),
+		"{Firma}", cfg.Company.Name,
+		"{Ansprechpartner}", firstOf(cfg.Company.Contact, cfg.Company.Name),
+	).Replace(tpl)
 }
 
 var months = []string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"}
