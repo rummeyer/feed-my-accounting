@@ -15,10 +15,6 @@
 
 <p align="center"><b><a href="https://rummeyer.github.io/feed-my-accounting/">rummeyer.github.io/feed-my-accounting</a></b></p>
 
-<p align="center">
-  <a href="https://buymeacoffee.com/rummeyer"><img src="https://img.shields.io/badge/donate-Buy%20Me%20a%20Coffee-yellow" alt="Buy Me a Coffee"></a>
-</p>
-
 One web app on your own Pi that closes your books for the month.
 
 Every month, freelancers and small businesses juggle the same ritual: collect invoices from Amazon, Apple, Vodafone and whoever else mails them, generate travel expense reports, turn Harvest timesheets into outgoing invoices, feed everything into the accounting system — none of it twice — and tell the tax adviser once the month is booked. **feed-my-accounting** automates all of it — from source to [sevDesk](https://sevdesk.de).
