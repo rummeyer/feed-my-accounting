@@ -441,7 +441,7 @@ accounting:
     outgoing: "rechnungsausgang@example.com"   # Rechnungsausgang
 ```
 
-**DATEV (API, experimental)**: by DATEV's APIs, into DATEV Unternehmen online. The
+**DATEV (API, experimental)** — offered only with *Settings › Advanced › Enable experimental features* ticked (`experimental: true`), off by default: by DATEV's APIs, into DATEV Unternehmen online. The
 receipts — Amazon, Apple, Vodafone, Further invoices, the travel expenses — are uploaded to the
 chosen client's *Belege online* (the API *accounting:documents*) as *Rechnungseingang*, each with
 a note of where it came from; no mail goes to sevDesk then, there is no running both. As with

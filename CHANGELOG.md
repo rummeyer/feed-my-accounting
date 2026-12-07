@@ -17,7 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   client's address for *Rechnungseingang* in Belege online instead of sevDesk's Autobox, the
   customer invoice written here mailed to the customer and to the address for
   *Rechnungsausgang* — no API, no approval by DATEV, no sevDesk. The APIs' way is now *DATEV (API,
-  experimental)*.
+  experimental)*, offered only with *Settings › Advanced › Enable experimental features* ticked —
+  off by default.
 - **The work log is named Zeitnachweis**: `11_2026_Rechnung_0203_Zeitnachweis.pdf` by default;
   those named `…_WorkLog.pdf` before are still read, and not stored a second time.
 - **File names of one's own**: *Settings › File names*, a template per kind — receipts, travel

@@ -414,6 +414,8 @@ type Config struct {
 	// Naming is how the files made here are named: receipts, travel expenses, invoices, work
 	// logs. Empty: as always, 11_2026_Rechnung_….
 	Naming naming.Templates `yaml:"naming,omitempty"`
+	// Experimental shows what is not tried with real data yet: DATEV's APIs. Off by default.
+	Experimental bool `yaml:"experimental,omitempty"`
 	// LoginTest lifts the login gate for logins by hand, to test them: Amazon's and Vodafone's
 	// send buttons on, and the logins not noted — the schedule's runs go on as planned. Only
 	// in config.yaml, switched off again after the test: Vodafone blocks logins too often.

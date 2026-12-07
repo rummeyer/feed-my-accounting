@@ -1149,6 +1149,10 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request) {
 				*p = *secrets(cfg)[i]
 			}
 		}
+		// DATEV's APIs are experimental: chosen only with the experimental features on.
+		if in.Accounting.Provider == config.ProviderDatev && !in.Experimental && cfg.Accounting.Provider != config.ProviderDatev {
+			return errors.New(say(r, "DATEV (API) ist experimentell: erst unter Einstellungen › Erweitert aktivieren", "DATEV (API) is experimental: enable it under Settings › Advanced first"))
+		}
 		// DATEV by mail: its addresses, mail addresses — the one for receipts needed.
 		if in.DatevByMail() {
 			dm := &in.Accounting.DatevMail
