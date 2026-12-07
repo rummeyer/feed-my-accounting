@@ -230,7 +230,7 @@ The config file is searched in the following order:
 2. Current working directory
 3. Directory of the executable
 
-The mail account is on *Settings › E-mail*: SMTP and IMAP, the sender, the recipient and the copy — sevDesk's Autobox — and beneath it the further mailboxes searched for receipts and invoices. The Autobox takes mails from the sevDesk account's own address only: the sender must be it.
+The mail account is on *Settings › E-mail*: SMTP and IMAP, the sender, the recipient — sevDesk's Autobox — and an optional copy, to yourself say, and beneath it the further mailboxes searched for receipts and invoices. The Autobox takes mails from the sevDesk account's own address only: the sender must be it.
 
 <p align="center"><img src="docs/mail.png" alt="Settings › E-mail with made-up data: SMTP and IMAP server and port, the user, the sender and recipient max.mustermann@example.com, the copy to autobox@sevdesk.email; beneath, Other mailboxes with one more mailbox, its password saved, and Add mailbox" width="760"></p>
 
@@ -256,8 +256,8 @@ mail:
   username: "user@example.com"
   password: "your-password"
   from: "user@example.com"       # optional, falls back to username
-  to: "recipient@example.com"
-  cc: "autobox@sevdesk.email"    # optional
+  to: "autobox@sevdesk.email"   # sevDesk's Autobox
+  cc: "user@example.com"         # optional: a copy, to yourself say
   mailboxes:                     # optional: further accounts receipts come to, searched after this one
     - username: "max@example.de"
       password: "the-other-password"
@@ -404,7 +404,7 @@ rclone lsd icloud:   # its folders: it works
 > onboarding. sevDesk is the way in daily use; take DATEV as an experiment.
 
 *Settings › Accounting* chooses where the bookkeeping is done. **sevDesk**: the receipts
-are mailed to its Autobox (the copy under E-mail), the customer invoice is drafted on sevDesk's
+are mailed to its Autobox (the recipient under E-mail), the customer invoice is drafted on sevDesk's
 pages with the login given here. **DATEV**: by DATEV's APIs, into DATEV Unternehmen online. The
 receipts — Amazon, Apple, Vodafone, Further invoices, the travel expenses — are uploaded to the
 chosen client's *Belege online* (the API *accounting:documents*) as *Rechnungseingang*, each with

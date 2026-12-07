@@ -1337,7 +1337,7 @@ const PARTS = {
     ['Mail.SMTPHost', 'SMTP-Server'], ['Mail.SMTPPort', 'SMTP-Port', 'number'],
     ['Mail.IMAPHost', 'IMAP-Server'], ['Mail.IMAPPort', 'IMAP-Port', 'number'],
     ['Mail.Username', T('Benutzer', 'User')], ['Mail.Password', T('Passwort', 'Password'), 'secret', 0],
-    ['Mail.From', T('Absender', 'Sender')], ['Mail.To', T('Empfänger', 'Recipient')], ['Mail.CC', T('Kopie (z. B. sevDesk-Autobox)', 'Copy (e.g. sevDesk Autobox)')],
+    ['Mail.From', T('Absender', 'Sender')], ['Mail.To', T('Empfänger (z. B. sevDesk-Autobox)', 'Recipient (e.g. sevDesk Autobox)')], ['Mail.CC', T('Kopie (optional, z. B. an dich)', 'Copy (optional, e.g. to yourself)')],
   ]]],
   // Where the bookkeeping is done: sevDesk or DATEV, with what each needs to be reached.
   accounting: [[T('Buchhaltung', 'Accounting'), [
@@ -1599,8 +1599,8 @@ $('proposals-scan').addEventListener('click', () => start('mail-proposals', 'POS
 const NOTES = {
   // By the provider chosen: only its own.
   accounting: {
-    sevdesk: ['Belege gehen per Mail an die sevDesk-Autobox (E-Mail › Kopie); die Kundenrechnung entsteht als Entwurf in sevDesk.',
-      'Receipts are mailed to the sevDesk Autobox (E-mail › Copy); the customer invoice is drafted in sevDesk.'],
+    sevdesk: ['Belege gehen per Mail an die sevDesk-Autobox (E-Mail › Empfänger); die Kundenrechnung entsteht als Entwurf in sevDesk.',
+      'Receipts are mailed to the sevDesk Autobox (E-mail › Recipient); the customer invoice is drafted in sevDesk.'],
     datev: ['Belege gehen per Schnittstelle in Belege online des gewählten Mandanten. Die Weiterleitungs-URL genau wie im DATEV Developer Portal.',
       'Receipts go by the interface into the chosen client\'s Belege online. The redirect URL exactly as in the DATEV Developer Portal.'],
   },
