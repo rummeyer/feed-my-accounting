@@ -1,24 +1,16 @@
-// Package main is the feed-my-accounting orchestrator.
-// It combines travel expense reports, Apple invoice processing,
-// and Vodafone invoice downloading into a single tool.
+// Package main is feed-my-accounting: a web interface with its schedule, on web.listen
+// (default :8595). Everything runs from there — by hand or on schedule; there are no commands.
 //
 // Usage:
 //
-//	feed-my-accounting [--config path] [command] [args...]
-//
-// Commands:
-//
-//	all [M/YYYY]              Run all modules (default when no command given)
-//	travel-expense [M/YYYY]   Generate and send monthly travel expense PDFs
-//	amazon-invoice            Download a month's Amazon Business invoices (on its last day the current, else the previous) and send via email
-//	apple-invoice             Fetch Apple invoice emails and send as PDFs
-//	vodafone-invoice          Download Vodafone invoices and send via email
-//	mail-receipts             Fetch the further senders' PDFs, by the rules set, and send them
-//	harvest-invoice           Create sevDesk invoice from Harvest monthly report
-//	serve                     Web interface on web.listen (default :8595)
+//	feed-my-accounting [--config path]                     the web interface
+//	feed-my-accounting [--config path] --set-password NAME  a new password for NAME, typed in
+//	feed-my-accounting --version
 package main
 
 import (
+	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -26,10 +18,10 @@ import (
 	"strings"
 
 	"feed-my-accounting/internal/config"
-	"feed-my-accounting/internal/invoices"
 	"feed-my-accounting/internal/jobs"
-	"feed-my-accounting/internal/modules"
 	"feed-my-accounting/internal/web"
+
+	"golang.org/x/term"
 )
 
 // setupLogging opens <exe-name>.log next to the executable and routes all
@@ -53,16 +45,21 @@ func setupLogging() (io.Closer, error) {
 	return f, nil
 }
 
-// main runs the command given — a module, all of them, or the web interface — with the
-// configuration found.
+// main serves the web interface with the configuration found — or, asked, sets a password.
 func main() {
-	args := os.Args[1:]
-
-	for _, arg := range args {
-		if arg == "--version" || arg == "-v" {
-			fmt.Printf("feed-my-accounting v%s\n", config.Version)
-			return
-		}
+	configFlag := flag.String("config", "", "path to config.yaml (default: beside the program, or in the current directory)")
+	version := flag.Bool("version", false, "print the version")
+	setPassword := flag.String("set-password", "", "set a new password for this employee, typed in the terminal, and quit")
+	flag.Parse()
+	if *version {
+		fmt.Printf("feed-my-accounting v%s\n", config.Version)
+		return
+	}
+	// "serve", as service files before 2.0 have it, still serves; nothing else runs from here.
+	if args := flag.Args(); len(args) > 1 || (len(args) == 1 && args[0] != "serve") {
+		fmt.Fprintf(os.Stderr, "feed-my-accounting has no commands since 2.0: everything runs on the web interface, by hand or on schedule.\n\n")
+		flag.Usage()
+		os.Exit(2)
 	}
 
 	if closer, err := setupLogging(); err != nil {
@@ -71,16 +68,7 @@ func main() {
 		defer closer.Close()
 	}
 
-	// Parse --config flag
-	var configPath string
-	for i := 0; i < len(args); i++ {
-		if args[i] == "--config" && i+1 < len(args) {
-			configPath = args[i+1]
-			args = append(args[:i], args[i+2:]...)
-			break
-		}
-	}
-
+	configPath := *configFlag
 	if configPath == "" {
 		found, err := config.FindConfigFile("config.yaml")
 		if err != nil {
@@ -92,87 +80,42 @@ func main() {
 	if abs, err := filepath.Abs(configPath); err == nil {
 		configPath = abs
 	}
-	cfg, err := config.LoadConfig("config.yaml", configPath)
-	if err != nil {
-		fmt.Fprintf(config.LogOut, "Error loading config: %v\n", err)
-		os.Exit(1)
+
+	if *setPassword != "" {
+		if err := askPassword(configPath, *setPassword); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Fprintf(os.Stderr, "Password for %s set.\n", *setPassword)
+		return
 	}
-
-	var subcommand string
-	var remaining []string
-	if len(args) == 0 {
-		subcommand = "all"
-	} else {
-		subcommand = args[0]
-		remaining = args[1:]
-	}
-
-	switch subcommand {
-	case "all":
-		year, month := modules.ParseMonthArg(remaining)
-		modules.Must("travel-expense", modules.RunTravelExpense(cfg, year, month))
-		modules.Must("apple-invoice", modules.RunAppleInvoice(cfg))
-		modules.Must("mail-receipts", modules.RunMailReceipts(cfg))
-		modules.Must("vodafone-invoice", modules.RunVodafoneInvoice(cfg))
-		modules.Must("harvest-invoice", modules.HarvestFromCommandLine(cfg, year, month))
-
-	case "travel-expense":
-		year, month := modules.ParseMonthArg(remaining)
-		modules.Must("travel-expense", modules.RunTravelExpense(cfg, year, month))
-
-	case "amazon-invoice":
-		modules.Must("amazon-invoice", modules.RunAmazonInvoice(cfg))
-
-	case "anthropic-invoice": // a rule of mail-receipts since 1.25
-		fmt.Fprintln(config.LogOut, "anthropic-invoice is a rule of mail-receipts now: running mail-receipts")
-		modules.Must("mail-receipts", modules.RunMailReceipts(cfg))
-
-	case "apple-invoice":
-		modules.Must("apple-invoice", modules.RunAppleInvoice(cfg))
-
-	case "mail-receipts":
-		modules.Must("mail-receipts", modules.RunMailReceipts(cfg))
-
-	case "invoice-mails":
-		modules.Must("invoice-mails", invoices.RunInvoiceMails(cfg))
-
-	case "vodafone-invoice":
-		modules.Must("vodafone-invoice", modules.RunVodafoneInvoice(cfg))
-
-	case "harvest-invoice":
-		year, month := modules.ParseMonthArg(remaining)
-		modules.Must("harvest-invoice", modules.HarvestFromCommandLine(cfg, year, month))
-
-	case "serve":
-		modules.Must("serve", web.RunServe(configPath))
-
-	default:
-		fmt.Fprintf(config.LogOut, "Unknown command: %q\n\n", subcommand)
-		printUsage()
+	if err := web.RunServe(configPath); err != nil {
+		fmt.Fprintf(config.LogOut, "serve error: %v\n", err)
 		os.Exit(1)
 	}
 }
 
-// printUsage prints the commands and flags.
-func printUsage() {
-	fmt.Print(`feed-my-accounting - accounting orchestrator
-
-Usage:
-  feed-my-accounting [--config path] [command] [args...]
-
-Commands:
-  all [M/YYYY]              Run all modules (default when no command given)
-  travel-expense [M/YYYY]   Generate and send monthly travel expense PDFs
-  amazon-invoice            Download a month's Amazon Business invoices: on a month's last day the current one, else the previous
-  apple-invoice             Fetch Apple invoice emails and send as PDFs
-  vodafone-invoice          Download Vodafone invoices and send via email
-  mail-receipts             Fetch the further senders' PDFs, by the rules set, and send them
-  harvest-invoice [M/YYYY]  Create sevDesk draft invoice from the month's Harvest hours
-  invoice-mails             Store the customers' invoices from the mailboxes (sevDesk's copies), by the rules set
-  serve                     Web interface on web.listen (default :8595)
-
-Flags:
-  --config path             Path to config.yaml (default: auto-detect)
-  --version, -v             Print version
-`)
+// askPassword sets an employee's password from the terminal, typed twice and not shown — the
+// way back in when it is forgotten: it never travels over the network.
+func askPassword(configPath, name string) error {
+	fd := int(os.Stdin.Fd())
+	if !term.IsTerminal(fd) {
+		return errors.New("--set-password needs a terminal")
+	}
+	fmt.Fprintf(os.Stderr, "New password for %s (at least 8 characters): ", name)
+	first, err := term.ReadPassword(fd)
+	fmt.Fprintln(os.Stderr)
+	if err != nil {
+		return err
+	}
+	fmt.Fprint(os.Stderr, "Again: ")
+	second, err := term.ReadPassword(fd)
+	fmt.Fprintln(os.Stderr)
+	if err != nil {
+		return err
+	}
+	if string(first) != string(second) {
+		return errors.New("the two differ — nothing changed")
+	}
+	return web.SetPassword(configPath, name, string(first))
 }

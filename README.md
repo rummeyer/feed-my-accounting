@@ -35,15 +35,15 @@ It connects its sources — mailboxes, Amazon Business, MeinVodafone, the Harves
 
 ### How it all fits together
 
-<p align="center"><img src="docs/architecture.svg" alt="Architecture: the web interface, the schedule and the command line start feed-my-accounting, one Go binary with one config.yaml. Its sources — mailboxes over IMAP, the Amazon Business and MeinVodafone portals, the Harvest API with time entries and project budgets, and the calendar with clients, vacation and assignments — feed six modules: mail-receipts, apple-invoice, amazon-invoice, vodafone-invoice, harvest-invoice and travel-expense. Five of them send their PDFs by email to the sevDesk Autobox; harvest-invoice creates a draft E-Rechnung in sevDesk with headless Chrome, with the hours the budget allows. A ledger keeps each receipt from going twice and shows the month on Closing, with Pushover and the tax adviser; every run's PDFs and log are in the Log. It runs on a Raspberry Pi behind Caddy with HTTPS." width="900"></p>
+<p align="center"><img src="docs/architecture.svg" alt="Architecture: the web interface and its schedule start feed-my-accounting, one Go binary with one config.yaml. Its sources — mailboxes over IMAP, the Amazon Business and MeinVodafone portals, the Harvest API with time entries and project budgets, and the calendar with clients, vacation and assignments — feed six modules: mail-receipts, apple-invoice, amazon-invoice, vodafone-invoice, harvest-invoice and travel-expense. Five of them send their PDFs by email to the sevDesk Autobox; harvest-invoice creates a draft E-Rechnung in sevDesk with headless Chrome, with the hours the budget allows. A ledger keeps each receipt from going twice and shows the month on Closing, with Pushover and the tax adviser; every run's PDFs and log are in the Log. It runs on a Raspberry Pi behind Caddy with HTTPS." width="900"></p>
 
 Five modules — mail-receipts, amazon, apple, vodafone and travel-expense — collect documents and deliver them as email attachments to sevDesk's **Autobox** — an inbox that automatically imports and OCR-parses incoming PDFs as bookkeeping records — each receipt once, none you filed by hand. The sixth (harvest-invoice) goes further: it logs into sevDesk directly and creates a fully populated draft invoice, ready for review.
 
-Run once a month with a single command — or schedule it with cron — and your accounting is fed.
+Everything runs from the web interface — by hand, or on its own schedule — and your accounting is fed.
 
 All modules share a single `config.yaml` with a common `mail` block for SMTP/IMAP credentials and addresses.
 
-Run them from the command line or cron as before — or start the **web interface** (`feed-my-accounting serve`): first the month's **closing** — what came in, what is still missing, the tax adviser told — then a register card per area of work, a month calendar for the travel expenses with vacation and client assignments, Harvest PDF upload for the sevDesk draft, a built-in **schedule** that replaces crontab, a live log of every run, and the settings. See [Web interface](#web-interface).
+Start the program and open the **web interface**: first the month's **closing** — what came in, what is still missing, the tax adviser told — then a register card per area of work, a month calendar for the travel expenses with vacation and client assignments, Harvest PDF upload for the sevDesk draft, a built-in **schedule** that replaces crontab, a live log of every run, and the settings. See [Web interface](#web-interface).
 
 ## Requirements
 
@@ -59,52 +59,17 @@ go build -o feed-my-accounting .
 ## Usage
 
 ```bash
-feed-my-accounting [--config path] [command] [args...]
-
-# Run all modules for the current month (default when no command is given)
-feed-my-accounting
-feed-my-accounting all
-
-# Run all modules for a specific month
-feed-my-accounting all 3/2026
-
-# Travel expense report for current month
-feed-my-accounting travel-expense
-
-# Travel expense report for a specific month
-feed-my-accounting travel-expense 3/2026
-feed-my-accounting travel-expense 12/2025
-
-# Apple invoice emails → PDF → email
-feed-my-accounting apple-invoice
-
-# Vodafone invoices → email
-feed-my-accounting vodafone-invoice
-
-# PDF invoices by the rules set — Anthropic, Strato, … → email
-feed-my-accounting mail-receipts
-
-# Harvest → sevDesk draft invoice (current month, or the one given)
-feed-my-accounting harvest-invoice
-feed-my-accounting harvest-invoice 10/2026
-
-# The invoices sent, from sevDesk's copies → storage and Paperless (this month and the one before)
-feed-my-accounting invoice-mails
-
-# Web interface with schedule (web.listen, default :8595)
-feed-my-accounting serve
-
-# Custom config file
-feed-my-accounting --config /path/to/config.yaml all 3/2026
-
-# Show version
+feed-my-accounting [--config path]                      # the web interface, web.listen (default :8595)
+feed-my-accounting [--config path] --set-password NAME  # a new password for an employee, typed in
 feed-my-accounting --version
 ```
+
+There are no commands since 2.0: every module runs on the web interface — by hand, or on its schedule. A run needs nobody at the terminal: what a login asks, a code say, is asked in the live view on the page. `--set-password` is the way back in when a password is forgotten; it is typed twice and not shown, and never goes over the network.
 
 ## Web interface
 
 ```bash
-feed-my-accounting serve          # http://<host>:8595
+feed-my-accounting          # http://<host>:8595
 ```
 
 <p align="center">
@@ -122,7 +87,7 @@ feed-my-accounting serve          # http://<host>:8595
 
 <p align="center"><sub>Screenshots with made-up customers, people and data — the logo is the author's company's. The page speaks German or English — the browser's language at first, then *DE | EN* at the top right; the PDFs and mails stay German, for the German books. Dark mode follows the system, or the switch beside it — sun, moon, half disc, as on rummeyer.com: <a href="docs/travel-dark.png">Travel in dark</a>, <a href="docs/invoice.png">Invoice</a>, <a href="docs/settings.png">Clients</a>, <a href="docs/company.png">Company and employees</a>, <a href="docs/einvoice-pdf.png">an invoice written here (draft)</a>, <a href="docs/worklog.png">a work log (Zeitnachweis)</a>, <a href="docs/login.png">the login</a>.</sub></p>
 
-`serve` starts a small web server — one Go binary, the page embedded — with a register card per area of work. Everything it does is also what the command line does; it reads `config.yaml` afresh on every request, so edits by hand count at once.
+The program is a small web server — one Go binary, the page embedded — with a register card per area of work. It reads `config.yaml` afresh on every request, so edits by hand count at once.
 
 A button that sends or transfers something — a mail, the draft to sevDesk, a Pushover test — is solid black; one that only shows or edits here is light. Every setting is on the card where it is used. Nothing saves by itself: one red *Save* at the bottom of the page saves every change on every card — settings, schedule, assignments, blocked days — and says beside it what is not saved yet. The first click turns it into *Sure?*, the second within four seconds saves. *Discard* beside it drops what is not saved yet, everything as saved again.
 
@@ -132,7 +97,7 @@ A button that sends or transfers something — a mail, the draft to sevDesk, a P
 | **Schedule** | The schedule: each job with its cron expression (`minute hour day month weekday`, as in crontab, with Quartz's forms for days — see below), and beneath it in one line when it last ran — *manuell* or *zeitgesteuert*, the same day as *vor 2 h* — and its next runs, as many as fit; and a switch to turn it off. Runs by hand start on their own cards. Replaces the crontab entries — keep only one of the two, or jobs run twice. |
 | **Travel** | A month calendar: which client gets which day, day trips and overnight trips, holidays, blocked days, and each day's meal allowance and mileage, with the month's totals. *Assignments* gives date ranges to a client explicitly; *Blocked days* blocks vacation and the like, *Weihnachtswoche frei* beneath. Both are edited as drafts — add, *bearbeiten*, remove with × — and saved with the *Save* at the bottom; until then nothing changes. *View PDFs* generates the two PDFs to look at; *Send by mail* sends them to the address under Settings › E-mail — with DATEV, uploads them. Below: the inland rates; the clients themselves are on *Clients*. |
 | **Receipts** | Apple, Amazon and Vodafone invoices on demand, each with its settings: the Apple mail filter, the Amazon and Vodafone logins. Apple with *View PDFs*, fetching them for download, and *Send by mail*, sending them too, after asking; Amazon and Vodafone with *Send by mail* only, as each run is a login, Vodafone's held to one in 28 days: Amazon and Apple by month — `11/2026`, the current one at first — Vodafone the current month's. The schedule sends the current month's. Last, *Further invoices*: the rules for further senders, by month to look at or to send — see [mail-receipts](#module-mail-receipts). |
-| **Invoice** | *Create from Harvest* runs harvest-invoice for the month given next to it as on the command line (`11/2026`): the hours come from the Harvest API, and the month's work log PDF comes with the run for download — on iCloud Drive, say. *Work log only* makes only the work log. Fewer hours than the days booked × 8 log a warning with the link to the time entries in Harvest: each day with an entry a workday of 8 hours at least, however many days a week are worked for the client. A project of the work log over its budget in Harvest — hours or money, as Harvest's project budget report has it — logs a warning too, with the link to the project; a monthly budget only for the current month, Harvest reporting only its spending. As a fallback, behind its own flap at the foot of the card, *Manual entry*: *Leistung von*, *Leistung bis* and *Stunden gesamt* typed in — the current month at first — or filled from a work log PDF dropped in, Harvest's or one from here, and correctable either way; then *Create draft in sevDesk* creates the draft invoice for the client, article and reference of the settings beneath — with the same duplicate check. Then *From the mailbox*: the invoices sent, from the copies sevDesk mails, by month to look at (*View PDFs*) or to store (*Store*), with their rules folded away — see [Invoices from the mailbox](#invoices-from-the-mailbox). The client, its article and reference come from *Clients*. **With DATEV** (experimental) the card shows only *Write the invoice*: the invoice written here, as an e-invoice — see [The customer invoice with DATEV](#the-customer-invoice-with-datev); sevDesk's ways are not shown. |
+| **Invoice** | *Create from Harvest* runs harvest-invoice for the month given next to it (`11/2026`): the hours come from the Harvest API, and the month's work log PDF comes with the run for download — on iCloud Drive, say. *Work log only* makes only the work log. Fewer hours than the days booked × 8 log a warning with the link to the time entries in Harvest: each day with an entry a workday of 8 hours at least, however many days a week are worked for the client. A project of the work log over its budget in Harvest — hours or money, as Harvest's project budget report has it — logs a warning too, with the link to the project; a monthly budget only for the current month, Harvest reporting only its spending. As a fallback, behind its own flap at the foot of the card, *Manual entry*: *Leistung von*, *Leistung bis* and *Stunden gesamt* typed in — the current month at first — or filled from a work log PDF dropped in, Harvest's or one from here, and correctable either way; then *Create draft in sevDesk* creates the draft invoice for the client, article and reference of the settings beneath — with the same duplicate check. Then *From the mailbox*: the invoices sent, from the copies sevDesk mails, by month to look at (*View PDFs*) or to store (*Store*), with their rules folded away — see [Invoices from the mailbox](#invoices-from-the-mailbox). The client, its article and reference come from *Clients*. **With DATEV** (experimental) the card shows only *Write the invoice*: the invoice written here, as an e-invoice — see [The customer invoice with DATEV](#the-customer-invoice-with-datev); sevDesk's ways are not shown. |
 | **Clients** | The clients, for the travel expenses and the customer invoice alike, each a card that folds: *Travel expenses* — number, name, from and to, purpose, distance, country, state, meal rates — and *Customer invoice* — address, VAT ID, where the invoice goes and in copy to whom, buyer reference (Leitweg-ID; sevDesk's client reference), order number, article number, position (sevDesk's product search term) with its text beneath, hourly rate, payment terms, name in Harvest. On top, *The month's invoice from Harvest*: which client it is for, the next invoice number (empty: the highest in the storage's folder for invoices plus one), the Harvest API token, sevDesk's no-duplicates. *Take over from the last invoice* reads the latest invoice in the storage — its XRechnung — for the company's and the client's data: empty fields only, then save. |
 | **Log** | The last 50 runs; a click opens a run's output under it, with the PDFs it made to download. The history is kept in `feed-my-accounting-jobs.json` next to the config; the PDFs until the server restarts, then listed by name only. Web addresses in the output are links. *Delete* at the bottom, after *Sicher?*, empties it. |
 | **Settings** | What all of them share: the **company** — its name, address, contact, tax numbers, register and bank, as the invoices written here say them, and its logo (PNG or JPEG, kept beside the configuration as `feed-my-accounting-logo.png`), which the work log shows instead of the name — the **employees** — the one ticked is the Lieferant on the travel expenses and whose hours in Harvest make the work log and the invoice, named as in Harvest; shown at the top right as *Employee* — the mail account and further mailboxes, the storage (*Use rclone*) and **Paperless** (*Use Paperless*, tags for receipts and for invoices) — each for receipts and invoices alike — **Pushover** with *Send test*, the tax adviser's mail, and the web interface's address and password. One part at a time, picked on the left — *Company*, *E-mail*, *Accounting*, *Storage*, *Tax adviser*, *Notifications*, *Access*; on a phone in a row above that scrolls sideways. The part last looked at opens again; *Save* beneath keeps the changes of all of them. |
@@ -359,12 +324,12 @@ harvest-invoice:
     productNum: "0102"             # article number to select from dropdown
     referenceNum: "REF-123"        # Kundenreferenz für E-Rechnung
 
-web:                               # optional, for feed-my-accounting serve
+web:                               # optional
   listen: ":8595"                  # default
   homeOnly: true                   # default: answer the home network only
   password: ""                     # optional: asked for by the browser
 
-schedule:                          # optional, run by feed-my-accounting serve
+schedule:                          # optional: the runs on their own
   - job: travel-expense            # travel-expense, amazon-invoice, apple-invoice, vodafone-invoice, mail-receipts, harvest-invoice, invoice-mails
     cron: "0 6 5 * *"              # minute hour day month weekday
     enabled: true
@@ -394,7 +359,7 @@ rclone config        # n, a name, the storage, its login
 rclone lsd icloud:   # its folders: it works
 ```
 
-**iCloud Drive** (`iclouddrive`, rclone 1.69 or later): Apple has no API for the Drive, rclone talks to icloud.com as its web page does. *Advanced Data Protection* must be off for the Apple ID. rclone asks for a two-factor code and keeps a trust token in `~/.config/rclone/rclone.conf`; when Apple wants a new code, after a month or two, the copy fails — the receipts sent all the same, their copies waiting in `feed-my-accounting-archive-pending/` beside the configuration, as Paperless's do; the next run or the hourly try copies them once the storage answers again, one filed there by hand meanwhile left out. The log says what to do: `rclone config reconnect icloud:` with a new code. The storage is also tried once a day at 06:45, before the morning's runs; while it does not answer, a red ⚠ *Verbindung abgelaufen* stands beneath Apple's buttons on Receipts, a ⚠ at Apple's schedule entry — on hovering it, what and what to do; a click tries it again.
+**iCloud Drive** (`iclouddrive`, rclone 1.69 or later): Apple has no API for the Drive, rclone talks to icloud.com as its web page does. *Advanced Data Protection* must be off for the Apple ID. rclone asks for a two-factor code and keeps a trust token in `~/.config/rclone/rclone.conf`; when Apple wants a new code, after a month or two, the copy fails — the receipts sent all the same, their copies waiting in `feed-my-accounting-archive-pending/` beside the configuration, as Paperless's do; the next run or the hourly try copies them once the storage answers again, one filed there by hand meanwhile left out. The log says what to do: `rclone config reconnect icloud:` with a new code. The storage is also tried once a day at 06:45, before the morning's runs; while it does not answer, a red ⚠ *Verbindung abgelaufen* stands on *Settings › Storage*, beneath its settings — on hovering it, what and what to do; a click tries it again.
 
 ### File names
 
@@ -527,7 +492,7 @@ paperless:
 
 Paperless on a NAS that is off most of the time is fine: each receipt waits in `feed-my-accounting-paperless/` beside the configuration until Paperless takes it — tried right after sending and every ten minutes while the web interface runs. Not reaching Paperless never fails a run; the log says how many wait. What Paperless took is noted in `feed-my-accounting-paperless/uploaded`, by its SHA-256, and not queued again — and Paperless refuses a file it has already, so a receipt uploaded twice is still one document. The customers' invoices go there too: see [Invoices from the mailbox](#invoices-from-the-mailbox).
 
-<p align="center"><img src="docs/storage.png" alt="Settings: Storage (rclone) with Use rclone ticked, the remote icloud, the folders Belege/{YYYY}/{MM} and Rechnungen/{YYYY}; beneath, Paperless with Use Paperless ticked, the address http://nas:8000, the API token saved, the tags for receipts and invoices" width="760"></p>
+<p align="center"><img src="docs/storage.png" alt="Settings: Storage (rclone) with Use rclone ticked, the remote icloud, the folders Belege/{YYYY}/{MM} and Rechnungen/{YYYY}, and beneath them ⚠ Connection expired. — the storage wants a new login; beneath, Paperless with Use Paperless ticked, the address http://nas:8000, the API token saved, the tags for receipts and invoices" width="760"></p>
 
 ### Never twice, and the month's closing
 
@@ -718,7 +683,7 @@ PDFs only: a sender whose invoice is the mail itself, as Apple's, needs a module
 
 Fetches Apple invoice emails from an IMAP inbox, converts their HTML body to PDF using headless Chrome, and sends all PDFs as attachments in a single email.
 
-<p align="center"><img src="docs/receipts.png" alt="The Receipts card with made-up data: Apple with the month, View PDFs and Send by mail, beneath it ⚠ Connection expired. — the storage wants a new login; Amazon with Send by mail, beneath it ⚠ Code needed. · signed in 31/10/2026; Vodafone with Send by mail only" width="760"></p>
+<p align="center"><img src="docs/receipts.png" alt="The Receipts card with made-up data: Apple with the month, View PDFs and Send by mail; Amazon with Send by mail, beneath it ⚠ Code needed. · signed in 31/10/2026; Vodafone with Send by mail only" width="760"></p>
 
 ### How it works
 
@@ -747,7 +712,7 @@ The IMAP host and port are configured under the top-level `mail:` section.
 Logs into an Amazon Business account on amazon.de via headless Chrome, downloads the invoices of the orders placed in a month — on a month's last day the current one, else the one before — and sends them as PDF attachments via email — once in 28 days at the most, held by the login gate as Vodafone is.
 
 1. Opens the order history with the browser profile kept beside `config.yaml` (`feed-my-accounting-amazon-browser/`): still logged in from the last run, it goes on at once
-2. Else it enters the email address from *Amazon settings* and hands the password page to the live view: *Passwort eintragen* types the stored one key by key, *Login* is clicked by hand, *Angemeldet bleiben* ticked. Amazon's **one-time code** — from the authenticator app or a text message — is typed in the web interface's live view, *Don't require a code on this device* ticked by the run first: the next runs need no code. A captcha, or a page it does not know, goes to the live view too. On the command line, in a terminal, the one-time code is asked there (*Amazon one-time code:*); in cron or a script, with nobody to ask, the run stops saying so — not counted as a login
+2. Else it enters the email address from *Amazon settings* and hands the password page to the live view: *Passwort eintragen* types the stored one key by key, *Login* is clicked by hand, *Angemeldet bleiben* ticked. Amazon's **one-time code** — from the authenticator app or a text message — is typed in the web interface's live view, *Don't require a code on this device* ticked by the run first: the next runs need no code. A captcha, or a page it does not know, goes to the live view too.
 3. Goes through the order history of that month's year, newest first, for the orders placed in it
 4. Fetches each order's invoice PDFs from its invoice popover, as the page, with its cookies; an order with no invoice yet — a seller who has not uploaded one — is logged and skipped
 5. Sends them in one email (*Amazon*), named `11_2026_Rechnung_Amazon_17112026.pdf` — the month, then the order's day — numbered `_2`, `_3` for more of the same day
@@ -768,7 +733,7 @@ Logs into the MeinVodafone portal via headless Chrome, downloads Mobilfunk and K
 
 1. Launches headless Chrome with bot-detection evasion (new headless mode, custom user agent, `navigator.webdriver` removed via CDP)
 2. Opens MeinVodafone with the browser profile kept beside `config.yaml` (`feed-my-accounting-vodafone-browser/`): still logged in from the last run, it goes on at once. Else it logs in at a person's pace: a look at the page, the fields typed key by key with uneven gaps, *Eingeloggt bleiben* ticked — its overlay, *bis zu 180 Tage*, read and closed with its ×, as a person does — and a pause before *Login*. *Stay logged in (up to 180 days)* in *Receipts › Vodafone* (`stayLoggedIn`, default on) switched off: a fresh browser each run, nothing kept. A login MeinVodafone turns down stops the run with why: *username or password wrong*, or blocked for now after too many tries. **Once a month at the most:** no login within 28 days of the last (`feed-my-accounting-logins.json` beside `config.yaml` notes each) — Vodafone takes logins that come more often for an attacker, resets the password and blocks the address. Until then *Send by mail* is off, with when the next login is allowed beneath it; the schedule skips the runs it would hold back and shows the next one allowed. To test a login, `loginTest: true` in `config.yaml` lifts the gate for logins by hand and notes none — switch it off after. With a Vodafone schedule on, the schedule has the say: *Send by mail* stays off, saying when the schedule fetches them — a login by hand would make that run skip
-3. **Logging in by hand:** without a password stored, or when MeinVodafone neither lets it in nor says why — a captcha, as a rule — a run started in the web interface, by hand or on schedule, waits up to 10 minutes. A window opens on the page with the Vodafone page as the run sees it: used as the page itself — a click on the picture clicks there, the keyboard types into the field clicked (a phone's keyboard too, pasting as well), the mouse wheel scrolls; once you are logged in the run goes on by itself, the login kept for the next runs. *Lauf abbrechen* ends it. On the command line such a login fails, saying so
+3. **Logging in by hand:** without a password stored, or when MeinVodafone neither lets it in nor says why — a captcha, as a rule — a run started in the web interface, by hand or on schedule, waits up to 10 minutes. A window opens on the page with the Vodafone page as the run sees it: used as the page itself — a click on the picture clicks there, the keyboard types into the field clicked (a phone's keyboard too, pasting as well), the mouse wheel scrolls; once you are logged in the run goes on by itself, the login kept for the next runs. *Lauf abbrechen* ends it.
 4. Navigates to the invoice page for each contract type, Mobilfunk first, then Kabel
 5. Downloads the invoice shown in the "Aktuelle Rechnung" block by intercepting the blob URL created by the browser
 6. If that download fails and `fallbackToLastMonth` is true, tries the first entry in the Rechnungsarchiv instead
@@ -808,7 +773,7 @@ var contractTypes = map[string]string{
 
 ## Module: harvest-invoice
 
-Reads a month's hours of a client from the Harvest API and creates a draft invoice (Entwurf) for them in sevDesk via browser automation. The month is the current one, the one given on the command line (`harvest-invoice 10/2026`) or on the web interface (`10/2026`).
+Reads a month's hours of a client from the Harvest API and creates a draft invoice (Entwurf) for them in sevDesk via browser automation. The month is the current one, or the one given on the web interface (`10/2026`).
 
 <p align="center">
   <img src="docs/worklog.png" alt="A Zeitnachweis for November 2026 with made-up entries: the company's logo at the top right, the period and its hours, and a table by day — Kunde Acme GmbH, Projekt with the times and notes beneath, Tätigkeit, Mitarbeiter Max Mustermann, Stunden" width="560">
@@ -819,7 +784,7 @@ Reads a month's hours of a client from the Harvest API and creates a draft invoi
 ### How it works
 
 1. Reads the time entries of the client (`harvest.client`, else `sevdesk.clientName`) by the selected employee (`staff.current`, named as in Harvest; without one, everyone's) in the month from the Harvest API v2 and sums them — rounded hours, as Harvest's reports count them. Fewer hours than the days booked × 8, or a project of the month over its budget in Harvest, log a warning with the link to Harvest — a warning only, the run goes on
-2. Makes the month's **work log**, laid out as Harvest's *Detailed time report*, in German — *Zeitnachweis*: the company's logo, sized and placed as sevDesk does on its invoices (or without one its name: `company.name`, else Harvest's account name), the period, its hours, the hours billable and not billed yet and what is left of the project's budget in hours in Harvest (*151,00 Stunden verbleibend*) — in red when less than a twelfth of the budget is left, a month's share (under 120 of 1440 hours); none left, *Keine Stunden verbleibend* in red. Hours beyond the budget are not billed: with 120 hours left before the month and 154 booked, *120,00 Stunden abrechenbar*, in red *34,00 Stunden nicht abrechenbar*, and the draft in sevDesk takes the 120 — as does the manual entry, from the work log dropped in. What a budget had left before the month is what Harvest has left now plus the month's own hours — then a table by day — Kunde, Projekt with the times and the note beneath, Tätigkeit, Mitarbeiter, Stunden — with the table's head on every page and the total and page number at its foot. The web interface offers it with the run; the command line saves it in the current directory
+2. Makes the month's **work log**, laid out as Harvest's *Detailed time report*, in German — *Zeitnachweis*: the company's logo, sized and placed as sevDesk does on its invoices (or without one its name: `company.name`, else Harvest's account name), the period, its hours, the hours billable and not billed yet and what is left of the project's budget in hours in Harvest (*151,00 Stunden verbleibend*) — in red when less than a twelfth of the budget is left, a month's share (under 120 of 1440 hours); none left, *Keine Stunden verbleibend* in red. Hours beyond the budget are not billed: with 120 hours left before the month and 154 booked, *120,00 Stunden abrechenbar*, in red *34,00 Stunden nicht abrechenbar*, and the draft in sevDesk takes the 120 — as does the manual entry, from the work log dropped in. What a budget had left before the month is what Harvest has left now plus the month's own hours — then a table by day — Kunde, Projekt with the times and the note beneath, Tätigkeit, Mitarbeiter, Stunden — with the table's head on every page and the total and page number at its foot. The web interface offers it with the run
 3. **Guard: `skipExisting`** — logs into sevDesk, navigates to the Rechnungen list via the menu, and checks if any invoice for the same client has a Rechnungsdatum within the month; skips if found (works for Entwurf, Offen, and Bezahlt invoices)
 4. Logs into sevDesk and creates a new E-Rechnung draft with:
    - **Rechnungsdatum** pre-filled as today's date by sevDesk
@@ -894,7 +859,7 @@ invoice-mails:
 
 ```
 feed-my-accounting/
-├── main.go                        # command line: a module, all of them, or the web interface
+├── main.go                        # the web interface; --set-password
 ├── internal/
 │   ├── config/                    # config.yaml: company, staff, mail, archive, modules, schedule
 │   ├── ledger/                    # every receipt sent or filed, once; a month's receipts

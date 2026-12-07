@@ -289,8 +289,8 @@ function showAmazon(a) {
   }
 }
 
-/** The triangles while the storage did not answer at its last try — beside Apple's receipts and
- *  its schedule entry: what, and what to do, on hovering one; a click tries it again. */
+/** The warning while the storage did not answer at its last try — on Settings › Storage: what,
+ *  and what to do, on hovering it; a click tries it again. */
 function showStorage(st) {
   for (const warn of document.querySelectorAll('[data-storage-warn]')) storageWarn(warn, st);
 }
@@ -417,14 +417,6 @@ loaders.cron = loadCron;
 const when = (iso) => new Date(iso).toLocaleString(LOCALE, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /** Shows the schedule's entries, each with its job, cron expression, last and next runs. */
-/** The storage's triangle for a schedule entry: shown while the storage did not answer. */
-function scheduleWarn() {
-  const warn = el('button', 'storage-warn', '⚠');
-  warn.type = 'button';
-  warn.dataset.storageWarn = '';
-  return storageWarn(warn);
-}
-
 /** Amazon's triangle for its schedule entry: shown while its next login looks to want someone. */
 function amazonCronWarn() {
   const warn = el('span', 'storage-warn', '⚠');
@@ -463,7 +455,7 @@ function renderSchedule() {
       el('div', 'entry-head',
         el('label', 'check', on, T('an', 'on')), job, cron,
         removeX(T('Zeitplan entfernen', 'Remove schedule'), () => { schedule.entries.splice(i, 1); renderSchedule(); refreshSave(); })),
-      el('div', 'entry-line small', last, ' – ', next, ...(e.job === 'apple-invoice' ? [' ', scheduleWarn()] : e.job === 'amazon-invoice' ? [' ', amazonCronWarn()] : [])));
+      el('div', 'entry-line small', last, ' – ', next, ...(e.job === 'amazon-invoice' ? [' ', amazonCronWarn()] : [])));
   });
   const output = el('div', 'console');
   output.dataset.console = 'cron';
@@ -1377,7 +1369,7 @@ const PARTS = {
   // Receipts mailed and customers' invoices, uploaded to Paperless-ngx too — waiting on the Pi while it is off.
   paperless: [['Paperless', [
     ['Paperless.Enabled', T('Paperless benutzen', 'Use Paperless'), 'bool', false],
-    ['Paperless.URL', T('Adresse (etwa http://nas:8000)', 'Address (http://nas:8000, say)')],
+    ['Paperless.URL', T('Adresse', 'Address')],
     ['Paperless.Token', T('API-Token', 'API token'), 'secret', 8],
     BREAK,
     ['Paperless.Tags', T('Tags für Belege', 'Tags for receipts'), 'list', T('keine', 'none')],

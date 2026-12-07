@@ -5,6 +5,7 @@ import (
 	"feed-my-accounting/internal/jsonfile"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 )
 
@@ -56,6 +57,32 @@ func LoginStatus(profile string) (st LoginState, cookie bool) {
 		return st, false
 	}
 	st = readState(filepath.Join(filepath.Dir(profile), stateFile))
-	data, err := os.ReadFile(filepath.Join(profile, "Default", "Cookies"))
-	return st, err == nil && bytes.Contains(data, []byte(loginCookie))
+	return st, hasCookie(filepath.Join(profile, "Default", "Cookies"))
+}
+
+// cookieSeen is the last look into the cookie store: the page asks every few seconds, the file
+// changes only when Chrome writes it — on an Amazon run. Read again only once it changed.
+var cookieSeen struct {
+	sync.Mutex
+	path  string
+	mod   time.Time
+	size  int64
+	found bool
+}
+
+// hasCookie says whether the cookie store at path holds the login's cookie.
+func hasCookie(path string) bool {
+	info, err := os.Stat(path)
+	if err != nil {
+		return false
+	}
+	cookieSeen.Lock()
+	defer cookieSeen.Unlock()
+	if cookieSeen.path == path && cookieSeen.mod.Equal(info.ModTime()) && cookieSeen.size == info.Size() {
+		return cookieSeen.found
+	}
+	data, err := os.ReadFile(path)
+	found := err == nil && bytes.Contains(data, []byte(loginCookie))
+	cookieSeen.path, cookieSeen.mod, cookieSeen.size, cookieSeen.found = path, info.ModTime(), info.Size(), found
+	return found
 }

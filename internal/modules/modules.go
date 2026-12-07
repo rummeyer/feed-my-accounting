@@ -19,11 +19,9 @@
 package modules
 
 import (
-	"bufio"
 	"errors"
 	"feed-my-accounting/internal/jsonfile"
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -46,14 +44,6 @@ import (
 )
 
 var monthArgRegex = regexp.MustCompile(`^(0?[1-9]|1[0-2])/(20[0-9]{2})$`)
-
-// must ends the program when a command failed, saying which.
-func Must(command string, err error) {
-	if err != nil {
-		fmt.Fprintf(config.LogOut, "%s error: %v\n", command, err)
-		os.Exit(1)
-	}
-}
 
 // runTravelExpense makes the month's travel expense PDFs and sends them.
 func RunTravelExpense(cfg *config.Config, year int, month time.Month) error {
@@ -337,25 +327,7 @@ func AmazonConfig(cfg *config.Config) amazon.Config {
 		Profile:  profile,
 		Live:     LiveView,
 	}
-	if LiveView == nil {
-		c.Ask = terminalAsk()
-	}
 	return c
-}
-
-// terminalAsk asks in the terminal the command runs in, the answer a line typed there; nil if
-// it runs in none — cron, a script — where nobody is there to answer.
-func terminalAsk() func(prompt string) (string, error) {
-	info, err := os.Stdin.Stat()
-	if err != nil || info.Mode()&os.ModeCharDevice == 0 {
-		return nil
-	}
-	in := bufio.NewReader(os.Stdin)
-	return func(prompt string) (string, error) {
-		fmt.Fprint(os.Stderr, prompt)
-		line, err := in.ReadString('\n')
-		return strings.TrimSpace(line), err
-	}
 }
 
 // runAmazonInvoice fetches and sends the invoices of last month's Amazon orders, if the login
@@ -433,18 +405,6 @@ func RunHarvestInvoice(cfg *config.Config, year int, month time.Month, logOnly b
 	return doc, err
 }
 
-// harvestFromCommandLine is runHarvestInvoice with the work log saved in the current directory.
-func HarvestFromCommandLine(cfg *config.Config, year int, month time.Month) error {
-	log, err := RunHarvestInvoice(cfg, year, month, false)
-	if log != nil {
-		if werr := os.WriteFile(log.Filename, log.Data, 0o644); werr != nil {
-			return errors.Join(err, werr)
-		}
-		fmt.Fprintf(config.LogOut, "Work log saved as %s\n", log.Filename)
-	}
-	return err
-}
-
 // slashMonth reads a month as the command line takes it, "11/2026"; empty is the current one.
 func SlashMonth(s string) (int, time.Month, error) {
 	s = strings.TrimSpace(s)
@@ -459,18 +419,4 @@ func SlashMonth(s string) (int, time.Month, error) {
 	year, _ := strconv.Atoi(parts[1])
 	m, _ := strconv.Atoi(parts[0])
 	return year, time.Month(m), nil
-}
-
-// parseMonthArg is the month among the arguments, "11/2026"; the current one if none is.
-func ParseMonthArg(args []string) (int, time.Month) {
-	for _, arg := range args {
-		if monthArgRegex.MatchString(arg) {
-			parts := strings.Split(arg, "/")
-			year, _ := strconv.Atoi(parts[1])
-			m, _ := strconv.Atoi(parts[0])
-			return year, time.Month(m)
-		}
-	}
-	year, month, _ := time.Now().Date()
-	return year, month
 }

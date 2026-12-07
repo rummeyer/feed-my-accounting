@@ -26,10 +26,8 @@
   <g font-size="13" fill="#1f2a44" text-anchor="middle">
     <rect x="370" y="30" width="140" height="34" rx="17" fill="#fff" stroke="#1f2a44" filter="url(#lift)"/>
     <text x="440" y="52">Web interface</text>
-    <rect x="530" y="30" width="140" height="34" rx="17" fill="#fff" stroke="#1f2a44" filter="url(#lift)"/>
-    <text x="600" y="52">Schedule · cron</text>
     <rect x="690" y="30" width="140" height="34" rx="17" fill="#fff" stroke="#1f2a44" filter="url(#lift)"/>
-    <text x="760" y="52">command line</text>
+    <text x="760" y="52">Schedule</text>
   </g>
   <g stroke="#1f2a44" stroke-width="1.5" fill="none">
     <path d="M440 64 V80 Q440 88 448 88 H592 Q600 88 600 96 V104"/>

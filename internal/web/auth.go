@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"feed-my-accounting/internal/jsonfile"
+	"fmt"
 	"net"
 	"net/http"
 	"net/url"
@@ -580,4 +581,30 @@ func securityHeaders(w http.ResponseWriter) {
 	h.Set("X-Frame-Options", "DENY")
 	h.Set("Referrer-Policy", "same-origin")
 	h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+}
+
+// SetPassword gives an employee a new password, as the settings page would — at least 8
+// characters, an employee known — written into the configuration at configPath: the way back in
+// from the terminal when it is forgotten.
+func SetPassword(configPath, name, password string) error {
+	cfg, err := config.ReadConfig(configPath)
+	if err != nil {
+		return err
+	}
+	name = strings.TrimSpace(name)
+	if !slices.Contains(cfg.Staff.Names, name) {
+		return fmt.Errorf("no employee %q (Settings › Company: %s)", name, strings.Join(cfg.Staff.Names, ", "))
+	}
+	if len(strings.TrimSpace(password)) < 8 {
+		return errors.New("shorter than 8 characters — nothing changed")
+	}
+	hash, err := hashPassword(strings.TrimSpace(password))
+	if err != nil {
+		return err
+	}
+	if cfg.Staff.Logins == nil {
+		cfg.Staff.Logins = map[string]string{}
+	}
+	cfg.Staff.Logins[name] = hash
+	return config.SaveConfig(configPath, cfg)
 }

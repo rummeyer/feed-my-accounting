@@ -10,7 +10,7 @@ Wants=network-online.target
 [Service]
 User=pi
 WorkingDirectory=/home/pi/feed-my-accounting
-ExecStart=/home/pi/feed-my-accounting/feed-my-accounting --config /home/pi/feed-my-accounting/config.yaml serve
+ExecStart=/home/pi/feed-my-accounting/feed-my-accounting --config /home/pi/feed-my-accounting/config.yaml
 Restart=on-failure
 RestartSec=10
 # A stop waits for the run going (up to 14 minutes), so a login's browser is not killed.

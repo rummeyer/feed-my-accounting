@@ -7,7 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **The command line's commands** — `all`, `travel-expense`, `amazon-invoice`, `apple-invoice`,
+  `vodafone-invoice`, `mail-receipts`, `harvest-invoice`, `invoice-mails`: everything runs on the
+  web interface, by hand or on schedule. The program without a command now serves the web
+  interface — it ran *all* modules before. `serve` is still taken, for service files as they
+  are. **Breaking: the next release is 2.0.0.**
+
 ### Added
+
+- **`--set-password NAME`**: a new password for an employee, typed twice in the terminal — the
+  way back in when it is forgotten.
 
 - **A warning while the storage does not answer**: tried once a day at 06:45 and by every run
   that uses it; while it fails, a red ⚠ "Verbindung abgelaufen" beneath Apple's buttons and a ⚠ at
@@ -21,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (veraPDF and KoSIT in CI check this one too), and the Zeitnachweis once more on its own.
   DATEV's address for *Rechnungsausgang* gets the invoice alone; the storage keeps the two apart.
 - **The XRechnung names the buyer's contact** by the customer's name, as sevDesk's did.
+- **The storage's warning on *Settings › Storage* only**, not beside Apple's receipts and its
+  schedule entry: what, on hovering; a click checks again.
+- **Amazon's cookie store read only when it changed**, not on every look of the page.
 - **Invalid file-name templates are said in the log**, once, the defaults used instead.
 - **The state files are written one way**: jobs, logins, sessions, the ledger, DATEV's token, the
   storage's and Amazon's state, Paperless's queue — by a file beside renamed over it, never half

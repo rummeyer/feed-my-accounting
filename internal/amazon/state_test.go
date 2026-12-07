@@ -29,3 +29,20 @@ func TestLoginStatus(t *testing.T) {
 		t.Errorf("still logged in: the sign-in kept: %+v", st2)
 	}
 }
+
+// The cookie store read again only once it changed: first without the cookie, then with it.
+func TestHasCookieRereadsOnChange(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "Cookies")
+	os.WriteFile(path, []byte("no login here"), 0o600)
+	if hasCookie(path) || hasCookie(path) {
+		t.Fatal("a cookie without one")
+	}
+	os.WriteFile(path, []byte("the cookie at-acbde now"), 0o600)
+	if !hasCookie(path) {
+		t.Fatal("the cookie not seen after the store changed")
+	}
+	os.Remove(path)
+	if hasCookie(path) {
+		t.Fatal("a cookie without a store")
+	}
+}
