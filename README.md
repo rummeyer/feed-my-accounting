@@ -7,17 +7,19 @@
 <p align="center">
   <a href="https://github.com/rummeyer/feed-my-accounting/releases"><img src="https://img.shields.io/github/v/release/rummeyer/feed-my-accounting?label=release" alt="Release"></a>
   <a href="https://github.com/rummeyer/feed-my-accounting/actions/workflows/build.yml"><img src="https://github.com/rummeyer/feed-my-accounting/actions/workflows/build.yml/badge.svg" alt="Build"></a>
-  <a href="https://github.com/rummeyer/feed-my-accounting/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue" alt="Licence"></a>
+  <a href="https://github.com/rummeyer/feed-my-accounting/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-PolyForm%20Noncommercial-blue" alt="Licence: PolyForm Noncommercial"></a>
   <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/rummeyer/feed-my-accounting" alt="Go version"></a>
   <img src="https://img.shields.io/badge/runs%20on-Raspberry%20Pi%20%C2%B7%20Linux-c51a4a" alt="Runs on Raspberry Pi and Linux">
   <a href="https://sevdesk.de"><img src="https://img.shields.io/badge/accounting-sevDesk-orange" alt="For sevDesk"></a>
 </p>
 
+<p align="center"><b><a href="https://rummeyer.github.io/feed-my-accounting/">rummeyer.github.io/feed-my-accounting</a></b></p>
+
 <p align="center">
   <a href="https://buymeacoffee.com/rummeyer"><img src="https://img.shields.io/badge/donate-Buy%20Me%20a%20Coffee-yellow" alt="Buy Me a Coffee"></a>
 </p>
 
-A single command that closes your books for the month.
+One web app on your own Pi that closes your books for the month.
 
 Every month, freelancers and small businesses juggle the same ritual: collect invoices from Amazon, Apple, Vodafone and whoever else mails them, generate travel expense reports, turn Harvest timesheets into outgoing invoices, feed everything into the accounting system — none of it twice — and tell the tax adviser once the month is booked. **feed-my-accounting** automates all of it — from source to [sevDesk](https://sevdesk.de).
 
@@ -988,4 +990,6 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE). If it saves you an evening each month, a [coffee](https://buymeacoffee.com/rummeyer) is welcome.
+Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for private,
+non-commercial use; **for a business — your own books as a freelancer too — a commercial license
+is needed**, see [LICENSING.md](LICENSING.md). Versions up to 1.38.1 were MIT and stay so.

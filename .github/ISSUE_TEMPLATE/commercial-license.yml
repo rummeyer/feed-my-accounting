@@ -1,0 +1,34 @@
+name: Commercial license / Kommerzielle Lizenz
+description: Ask for a license to use feed-my-accounting for a business. / Eine Lizenz für die geschäftliche Nutzung anfragen.
+title: "Lizenzanfrage: "
+labels: ["license"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public — please put no confidential data in it. We answer by mail or here.
+        Dieses Issue ist öffentlich – bitte keine vertraulichen Daten eintragen. Die Antwort kommt per Mail oder hier.
+  - type: input
+    id: who
+    attributes:
+      label: Company or name / Firma oder Name
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Use / Nutzung
+      options:
+        - Freelancer / Freiberufler
+        - Small business / Kleines Unternehmen
+        - Tax adviser's office / Steuerkanzlei
+        - Other / Sonstiges
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What for, and how to reach you / Wofür, und wie wir dich erreichen
+      description: Accounting (sevDesk, DATEV), number of companies or clients, a mail address for the answer. / Buchhaltung (sevDesk, DATEV), Anzahl Firmen oder Mandanten, eine Mail-Adresse für die Antwort.
+    validations:
+      required: true

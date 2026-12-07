@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **No `dir:` in the configuration:** saving wrote the program's own folder into `config.yaml`;
   harmless, as it is taken from the file's place on reading, but not the file's to say.
 
+### Changed
+
+- **License: PolyForm Noncommercial 1.0.0** instead of MIT — free for private, non-commercial
+  use; a business needs a commercial license, see [LICENSING.md](LICENSING.md). Versions up to
+  1.38.1 stay MIT.
+
 ### Removed
 
 - **The command line's commands** — `all`, `travel-expense`, `amazon-invoice`, `apple-invoice`,
