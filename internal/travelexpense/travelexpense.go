@@ -6,6 +6,7 @@ package travelexpense
 
 import (
 	"errors"
+	"feed-my-accounting/internal/naming"
 	"fmt"
 	"io"
 	"log"
@@ -693,7 +694,7 @@ func Generate(cfg Config, year int, month time.Month) (*Result, error) {
 		if err != nil {
 			return nil, fmt.Errorf("generating km PDF: %w", err)
 		}
-		r.Mileage = &Document{Filename: fmt.Sprintf("%02d_%d_Reisekosten_Kilometergelderstattung.pdf", month, year), Data: data}
+		r.Mileage = &Document{Filename: naming.Travel(int(month), year, "Kilometergelderstattung"), Data: data}
 	}
 	logger.Printf("Generating Verpflegungsmehraufwand PDF...")
 	header := buildDocumentHeader(year, month, last, first, last, "Verpflegungsmehraufwand")
@@ -701,7 +702,7 @@ func Generate(cfg Config, year int, month time.Month) (*Result, error) {
 	if err != nil {
 		return nil, fmt.Errorf("generating verp PDF: %w", err)
 	}
-	r.Meals = &Document{Filename: fmt.Sprintf("%02d_%d_Reisekosten_Verpflegungsmehraufwand.pdf", month, year), Data: data}
+	r.Meals = &Document{Filename: naming.Travel(int(month), year, "Verpflegungsmehraufwand"), Data: data}
 
 	if len(lodgingBlocks) > 0 {
 		logger.Printf("Generating Übernachtungspauschale PDF: %d night(s)...", r.Nights)
@@ -710,7 +711,7 @@ func Generate(cfg Config, year int, month time.Month) (*Result, error) {
 		if err != nil {
 			return nil, fmt.Errorf("generating lodging PDF: %w", err)
 		}
-		r.Lodging = &Document{Filename: fmt.Sprintf("%02d_%d_Reisekosten_Uebernachtungspauschale.pdf", month, year), Data: data}
+		r.Lodging = &Document{Filename: naming.Travel(int(month), year, "Uebernachtungspauschale"), Data: data}
 	}
 	return r, nil
 }

@@ -11,6 +11,7 @@ import (
 
 	"feed-my-accounting/internal/email"
 	mailreceipts "feed-my-accounting/internal/mailreceipts"
+	"feed-my-accounting/internal/naming"
 
 	"gopkg.in/yaml.v3"
 )
@@ -385,6 +386,9 @@ type Config struct {
 	HarvestInvoice   HarvestInvoiceConfig    `yaml:"harvest-invoice"`
 	Web              WebConfig               `yaml:"web,omitempty"`
 	Schedule         []ScheduleEntry         `yaml:"schedule,omitempty"`
+	// Naming is how the files made here are named: receipts, travel expenses, invoices, work
+	// logs. Empty: as always, 11_2026_Rechnung_….
+	Naming naming.Templates `yaml:"naming,omitempty"`
 	// LoginTest lifts the login gate for logins by hand, to test them: Amazon's and Vodafone's
 	// send buttons on, and the logins not noted — the schedule's runs go on as planned. Only
 	// in config.yaml, switched off again after the test: Vodafone blocks logins too often.
@@ -478,6 +482,7 @@ func ReadConfig(path string) (*Config, error) {
 	}
 	anthropicToRule(&cfg)
 	invoiceClient(&cfg)
+	naming.Use(cfg.Naming)
 	cfg.Dir = filepath.Dir(path)
 	return &cfg, nil
 }

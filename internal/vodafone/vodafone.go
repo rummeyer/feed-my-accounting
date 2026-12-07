@@ -6,11 +6,13 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"feed-my-accounting/internal/naming"
 	"fmt"
 	"io"
 	"log"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -452,7 +454,7 @@ func downloadInvoice(ctx context.Context, contractType, typeName string, fallbac
 			pdfData, err := capturePDF(ctx, clickCurrentInvoice)
 			if err == nil {
 				info.Type = typeName
-				info.Filename = fmt.Sprintf("%s_%s_Rechnung_Vodafone_%s.pdf", info.Month, info.Year, contractType)
+				info.Filename = vodafoneName(info.Month, info.Year, contractType)
 				info.PDFData = pdfData
 				return info
 			}
@@ -482,9 +484,17 @@ func downloadInvoice(ctx context.Context, contractType, typeName string, fallbac
 	}
 
 	archiveInfo.Type = typeName
-	archiveInfo.Filename = fmt.Sprintf("%s_%s_Rechnung_Vodafone_%s.pdf", archiveInfo.Month, archiveInfo.Year, contractType)
+	archiveInfo.Filename = vodafoneName(archiveInfo.Month, archiveInfo.Year, contractType)
 	archiveInfo.PDFData = pdfData
 	return archiveInfo
+}
+
+// vodafoneName is an invoice's name by its month and year, as the page says them ("11", "2026"),
+// and its contract: 11_2026_Rechnung_Vodafone_Kabel.pdf.
+func vodafoneName(month, year, contract string) string {
+	mm, _ := strconv.Atoi(month)
+	yyyy, _ := strconv.Atoi(year)
+	return naming.Receipt(mm, yyyy, "Vodafone", contract)
 }
 
 // navigateToInvoicePage opens the invoices of a contract: Mobilfunk or Kabel.

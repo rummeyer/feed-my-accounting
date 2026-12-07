@@ -1343,6 +1343,13 @@ const PARTS = {
   ]], [RECEIPTS_MAIL, [
     ['Mail.To', T('Empfänger', 'Recipient')], ['Mail.CC', T('Kopie', 'Copy')],
   ]]],
+  // How the files made here are named, by kind: empty, as always.
+  naming: [[T('Dateinamen', 'File names'), [
+    ['Naming.Receipt', T('Belege', 'Receipts'), 'text', '{MM}_{YYYY}_Rechnung_{Quelle}_{Nr}'],
+    ['Naming.Travel', T('Reisekosten', 'Travel expenses'), 'text', '{MM}_{YYYY}_Reisekosten_{Art}'],
+    ['Naming.Invoice', T('Kundenrechnung', 'Customer invoice'), 'text', '{MM}_{YYYY}_Rechnung_{Nr}'],
+    ['Naming.WorkLog', T('Zeitnachweis', 'Work log'), 'text', '{MM}_{YYYY}_Rechnung_{Nr}_WorkLog'],
+  ]]],
   // Where the bookkeeping is done: sevDesk or DATEV, with what each needs to be reached.
   accounting: [[T('Buchhaltung', 'Accounting'), [
     ['Accounting.Provider', T('Anbieter', 'Provider'), 'choice', [['sevdesk', 'sevDesk'], ['datev', 'DATEV']]],
@@ -1650,6 +1657,7 @@ function renderSettings() {
           'The receipts are mailed here (Apple, Amazon, Vodafone, further invoices, travel expenses), with sevDesk to the Autobox. Copy: optional, one more address. With DATEV the receipts go by the interface, not by mail.')));
       }
       if (part === 'company') children.push(renderLogo());
+      if (part === 'naming') children.push(renderNamingPreview(cfg));
     }
     const note = part === 'accounting' ? NOTES.accounting[cfg.Accounting?.Provider === 'datev' ? 'datev' : 'sevdesk'] : NOTES[part];
     if (note) children.push(el('p', 'muted', T(...note)));
@@ -1677,6 +1685,40 @@ function renderSettings() {
   renderNeeds();
   renderProposals();
   showNextInvoiceHint();
+}
+
+/** How a template names a file, as the server does: an empty value goes with the separator
+ *  before it. */
+function nameBy(template, values) {
+  const out = template.replace(/\{[A-Za-z]+\}/g, (p) => values[p] || '\u0000').replace(/[_\- .]?\u0000/g, '');
+  return `${out.replace(/^[_\- .]+|[_\- .]+$/g, '')}.pdf`;
+}
+
+/** Beneath the templates: what each names, by example, as it is typed. */
+function renderNamingPreview(cfg) {
+  const box = el('div', 'naming-preview');
+  const kinds = [
+    ['Receipt', T('Beleg', 'Receipt'), { '{Quelle}': 'Amazon', '{Nr}': '17112026' }],
+    ['Receipt', '', { '{Quelle}': 'Apple', '{Nr}': 'MX1A2B3C4' }],
+    ['Travel', T('Reisekosten', 'Travel expenses'), { '{Art}': 'Verpflegungsmehraufwand' }],
+    ['Invoice', T('Kundenrechnung', 'Customer invoice'), { '{Nr}': '0204' }],
+    ['WorkLog', T('Zeitnachweis', 'Work log'), { '{Nr}': '0204' }],
+  ];
+  const show = () => {
+    const rows = kinds.map(([key, label, values]) => {
+      const tpl = (cfg.Naming?.[key] || '').trim() || PARTS.naming[0][1].find((f) => f[0] === `Naming.${key}`)[3];
+      return el('li', '', el('span', 'muted', label), el('code', '', nameBy(tpl, { '{MM}': '11', '{YYYY}': '2026', ...values })));
+    });
+    box.replaceChildren(
+      el('p', 'muted', T('Platzhalter: {MM} Monat, {YYYY} Jahr – in jedem Namen nötig, Ablage und Abgleich lesen sie daraus. Belege: {Quelle} (Amazon, Apple, Vodafone, die Regel) und {Nr} (Bestellung, Tag, Vertrag). Reisekosten: {Art}. Kundenrechnung und Zeitnachweis: {Nr}, die Rechnungsnummer. Ohne .pdf. Leer: der Standard. Dateien mit den bisherigen Namen werden weiter erkannt.',
+        'Placeholders: {MM} month, {YYYY} year – needed in every name, the storage and the checks read them from it. Receipts: {Quelle} (Amazon, Apple, Vodafone, the rule) and {Nr} (order, day, contract). Travel expenses: {Art}. Customer invoice and work log: {Nr}, the invoice number. Without .pdf. Empty: the default. Files with the former names are still recognised.')),
+      el('p', 'muted', T('So heißen die Dateien damit, für 11/2026:', 'So the files are named, for 11/2026:')),
+      el('ul', 'rows naming-rows', ...rows));
+  };
+  show();
+  // As it is typed: the form's inputs set the configuration first.
+  queueMicrotask(() => { const form = box.closest('form'); if (form) form.oninput = () => queueMicrotask(show); });
+  return box;
 }
 
 /**

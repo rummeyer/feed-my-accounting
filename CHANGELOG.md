@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that uses it; while it fails, a red ⚠ "Verbindung abgelaufen" beneath Apple's buttons and a ⚠ at
   Apple's schedule entry, the
   error and `rclone config reconnect …` on hovering it, a click to try again.
+- **File names of one's own**: *Settings › File names*, a template per kind — receipts, travel
+  expenses, customer invoice, work log — with `{MM}`, `{YYYY}`, `{Quelle}`, `{Nr}`, `{Art}`, and
+  beneath them what each names, as it is typed. The storage, the number scan, the check for
+  receipts filed by hand and Paperless read the names by the templates, and the former names
+  still.
 - **Amazon's login at a glance**, without logging in: beneath Amazon's buttons the day of the
   last sign-in, and a red ⚠ while the last run stopped at the code, a captcha or a refusal, or
   the profile has lost the login's cookie — why and what to do on hovering it; at Amazon's

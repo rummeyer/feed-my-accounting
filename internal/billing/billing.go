@@ -7,6 +7,7 @@ package billing
 import (
 	"encoding/json"
 	"errors"
+	"feed-my-accounting/internal/naming"
 	"fmt"
 	"log"
 	"math"
@@ -326,7 +327,7 @@ func Issue(cfg *config.Config, configPath string) (Issued, error) {
 		return Issued{}, err
 	}
 	month, _ := time.ParseInLocation("2006-01", d.Month, time.Local)
-	name := fmt.Sprintf("%s_Rechnung_%s.pdf", month.Format("01_2006"), number)
+	name := naming.Invoice(int(month.Month()), month.Year(), number)
 	file := filepath.Join(folder(cfg), name)
 	logName := harvest.WorkLogName(month, number)
 	logFile := filepath.Join(folder(cfg), logName)

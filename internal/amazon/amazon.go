@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"feed-my-accounting/internal/naming"
 	"fmt"
 	"io"
 	"log"
@@ -134,7 +135,7 @@ func monthBounds(t time.Time) (time.Time, time.Time) {
 // 11_2026_Rechnung_Amazon_17112026.pdf — and _2, _3 after it for more of the same day; used
 // are the names given already.
 func fileName(o order, used map[string]bool) string {
-	base := fmt.Sprintf("%s_Rechnung_Amazon_%s", o.Date.Format("01_2006"), o.Date.Format("02012006"))
+	base := strings.TrimSuffix(naming.Receipt(int(o.Date.Month()), o.Date.Year(), "Amazon", o.Date.Format("02012006")), ".pdf")
 	name := base + ".pdf"
 	for n := 2; used[name]; n++ {
 		name = fmt.Sprintf("%s_%d.pdf", base, n)

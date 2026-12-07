@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"feed-my-accounting/internal/naming"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -38,8 +39,8 @@ func (f *FiledLedger) Sent(source string, a email.Attachment) (string, bool, err
 		return "", false, nil
 	}
 	month := time.Now()
-	if m := receiptMonth.FindStringSubmatch(a.Filename); m != nil {
-		month, _ = time.ParseInLocation("2006-01", m[2]+"-"+m[1], time.Local)
+	if mm, yyyy, ok := naming.Month(filepath.Base(a.Filename)); ok {
+		month, _ = time.ParseInLocation("2006-01", yyyy+"-"+mm, time.Local)
 	}
 	key := month.Format("2006-01")
 	if f.months == nil {

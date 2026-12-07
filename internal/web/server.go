@@ -1140,6 +1140,10 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request) {
 				*p = *secrets(cfg)[i]
 			}
 		}
+		// The file names' templates: each with what a name must say.
+		if err := in.Naming.Check(); err != nil {
+			return fmt.Errorf("%s: %w", say(r, "Dateinamen", "File names"), err)
+		}
 		// Blocked days, assignments and the schedule are edited on their own pages.
 		in.TravelExpense.Blocked, in.TravelExpense.Assignments = cfg.TravelExpense.Blocked, cfg.TravelExpense.Assignments
 		in.Schedule = cfg.Schedule

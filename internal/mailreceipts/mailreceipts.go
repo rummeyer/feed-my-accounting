@@ -4,6 +4,7 @@
 package mailreceipts
 
 import (
+	"feed-my-accounting/internal/naming"
 	"fmt"
 	"io"
 	"log"
@@ -150,5 +151,5 @@ var unsafeName = regexp.MustCompile(`[^A-Za-z0-9ÄÖÜäöüß-]+`)
 func FileName(sender string, date time.Time) string {
 	date = date.Local()
 	name := strings.Trim(unsafeName.ReplaceAllString(sender, "-"), "-")
-	return fmt.Sprintf("%02d_%04d_Rechnung_%s_%s.pdf", date.Month(), date.Year(), name, date.Format("02012006"))
+	return naming.Receipt(int(date.Month()), date.Year(), name, date.Format("02012006"))
 }

@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"feed-my-accounting/internal/naming"
 	"fmt"
 	"log"
 	"os"
@@ -30,8 +31,33 @@ import (
 // invoiceLog is the invoices' log, "[rechnungen] " first, as the modules' are.
 var InvoiceLog = log.New(os.Stderr, "[rechnungen] ", log.LstdFlags)
 
-// workLogName is a work log named after its invoice: its month, and its number.
+// workLogName is a work log named after its invoice as before the file names' templates, in any
+// case: its month, and its number.
 var workLogName = regexp.MustCompile(`(?i)^(\d{2}_\d{4})_Rechnung_([A-Za-z0-9-]+)_WorkLog\.pdf$`)
+
+// workLogOf is a work log's month, "11_2026", and its invoice's number by its name: as the
+// template in use names it, or as before; ok false for a name that is no work log's.
+func workLogOf(name string) (month, number string, ok bool) {
+	if nr, ok := naming.WorkLogNumber(name); ok {
+		if mm, yyyy, ok := naming.Month(name); ok {
+			return mm + "_" + yyyy, nr, true
+		}
+	}
+	if m := workLogName.FindStringSubmatch(name); m != nil {
+		return m[1], m[2], true
+	}
+	return "", "", false
+}
+
+// named is a customer invoice's name, or its work log's, by its month as "11_2026" and its number.
+func named(month, number string, workLog bool) string {
+	var mm, yyyy int
+	fmt.Sscanf(month, "%d_%d", &mm, &yyyy)
+	if workLog {
+		return naming.WorkLog(mm, yyyy, number)
+	}
+	return naming.Invoice(mm, yyyy, number)
+}
 
 // subjectNumber is an invoice's number as the copy's subject says it: "Rechnung Nr. 0203".
 var subjectNumber = regexp.MustCompile(`(?i)\bNr\.?\s*([A-Za-z0-9-]*\d[A-Za-z0-9-]*)`)
@@ -60,8 +86,8 @@ func invoicesIn(rule mailreceipts.Rule, messages []email.Message) []customerInvo
 	for _, msg := range messages {
 		months := map[string]string{} // work logs' months by number
 		for _, a := range msg.Attachments {
-			if m := workLogName.FindStringSubmatch(a.Filename); m != nil {
-				months[m[2]] = m[1]
+			if month, nr, ok := workLogOf(a.Filename); ok {
+				months[nr] = month
 			}
 		}
 		found := false
@@ -70,9 +96,9 @@ func invoicesIn(rule mailreceipts.Rule, messages []email.Message) []customerInvo
 				continue
 			}
 			inv := customerInvoice{Customer: rule.Name, Date: msg.Date}
-			if m := workLogName.FindStringSubmatch(a.Filename); m != nil {
-				inv.Number, inv.WorkLog = m[2], true
-				inv.File = email.Attachment{Filename: fmt.Sprintf("%s_Rechnung_%s_WorkLog.pdf", m[1], m[2]), Data: a.Data}
+			if month, nr, ok := workLogOf(a.Filename); ok {
+				inv.Number, inv.WorkLog = nr, true
+				inv.File = email.Attachment{Filename: named(month, nr, true), Data: a.Data}
 			} else {
 				// A work log not named after its invoice is none.
 				if strings.Contains(strings.ToLower(a.Filename), "worklog") || !rule.Takes(a.Filename) {
@@ -96,7 +122,7 @@ func invoicesIn(rule mailreceipts.Rule, messages []email.Message) []customerInvo
 						month = logMonth
 					}
 					wl := customerInvoice{Customer: rule.Name, Date: msg.Date, Number: inv.Number, WorkLog: true,
-						File: email.Attachment{Filename: fmt.Sprintf("%s_Rechnung_%s_WorkLog.pdf", month, inv.Number), Data: workLog},
+						File: email.Attachment{Filename: named(month, inv.Number, true), Data: workLog},
 						Key:  key + "-worklog"}
 					if months[inv.Number] == "" && !seen[wl.File.Filename] {
 						seen[wl.File.Filename] = true
@@ -107,7 +133,7 @@ func invoicesIn(rule mailreceipts.Rule, messages []email.Message) []customerInvo
 				if month == "" {
 					month = msg.Date.Local().Format("01_2006")
 				}
-				inv.File = email.Attachment{Filename: fmt.Sprintf("%s_Rechnung_%s.pdf", month, inv.Number), Data: data}
+				inv.File = email.Attachment{Filename: named(month, inv.Number, false), Data: data}
 				if key != "" {
 					inv.Key = key + "-invoice"
 				}

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"feed-my-accounting/internal/naming"
 	"fmt"
 	"io"
 	"log"
@@ -461,11 +462,17 @@ func paperlessTitle(name string) string {
 
 // receiptDate is the day a receipt's name ends in, 2026-11-17, if it does and it is one.
 func receiptDate(name string) string {
-	m := receiptName.FindStringSubmatch(name)
-	if m == nil || m[2] == "" {
+	digits := ""
+	if m := receiptName.FindStringSubmatch(name); m != nil && m[2] != "" {
+		digits = m[2] + m[3] + m[4]
+	} else if _, nr, ok := naming.ReceiptParts(name); ok && len(nr) == 8 {
+		// Named by a template of one's own: its number a day, as Amazon's and the mail rules' are.
+		digits = nr
+	}
+	if digits == "" {
 		return ""
 	}
-	day, err := time.Parse("02012006", m[2]+m[3]+m[4])
+	day, err := time.Parse("02012006", digits)
 	if err != nil {
 		return ""
 	}

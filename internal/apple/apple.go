@@ -4,6 +4,7 @@
 package apple
 
 import (
+	"feed-my-accounting/internal/naming"
 	"fmt"
 	"io"
 	"log"
@@ -113,8 +114,7 @@ func Collect(cfg Config, month time.Time) ([]email.Attachment, error) {
 		var filename string
 		if orderNum != "" {
 			date := msg.Date.Local() // the month it was filtered by
-			filename = fmt.Sprintf("%02d_%04d_Rechnung_Apple_%s",
-				date.Month(), date.Year(), sanitizeFilename(orderNum))
+			filename = strings.TrimSuffix(naming.Receipt(int(date.Month()), date.Year(), "Apple", sanitizeFilename(orderNum)), ".pdf")
 		} else {
 			filename = sanitizeFilename(msg.Subject)
 			if len(messages) > 1 {

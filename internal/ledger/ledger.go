@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"feed-my-accounting/internal/naming"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -306,8 +307,8 @@ func (l *Ledger) Forget(source, id string) (bool, error) {
 
 // docMonth is a receipt's month as its name begins, 11_2026_…: 2026-11; else at's.
 func docMonth(name string, at time.Time) string {
-	if m := receiptMonth.FindStringSubmatch(filepath.Base(name)); m != nil {
-		return m[2] + "-" + m[1]
+	if mm, yyyy, ok := naming.Month(filepath.Base(name)); ok {
+		return yyyy + "-" + mm
 	}
 	return at.Format("2006-01")
 }

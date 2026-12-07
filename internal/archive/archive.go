@@ -3,6 +3,7 @@ package archive
 import (
 	"context"
 	"errors"
+	"feed-my-accounting/internal/naming"
 	"fmt"
 	"os"
 	"os/exec"
@@ -72,7 +73,7 @@ var numberedInvoice = regexp.MustCompile(`^\d{2}_\d{4}_Rechnung_[A-Za-z-]*\d[A-Z
 // of a run before — is left as it is, as the one attached to the draft in sevDesk is. Without a
 // number, or without that folder set, nothing.
 func ArchiveInvoice(ac config.ArchiveConfig, name string, data []byte) error {
-	if !ac.Enabled || strings.TrimSpace(ac.InvoiceFolder) == "" || !numberedInvoice.MatchString(name) {
+	if !ac.Enabled || strings.TrimSpace(ac.InvoiceFolder) == "" || !(numberedInvoice.MatchString(name) || naming.IsNumbered(name)) {
 		return nil
 	}
 	if ac.Remote == "" {

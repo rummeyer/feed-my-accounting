@@ -3,6 +3,7 @@ package archive
 import (
 	"context"
 	"errors"
+	"feed-my-accounting/internal/naming"
 	"fmt"
 	"os/exec"
 	"regexp"
@@ -16,6 +17,18 @@ import (
 
 // invoiceFile is an invoice as the storage keeps it: 11_2026_Rechnung_0203.pdf — not its work log.
 var invoiceFile = regexp.MustCompile(`^(\d{2})_(\d{4})_Rechnung_(\d+)\.pdf$`)
+
+// invoiceNumber is an invoice's number by its name in the storage: as the template in use names
+// it, or as before.
+func invoiceNumber(name string) (string, bool) {
+	if n, ok := naming.InvoiceNumber(name); ok {
+		return n, true
+	}
+	if m := invoiceFile.FindStringSubmatch(name); m != nil {
+		return m[3], true
+	}
+	return "", false
+}
 
 // Invoices is what the storage says of the invoices written: the highest number, and where the
 // latest of them is — a template for the next.
@@ -59,13 +72,13 @@ func ScanInvoices(ac config.ArchiveConfig, now time.Time) (Invoices, error) {
 			return iv, err
 		}
 		for name := range names {
-			m := invoiceFile.FindStringSubmatch(name)
-			if m == nil {
+			number, ok := invoiceNumber(name)
+			if !ok {
 				continue
 			}
-			n, _ := strconv.Atoi(m[3])
+			n, _ := strconv.Atoi(number)
 			if n > best {
-				best, iv.Highest, iv.Latest = n, m[3], folder+"/"+name
+				best, iv.Highest, iv.Latest = n, number, folder+"/"+name
 			}
 		}
 		if best >= 0 {
@@ -85,7 +98,7 @@ func InvoiceTaken(ac config.ArchiveConfig, number string, now time.Time) (bool, 
 			return false, err
 		}
 		for name := range names {
-			if m := invoiceFile.FindStringSubmatch(name); m != nil && m[3] == number {
+			if n, ok := invoiceNumber(name); ok && n == number {
 				return true, nil
 			}
 		}

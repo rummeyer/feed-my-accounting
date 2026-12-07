@@ -2,6 +2,7 @@ package harvest
 
 import (
 	"bytes"
+	"feed-my-accounting/internal/naming"
 	"fmt"
 	"sort"
 	"strings"
@@ -102,10 +103,7 @@ func WorkLog(company, logo string, from, to time.Time, entries []Entry, budgets 
 // WorkLogName is the work log's file name: "10_2026_Rechnung_WorkLog.pdf", or with the number of the
 // invoice it goes with, "10_2026_Rechnung_0202_WorkLog.pdf".
 func WorkLogName(from time.Time, invoice string) string {
-	if invoice == "" {
-		return from.Format("01_2006") + "_Rechnung_WorkLog.pdf"
-	}
-	return from.Format("01_2006") + "_Rechnung_" + invoice + "_WorkLog.pdf"
+	return naming.WorkLog(int(from.Month()), from.Year(), invoice)
 }
 
 // logHead is the report's title, the company's logo or name, and the summary of the period: its

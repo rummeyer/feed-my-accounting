@@ -396,6 +396,25 @@ rclone lsd icloud:   # its folders: it works
 
 **iCloud Drive** (`iclouddrive`, rclone 1.69 or later): Apple has no API for the Drive, rclone talks to icloud.com as its web page does. *Advanced Data Protection* must be off for the Apple ID. rclone asks for a two-factor code and keeps a trust token in `~/.config/rclone/rclone.conf`; when Apple wants a new code, after a month or two, the copy fails — the receipts sent all the same, their copies waiting in `feed-my-accounting-archive-pending/` beside the configuration, as Paperless's do; the next run or the hourly try copies them once the storage answers again, one filed there by hand meanwhile left out. The log says what to do: `rclone config reconnect icloud:` with a new code. The storage is also tried once a day at 06:45, before the morning's runs; while it does not answer, a red ⚠ *Verbindung abgelaufen* stands beneath Apple's buttons on Receipts, a ⚠ at Apple's schedule entry — on hovering it, what and what to do; a click tries it again.
 
+### File names
+
+*Settings › File names* sets how the files made here are named, one template per kind, without `.pdf` — empty, as always:
+
+| Kind | Default | Placeholders |
+|---|---|---|
+| Receipts | `{MM}_{YYYY}_Rechnung_{Quelle}_{Nr}` | `{Quelle}` Amazon, Apple, Vodafone, the rule's name; `{Nr}` the order, the day, the contract |
+| Travel expenses | `{MM}_{YYYY}_Reisekosten_{Art}` | `{Art}` Kilometergelderstattung, Verpflegungsmehraufwand, Uebernachtungspauschale |
+| Customer invoice | `{MM}_{YYYY}_Rechnung_{Nr}` | `{Nr}` the invoice number |
+| Work log | `{MM}_{YYYY}_Rechnung_{Nr}_WorkLog` | `{Nr}` the invoice number |
+
+Each needs `{MM}` and `{YYYY}`: the storage's folders, the receipts filed by hand, the number scan for the next invoice and Paperless read the month from the name — and files named as before are still read. Beneath, what each names for 11/2026, as it is typed; saving refuses a template missing what it needs.
+
+```yaml
+naming:
+  receipt: "{YYYY}-{MM} Beleg {Quelle} {Nr}"
+  invoice: "RE-{Nr} {YYYY}-{MM}"
+```
+
 ### Accounting: sevDesk or DATEV
 
 > **Experimental:** DATEV has never been used in production with feed-my-accounting. It was built

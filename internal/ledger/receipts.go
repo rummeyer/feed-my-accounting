@@ -3,12 +3,12 @@ package ledger
 import (
 	"context"
 	"errors"
+	"feed-my-accounting/internal/naming"
 	"fmt"
 	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -18,16 +18,21 @@ import (
 )
 
 // monthReceipts are the receipts of a month in the storage: in the month's folder, or those
-// whose name begins with the month, 11_2026_, in a folder for all.
+// whose name says the month — 11_2026_…, or as the templates have it — in a folder for all.
 func MonthReceipts(ac config.ArchiveConfig, month time.Time) ([]email.Attachment, error) {
 	if !ac.Enabled || ac.Remote == "" {
 		return nil, errors.New("no storage set up to take the receipts from: Einstellungen › Ablage (rclone)")
 	}
 	prefix := month.Format("01_2006_")
 	folder := ArchiveFolder(ac.Folder, prefix, month)
-	include := prefix + "*"
+	// The month's by their names, as the templates make them and as before; in the month's
+	// folder, all of it.
+	var include []string
+	for _, g := range naming.MonthGlobs(int(month.Month()), month.Year()) {
+		include = append(include, "--include", g)
+	}
 	if strings.Contains(ac.Folder, "{MM}") {
-		include = "*.pdf" // the month's folder: all of it
+		include = []string{"--include", "*.pdf"}
 	}
 	dir, err := os.MkdirTemp("", "feed-my-accounting-zip-")
 	if err != nil {
@@ -37,7 +42,7 @@ func MonthReceipts(ac config.ArchiveConfig, month time.Time) ([]email.Attachment
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	ArchiveLog.Printf("Fetching the receipts of %s from \"%s://%s\"...", month.Format("01/2006"), ac.Remote, folder)
-	out, err := exec.CommandContext(ctx, "rclone", "copy", "--include", include, ac.Remote+":"+folder, dir).CombinedOutput()
+	out, err := exec.CommandContext(ctx, "rclone", append(append([]string{"copy"}, include...), ac.Remote+":"+folder, dir)...).CombinedOutput()
 	if err != nil {
 		return nil, fmt.Errorf("rclone copy from %s:%s: %v: %s (if it wants a new login: rclone config reconnect %s:)", ac.Remote, folder, err, LastLine(string(out)), ac.Remote)
 	}
@@ -70,15 +75,12 @@ func MonthReceipts(ac config.ArchiveConfig, month time.Time) ([]email.Attachment
 // archiveLog is the copy's log, "[rclone] " first, as the modules' are.
 var ArchiveLog = log.New(os.Stderr, "[rclone] ", log.LstdFlags)
 
-// receiptMonth is a receipt's month as its name begins: 11_2026_Rechnung_….pdf.
-var receiptMonth = regexp.MustCompile(`^(\d{2})_(\d{4})_`)
-
 // archiveFolder is where in the storage a receipt goes: folder with {YYYY} and {MM} its month's,
 // by its name — or now's, if its name does not say.
 func ArchiveFolder(folder, name string, now time.Time) string {
 	year, month := fmt.Sprintf("%04d", now.Year()), fmt.Sprintf("%02d", int(now.Month()))
-	if m := receiptMonth.FindStringSubmatch(name); m != nil {
-		month, year = m[1], m[2]
+	if mm, yyyy, ok := naming.Month(filepath.Base(name)); ok {
+		month, year = mm, yyyy
 	}
 	return strings.Trim(strings.NewReplacer("{YYYY}", year, "{MM}", month).Replace(folder), "/")
 }
