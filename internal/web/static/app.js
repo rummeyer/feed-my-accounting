@@ -1435,6 +1435,10 @@ const PARTS = {
     ['MailReceipts.Count', SCAN, 'number', 1000],
     ['MailReceipts.Folders', FOLDERS, 'list', 'INBOX, Rechnungen'],
   ]]],
+  // With either provider: whether the schedule's new draft is told by a push.
+  invoicepush: [['', [
+    ['HarvestInvoice.DraftPush', T('Push bei neuem Entwurf aus dem Zeitplan', 'Push on a new draft from the schedule'), 'bool', true],
+  ]]],
   invoicerules: [['', [
     ['InvoiceMails.Count', SCAN, 'number', 1000],
     ['InvoiceMails.Folders', FOLDERS, 'list', 'INBOX'],
@@ -1893,7 +1897,10 @@ function renderNeeds() {
   };
   // With DATEV the customer invoices are off, all of them: the tab greyed, its buttons too. As
   // saved, not as chosen: the server goes by the file — asked before saving, it says no.
-  const provider = JSON.parse(settings.saved || '{}').Accounting?.Provider || '';
+  const saved = JSON.parse(settings.saved || '{}');
+  const provider = saved.Accounting?.Provider || '';
+  // The push for a new draft: offered only with Pushover set up.
+  $('invoicepush-box').hidden = !saved.Notify?.Pushover?.Enabled;
   const invoicesOff = provider.startsWith('datev');
   const offNote = T('Mit DATEV aus – die Rechnung entsteht hier', 'Off with DATEV – the invoice is written here');
   $('tab-invoice').classList.toggle('invoices-off', invoicesOff);

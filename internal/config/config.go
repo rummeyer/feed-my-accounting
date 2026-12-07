@@ -226,6 +226,11 @@ func receiptsAddresses(cfg *Config) {
 
 // InvoicesOff says sevDesk's customer invoices are switched off — from Harvest, by hand, from
 // the mailbox: with DATEV, the invoice is written here instead.
+// DraftPush says whether a new draft made by the schedule is told by a push.
+func (c *Config) DraftPush() bool {
+	return c.HarvestInvoice.DraftPush == nil || *c.HarvestInvoice.DraftPush
+}
+
 func (c *Config) InvoicesOff() bool { return c.UsesDatev() }
 
 // ErrInvoicesOff is a customer invoice asked for with DATEV chosen.
@@ -359,6 +364,8 @@ type VodafoneInvoiceConfig struct {
 // the draft is made of.
 type HarvestInvoiceConfig struct {
 	SkipExisting *bool `yaml:"skipExisting,omitempty"` // default: true
+	// DraftPush is a push when the schedule made a new draft, to finish it; nil: yes.
+	DraftPush *bool `yaml:"draftPush,omitempty"`
 	// ClientID is the client on Kunden the month's invoice from Harvest is for: its name, position,
 	// article number and reference make sevDesk's draft, and the invoice written here.
 	ClientID string `yaml:"clientId,omitempty"`

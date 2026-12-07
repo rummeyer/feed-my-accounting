@@ -458,7 +458,7 @@ Paperless. Each way is ticked as it is done; one that failed shows with its erro
 again*, which sends it alone — nothing twice. With DATEV, the schedule shows no *Store invoices
 from the mailbox* (sevDesk's copies; its entries are kept for sevDesk), and its invoice run —
 *Invoice: draft from Harvest*, as with sevDesk — makes the month's draft here, with a push that it
-is there; nothing is issued or sent by the schedule. *Closing* expects no sevDesk draft.
+is there (with sevDesk too, for a new draft there; *Invoice settings*, `harvest-invoice.draftPush`, shown with Pushover set up); nothing is issued or sent by the schedule. *Closing* expects no sevDesk draft.
 
 <p align="center"><img src="docs/einvoice-pdf.png" alt="The invoice written here, a draft with made-up data: the logo at the top right, the sender's line, the address of Acme GmbH, the facts on the right — Rechnungs-Nr. ENTWURF, date, reference, period, the client's VAT ID, the contact — the position Beratung, 154 hours at 150 EUR, the sums with 19 % VAT, the terms, and the company in four columns at the foot" width="420"></p>
 

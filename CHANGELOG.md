@@ -59,7 +59,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is neither shown nor offered (its entries kept, back with sevDesk). The invoice's run is named
   *Invoice: draft from Harvest* with either, for a draft is what it makes: in sevDesk, finished
   there; with DATEV the one written here, issued by a press on the Invoice card. Either way a
-  push says a new draft is there.
+  push says a new draft is there — a tick under *Invoice settings*, on by default, shown with
+  Pushover set up only.
 - **The tax adviser's default text by provider**: "… in sevDesk gebucht", with DATEV "… an DATEV
   übermittelt".
 - **Invalid file-name templates are said in the log**, once, the defaults used instead.

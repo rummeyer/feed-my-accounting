@@ -340,7 +340,7 @@ var ScheduledJobs = map[string]scheduledJob{
 		}
 		doc, created, err := modules.RunHarvestDraft(cfg, now.Year(), now.Month())
 		// A new draft in sevDesk: a push, to look at it there and finish it.
-		if created && (err == nil || errors.Is(err, harvest.ErrNotAttached)) {
+		if created && cfg.DraftPush() && (err == nil || errors.Is(err, harvest.ErrNotAttached)) {
 			notify.PushLogged(cfg, "Rechnungsentwurf "+now.Format("01/2006"),
 				"Neuer Entwurf aus Harvest in sevDesk – dort prüfen und abschließen.")
 		}
@@ -356,8 +356,9 @@ func draftInvoice(cfg *config.Config, now time.Time) ([]File, error) {
 	if err != nil {
 		return nil, err
 	}
-	notify.PushLogged(cfg, "Rechnungsentwurf "+now.Format("01/2006"),
-		fmt.Sprintf("%s: %.2f h aus Harvest – unter Kundenrechnung prüfen und ausstellen.", d.Client, d.Hours))
+	if cfg.DraftPush() {
+		notify.PushLogged(cfg, "Rechnungsentwurf "+now.Format("01/2006"), fmt.Sprintf("%s: %.2f h aus Harvest – unter Kundenrechnung prüfen und ausstellen.", d.Client, d.Hours))
+	}
 	data, err := os.ReadFile(d.WorkLog)
 	if err != nil {
 		return nil, nil
