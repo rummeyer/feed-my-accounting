@@ -574,8 +574,10 @@ Each client represents a destination:
 | `province` | German state code for holiday calculation, for `DE` only (see below) |
 | `street`, `zip`, `city`, `vatId` | The client's address and VAT ID, for the invoice |
 | `email`, `cc` | Where the invoice written here goes, and in copy |
-| `buyerRef`, `orderRef` | Buyer reference (Leitweg-ID; sevDesk's client reference) and order number |
-| `articleNo`, `item`, `itemText` | The position: article number, name (sevDesk's product search term), text beneath |
+| `buyerRef`, `orderRef` | Buyer reference (Leitweg-ID) and order number |
+| `articleNo`, `item`, `itemText` | The position: article number, name, text beneath |
+
+How sevDesk's draft uses these, and the invoice written here: [The client's fields in sevDesk](#the-clients-fields-in-sevdesk).
 | `rate`, `paymentDays` | Net EUR per hour; days to pay, 30 by default |
 | `harvest` | The client's name in Harvest, if another |
 
@@ -815,6 +817,28 @@ Reads a month's hours of a client from the Harvest API and creates a draft invoi
    - **Menge** set to the total hours
 5. Saves the invoice as draft — it is never sent to the client
 6. Attaches the work log to the draft under *Dokumente hinzufügen*, as `0203_WorkLog.pdf` beside sevDesk's own `0203.pdf`, and saves it again: sevDesk binds it into the E-Rechnung, and it goes with the invoice's mail
+
+### The client's fields in sevDesk
+
+sevDesk keeps its own contacts and products: the draft is put together from those, and the
+client's fields on *Settings › Clients* only say which to take. The invoice written here (with
+DATEV) has no such store, so it takes everything from the client's fields.
+
+| Field on *Clients* | sevDesk draft | Invoice written here |
+|---|---|---|
+| Name (`name`) | Typed into sevDesk's contact search (*Person oder Organisation*); the first suggestion that is a company (*GmbH*) with a customer number (*KND-…*) is taken. sevDesk then fills in the address, VAT ID and terms of that contact. | The buyer's name |
+| Address, VAT ID (`street`, `zip`, `city`, `vatId`) | not used — from sevDesk's contact | Buyer's address and VAT ID |
+| Buyer reference / Leitweg-ID (`buyerRef`) | Written into *Referenznummer* (as *Bestellung vom Käufer BT-13*) and into *Kundenreferenz* — what sevDesk needs for the E-Rechnung | BT-10, the buyer reference (required) |
+| Order number (`orderRef`) | Only if the buyer reference is empty: then it takes its place | BT-13, the order number — and BT-10 if the buyer reference is empty; named in the invoice's text and the mail's subject |
+| Item (`item`) | The search term typed into *Produkt suchen* | The position's name; empty: *Dienstleistung* |
+| Article number (`articleNo`) | Picks the product among the suggestions: the one showing this number, else the first. Price, unit and text come from sevDesk's product. | The position's article number |
+| Text beneath, rate, payment days (`itemText`, `rate`, `paymentDays`) | not used — from sevDesk's product and contact | The position's text, the net price per hour, the due date |
+| E-mail, CC (`email`, `cc`) | not used — sevDesk sends the invoice itself | Where the invoice goes, and in copy |
+| Harvest name (`harvest`) | The client whose hours are read from Harvest, if named otherwise there | the same |
+
+The hours come from Harvest as *Menge*, the month as *Leistungszeitraum*. So in sevDesk the
+contact and the product must exist and match: the name finds the contact, item and article
+number find the product.
 
 The Harvest API needs a personal access token from [id.getharvest.com/developers](https://id.getharvest.com/developers) — on every plan, the free one too. sevDesk is used through its web interface with headless Chrome — no sevDesk API token needed.
 
