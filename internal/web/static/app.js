@@ -1319,6 +1319,8 @@ const INLAND = T('Pauschalen Inland', 'Inland rates');
 const SCAN = T('Maximale Mail-Anzahl (je Ordner)', 'Maximum number of mails (per folder)');
 const FOLDERS = T('Ordner, der Reihe nach', 'Folders, in order');
 const DEFAULT = T('Standard', 'default');
+// The mail part's second group: where the receipts are mailed.
+const RECEIPTS_MAIL = T('Belege', 'Receipts');
 
 // The settings as the config file has them, each where it is used: per part of the page, its
 // sections with field path, label, type. Only what all of them share is under Einstellungen.
@@ -1337,7 +1339,9 @@ const PARTS = {
     ['Mail.SMTPHost', 'SMTP-Server'], ['Mail.SMTPPort', 'SMTP-Port', 'number'],
     ['Mail.IMAPHost', 'IMAP-Server'], ['Mail.IMAPPort', 'IMAP-Port', 'number'],
     ['Mail.Username', T('Benutzer', 'User')], ['Mail.Password', T('Passwort', 'Password'), 'secret', 0],
-    ['Mail.From', T('Absender', 'Sender')], ['Mail.To', T('Empfänger (z. B. sevDesk-Autobox)', 'Recipient (e.g. sevDesk Autobox)')], ['Mail.CC', T('Kopie (optional, z. B. an dich)', 'Copy (optional, e.g. to yourself)')],
+    ['Mail.From', T('Absender', 'Sender')],
+  ]], [RECEIPTS_MAIL, [
+    ['Mail.To', T('Empfänger', 'Recipient')], ['Mail.CC', T('Kopie', 'Copy')],
   ]]],
   // Where the bookkeeping is done: sevDesk or DATEV, with what each needs to be reached.
   accounting: [[T('Buchhaltung', 'Accounting'), [
@@ -1599,8 +1603,8 @@ $('proposals-scan').addEventListener('click', () => start('mail-proposals', 'POS
 const NOTES = {
   // By the provider chosen: only its own.
   accounting: {
-    sevdesk: ['Belege gehen per Mail an die sevDesk-Autobox (E-Mail › Empfänger); die Kundenrechnung entsteht als Entwurf in sevDesk.',
-      'Receipts are mailed to the sevDesk Autobox (E-mail › Recipient); the customer invoice is drafted in sevDesk.'],
+    sevdesk: ['Belege gehen per Mail an die sevDesk-Autobox (E-Mail › Belege); die Kundenrechnung entsteht als Entwurf in sevDesk.',
+      'Receipts are mailed to the sevDesk Autobox (E-mail › Receipts); the customer invoice is drafted in sevDesk.'],
     datev: ['Belege gehen per Schnittstelle in Belege online des gewählten Mandanten. Die Weiterleitungs-URL genau wie im DATEV Developer Portal.',
       'Receipts go by the interface into the chosen client\'s Belege online. The redirect URL exactly as in the DATEV Developer Portal.'],
   },
@@ -1641,6 +1645,10 @@ function renderSettings() {
       if (title === INLAND) children.unshift(el('p', 'muted', T('Die Kunden pflegst du unter Kunden; hier werden sie den Tagen zugeordnet.', 'The clients are kept under Clients; here they are assigned to the days.')));
       if (part === 'staff') children.push(renderStaff(cfg));
       if (fields.length) children.push(el('fieldset', 'grid', ...fields.map((f) => field(cfg, f))));
+      if (part === 'mail' && title === RECEIPTS_MAIL) {
+        children.push(el('p', 'muted', T('An diese Adresse gehen die Belege (Apple, Amazon, Vodafone, Weitere Rechnungen, Reisekosten), mit sevDesk an die Autobox. Kopie: optional, eine weitere Adresse. Mit DATEV gehen die Belege per Schnittstelle, nicht per Mail.',
+          'The receipts are mailed here (Apple, Amazon, Vodafone, further invoices, travel expenses), with sevDesk to the Autobox. Copy: optional, one more address. With DATEV the receipts go by the interface, not by mail.')));
+      }
       if (part === 'company') children.push(renderLogo());
     }
     const note = part === 'accounting' ? NOTES.accounting[cfg.Accounting?.Provider === 'datev' ? 'datev' : 'sevdesk'] : NOTES[part];
