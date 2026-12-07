@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   error and `rclone config reconnect …` on hovering it, a click to try again.
 - **The mail to the customer, as sevDesk sent it**: beneath *Write the invoice*, *Mail to the
   customer* with subject and text — `{Nr}`, `{Monat}`, `{Betrag}`, `{Kunde}`, `{Bestellung}`,
-  `{Firma}`, `{Ansprechpartner}`, `{Signatur}` (from *Settings › Company*, with a new *Mobile*).
+  `{Firma}`, `{Ansprechpartner}`, `{Signatur}` (from *Settings › Company*, with a new *Mobile* and a phone of its own for the signature).
   Empty: sevDesk's subject and text word for word. Attached as from sevDesk: the invoice with its
   Zeitnachweis behind in one PDF named by its number, still a PDF/A-3 with the XRechnung inside
   (veraPDF and KoSIT in CI check this one too), and the Zeitnachweis once more on its own.

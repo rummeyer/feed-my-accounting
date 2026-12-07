@@ -1328,7 +1328,7 @@ const PARTS = {
   company: [[T('Firma', 'Company'), [['Company.Name', T('Firmenname', 'Company name')],
     // What the customer invoices say of the company: letterhead, footer, XRechnung.
     ['Company.Street', T('Straße', 'Street')], ['Company.Zip', T('PLZ', 'Postcode')], ['Company.City', T('Ort', 'City')],
-    ['Company.Contact', T('Ansprechpartner', 'Contact')], ['Company.Phone', T('Telefon', 'Phone')], ['Company.Mobile', T('Mobil', 'Mobile')], ['Company.Email', T('E-Mail', 'Email')],
+    ['Company.Contact', T('Ansprechpartner', 'Contact')], ['Company.Phone', T('Telefon', 'Phone')], ['Company.Mobile', T('Mobil (Mail-Signatur)', 'Mobile (mail signature)')], ['Company.MailPhone', T('Telefon in der Mail-Signatur', 'Phone in the mail signature'), 'text', T('wie Telefon', 'as Phone')], ['Company.Email', T('E-Mail', 'Email')],
     ['Company.Web', T('Web', 'Web')], ['Company.VATID', T('USt-IdNr.', 'VAT ID')], ['Company.TaxNo', T('Steuernummer', 'Tax number')],
     ['Company.Register', T('Registergericht und -nummer', 'Register court and number')], ['Company.Managers', T('Geschäftsführung', 'Managing directors')],
     BREAK,

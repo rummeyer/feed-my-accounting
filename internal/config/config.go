@@ -341,22 +341,24 @@ type CompanyConfig struct {
 
 	// What the customer invoices say of the company — the seller — in the letterhead, the footer
 	// and the XRechnung.
-	Street   string `yaml:"street,omitempty"`
-	Zip      string `yaml:"zip,omitempty"`
-	City     string `yaml:"city,omitempty"`
-	Country  string `yaml:"country,omitempty"` // ISO 3166, DE if empty
-	Contact  string `yaml:"contact,omitempty"` // Ihr Ansprechpartner
-	Phone    string `yaml:"phone,omitempty"`
-	Mobile   string `yaml:"mobile,omitempty"` // in the invoice mail's signature only
-	Email    string `yaml:"email,omitempty"`
-	Web      string `yaml:"web,omitempty"`
-	VATID    string `yaml:"vatId,omitempty"`    // USt-IdNr.
-	TaxNo    string `yaml:"taxNo,omitempty"`    // Steuernummer
-	Register string `yaml:"register,omitempty"` // "Amtsgericht Stuttgart, HRB 744506"
-	Managers string `yaml:"managers,omitempty"` // Geschäftsführung
-	BankName string `yaml:"bankName,omitempty"`
-	IBAN     string `yaml:"iban,omitempty"`
-	BIC      string `yaml:"bic,omitempty"`
+	Street  string `yaml:"street,omitempty"`
+	Zip     string `yaml:"zip,omitempty"`
+	City    string `yaml:"city,omitempty"`
+	Country string `yaml:"country,omitempty"` // ISO 3166, DE if empty
+	Contact string `yaml:"contact,omitempty"` // Ihr Ansprechpartner
+	Phone   string `yaml:"phone,omitempty"`
+	Mobile  string `yaml:"mobile,omitempty"` // in the invoice mail's signature only
+	// MailPhone is the phone in the invoice mail's signature, if not the one on the invoice.
+	MailPhone string `yaml:"mailPhone,omitempty"`
+	Email     string `yaml:"email,omitempty"`
+	Web       string `yaml:"web,omitempty"`
+	VATID     string `yaml:"vatId,omitempty"`    // USt-IdNr.
+	TaxNo     string `yaml:"taxNo,omitempty"`    // Steuernummer
+	Register  string `yaml:"register,omitempty"` // "Amtsgericht Stuttgart, HRB 744506"
+	Managers  string `yaml:"managers,omitempty"` // Geschäftsführung
+	BankName  string `yaml:"bankName,omitempty"`
+	IBAN      string `yaml:"iban,omitempty"`
+	BIC       string `yaml:"bic,omitempty"`
 	// NextInvoice is the number the next customer invoice gets; empty: the highest in the
 	// storage's folder for invoices, plus one. Counted on as each is issued.
 	NextInvoice string `yaml:"nextInvoice,omitempty"`

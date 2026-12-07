@@ -131,6 +131,10 @@ func TestInvoiceMail(t *testing.T) {
 	if got := mailText(cfg, c, is); got != want {
 		t.Errorf("text:\n%q\nwant:\n%q", got, want)
 	}
+	cfg.Company.MailPhone = "+49 30 7654321"
+	if got := mailText(cfg, c, is); !strings.Contains(got, "Telefon: +49 30 7654321\nMobil:") {
+		t.Errorf("the signature's own phone: %q", got)
+	}
 	cfg.InvoiceMail.Subject, cfg.InvoiceMail.Text = "{Kunde}: Rechnung {Nr}", "Hallo {Kunde}, {Betrag} für {Monat}."
 	if got := mailSubject(cfg, c, is); got != "Acme GmbH: Rechnung 0204" {
 		t.Errorf("own subject: %q", got)

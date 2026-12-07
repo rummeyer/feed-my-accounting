@@ -523,7 +523,7 @@ func signature(co config.CompanyConfig) string {
 	b.WriteString("—\nGruß / Kind regards\n")
 	line("", firstOf(co.Contact, co.Name))
 	b.WriteString("\n")
-	line("Telefon: ", co.Phone)
+	line("Telefon: ", firstOf(co.MailPhone, co.Phone))
 	line("Mobil: ", co.Mobile)
 	line("E-Mail: ", co.Email)
 	if co.Name != "" || co.Street != "" {
