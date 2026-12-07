@@ -7,6 +7,7 @@ import (
 	"feed-my-accounting/internal/archive"
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/jobs"
+	"feed-my-accounting/internal/ledger"
 	"feed-my-accounting/internal/logins"
 	"feed-my-accounting/internal/notify"
 	"feed-my-accounting/internal/paperless"
@@ -28,6 +29,11 @@ func (s *server) scheduler() {
 		// Receipts waiting for Paperless, every ten minutes: the NAS may be on by now.
 		if cfg.Paperless.Enabled && now.Minute()%10 == 0 {
 			go paperless.FlushPaperless(cfg)
+		}
+		// The storage tried once a day, before the morning's runs: a login it wants anew shown
+		// on the page before a run finds it.
+		if now.Hour() == 6 && now.Minute() == 45 {
+			go ledger.CheckStorage(cfg)
 		}
 		// Copies waiting for the storage, every hour: its login may be renewed by now.
 		if now.Minute() == 30 && archive.Waiting(cfg.Dir) > 0 {

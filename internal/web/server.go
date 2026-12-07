@@ -28,6 +28,7 @@ import (
 
 	amazon "feed-my-accounting/internal/amazon"
 	apple "feed-my-accounting/internal/apple"
+	"feed-my-accounting/internal/archive"
 	"feed-my-accounting/internal/browser"
 	"feed-my-accounting/internal/closing"
 	"feed-my-accounting/internal/config"
@@ -135,6 +136,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("POST /api/totp/confirm", s.totpConfirm)
 	mux.HandleFunc("POST /api/totp/remove", s.totpRemove)
 	mux.HandleFunc("GET /api/overview", s.overview)
+	mux.HandleFunc("POST /api/storage/check", s.storageCheck)
 	mux.HandleFunc("GET /api/schedule", s.getSchedule)
 	mux.HandleFunc("PUT /api/schedule", s.putSchedule)
 	mux.HandleFunc("GET /api/travel/plan", s.travelPlan)
@@ -258,6 +260,29 @@ func fresh(next http.Handler) http.Handler {
 // Overview
 // ---------------------------------------------------------------------------
 
+// storageCheck tries the storage now, on a press on the page: after a new login, say. It
+// answering, the copies waiting go too.
+func (s *server) storageCheck(w http.ResponseWriter, r *http.Request) {
+	cfg, err := s.config()
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	if err := ledger.CheckStorage(cfg); err != nil {
+		reply(w, map[string]any{"ok": false, "error": err.Error()})
+		return
+	}
+	err = archive.FlushArchive(cfg)
+	reply(w, map[string]any{"ok": err == nil, "error": errText(err), "waiting": archive.Waiting(cfg.Dir)})
+}
+
+func errText(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
+}
+
 // overview is what every page shows: the version, the employee, the run going or the next one,
 // each job's last run, the login gates, where the mails go.
 func (s *server) overview(w http.ResponseWriter, r *http.Request) {
@@ -284,7 +309,15 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 		}
 		gates[site] = gate
 	}
+	// The storage: whether it answered at its last try, and the copies waiting for it.
+	var storage map[string]any
+	if cfg.Archive.Enabled && cfg.Archive.Remote != "" {
+		st := ledger.Storage(cfg.Dir)
+		storage = map[string]any{"ok": st.OK || st.Checked.IsZero(), "checked": st.Checked, "error": st.Error,
+			"remote": cfg.Archive.Remote, "waiting": archive.Waiting(cfg.Dir)}
+	}
 	reply(w, map[string]any{
+		"storage":  storage,
 		"gates":    gates,
 		"version":  config.Version,
 		"employee": cfg.Staff.Current,

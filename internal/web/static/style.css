@@ -104,6 +104,11 @@ main {
 /* The next run on the left, the language and theme switches on the right. */
 .switch-row .status { margin-right: auto; }
 .status.busy { color: var(--headline); }
+/* The storage not answering: a red triangle, beside Apple's receipts and its schedule entry. */
+button.storage-warn { all: unset; cursor: help; color: var(--bad); font-size: 20px; line-height: 1; padding: 0 4px; }
+.entry-line button.storage-warn { font-size: 14px; }
+button.storage-warn[hidden] { display: none; }
+button.storage-warn:disabled { opacity: 0.4; cursor: wait; }
 .status.busy::before { content: '■ '; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .theme-switch, .theme-switch:hover, .theme-switch:active { background: none; border: 0; padding: 0; box-shadow: none; transform: none; cursor: pointer; color: var(--muted); line-height: 0; }

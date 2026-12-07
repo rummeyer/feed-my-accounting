@@ -239,7 +239,40 @@ async function loadOverview() {
   }
 
   for (const span of document.querySelectorAll('[data-mail-to]')) span.textContent = mailTo();
+  showStorage(overview.storage);
 }
+
+/** The triangles while the storage did not answer at its last try — beside Apple's receipts and
+ *  its schedule entry: what, and what to do, on hovering one; a click tries it again. */
+function showStorage(st) {
+  for (const warn of document.querySelectorAll('[data-storage-warn]')) storageWarn(warn, st);
+}
+
+function storageWarn(warn, st = overview?.storage) {
+  warn.hidden = !st || st.ok;
+  if (warn.hidden) return warn;
+  const at = new Date(st.checked).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const cmd = `rclone config reconnect ${st.remote}:`;
+  const waiting = st.waiting ? T(`\n${st.waiting} Kopie(n) warten darauf.`, `\n${st.waiting} copy/copies waiting for it.`) : '';
+  const text = T(
+    `Ablage „${st.remote}“ nicht erreichbar (geprüft ${at}).\nMeist will sie eine neue Anmeldung: auf dem Pi ${cmd}\nBelege gehen trotzdem raus.${waiting}\nKlicken: jetzt prüfen.`,
+    `Storage "${st.remote}" not reachable (checked ${at}).\nAs a rule it wants a new login: on the Pi ${cmd}\nReceipts go out all the same.${waiting}\nClick: check now.`);
+  warn.title = text;
+  warn.setAttribute('aria-label', text);
+  return warn;
+}
+
+document.addEventListener('click', async (ev) => {
+  const warn = ev.target.closest?.('[data-storage-warn]');
+  if (!warn) return;
+  ev.preventDefault();
+  for (const w of document.querySelectorAll('[data-storage-warn]')) w.disabled = true;
+  try {
+    await api('POST', '/api/storage/check');
+  } catch { /* shown by the overview */ }
+  for (const w of document.querySelectorAll('[data-storage-warn]')) w.disabled = false;
+  await loadOverview();
+});
 
 // The ledger's own sources by their names on the page: kept in German in the ledger, shown in
 // the page's language. The rules' names are the person's own, as they are.
@@ -337,6 +370,14 @@ loaders.cron = loadCron;
 const when = (iso) => new Date(iso).toLocaleString(LOCALE, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /** Shows the schedule's entries, each with its job, cron expression, last and next runs. */
+/** The storage's triangle for a schedule entry: shown while the storage did not answer. */
+function scheduleWarn() {
+  const warn = el('button', 'storage-warn', '⚠');
+  warn.type = 'button';
+  warn.dataset.storageWarn = '';
+  return storageWarn(warn);
+}
+
 function renderSchedule() {
   const rows = schedule.entries.map((e, i) => {
     const job = el('select');
@@ -365,7 +406,7 @@ function renderSchedule() {
       el('div', 'entry-head',
         el('label', 'check', on, T('an', 'on')), job, cron,
         removeX(T('Zeitplan entfernen', 'Remove schedule'), () => { schedule.entries.splice(i, 1); renderSchedule(); refreshSave(); })),
-      el('div', 'entry-line small', last, ' – ', next));
+      el('div', 'entry-line small', last, ' – ', next, ...(e.job === 'apple-invoice' ? [' ', scheduleWarn()] : [])));
   });
   const output = el('div', 'console');
   output.dataset.console = 'cron';

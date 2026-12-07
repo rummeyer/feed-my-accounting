@@ -89,7 +89,9 @@ func FlushArchive(cfg *config.Config) error {
 	if len(files) == 0 {
 		return nil
 	}
-	if err := copyFiles(ac, files, true); err != nil {
+	err := copyFiles(ac, files, true)
+	ledger.NoteStorage(cfg.Dir, err)
+	if err != nil {
 		ledger.ArchiveLog.Printf("WARNING: %d file(s) wait to be copied to the storage: %v", len(files), err)
 		return fmt.Errorf("%w (if it wants a new login: rclone config reconnect %s:)", err, ac.Remote)
 	}

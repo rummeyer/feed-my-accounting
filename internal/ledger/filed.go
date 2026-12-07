@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -47,7 +48,9 @@ func (f *FiledLedger) Sent(source string, a email.Attachment) (string, bool, err
 	files, ok := f.months[key]
 	if !ok {
 		var err error
-		if files, err = MonthReceipts(f.Archive, month); err != nil {
+		files, err = MonthReceipts(f.Archive, month)
+		NoteStorage(filepath.Dir(f.Ledger.path), err)
+		if err != nil {
 			// Not to be read — a login run out, as a rule: the ledger alone says what went, and
 			// what is filed by hand only is not seen. Said once a month a run, and on with it.
 			ArchiveLog.Printf("WARNING: the storage not to be read, receipts filed by hand there not looked for: %v", err)
