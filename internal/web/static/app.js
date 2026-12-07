@@ -1428,7 +1428,8 @@ const PARTS = {
     ['Advisor.ReplyTo', T('Antwort an (Reply-To)', 'Reply to (Reply-To)'), 'text', T('der Absender', 'the sender')],
     ['Advisor.Cc', T('Kopie (CC) an', 'Copy (CC) to'), 'text', T('keine', 'none')],
     ['Advisor.Bcc', T('Blindkopie (BCC) an', 'Blind copy (BCC) to'), 'text', T('keine', 'none')],
-    ['Advisor.Text', T('Text', 'Text'), 'textarea', T('Hallo, alle Rechnungen & Belege sind für {MM}/{YYYY} in sevDesk gebucht. Viele Grüße', 'Hallo, alle Rechnungen & Belege sind für {MM}/{YYYY} in sevDesk gebucht. Viele Grüße')],
+    // Its default by the provider chosen: the server's, sevDesk's books or DATEV's.
+    ['Advisor.Text', T('Text', 'Text'), 'textarea', '', { rows: 6, defaultFrom: (st) => st.defaultAdvisorText?.[(st.config.Accounting?.Provider || '').startsWith('datev') ? 'datev' : 'sevdesk'] }],
   ]]],
   mailrules: [['', [
     ['MailReceipts.Count', SCAN, 'number', 1000],
@@ -1476,7 +1477,7 @@ function setPath(obj, path, value) {
 // be { experimental: true }: offered with the experimental features on, or chosen already.
 function field(obj, [path, label, type, extra, opts = {}]) {
   // A default the server knows, not the page: taken from the settings it sent.
-  if (opts.defaultFrom) extra = settings?.[opts.defaultFrom] ?? extra;
+  if (opts.defaultFrom) extra = (typeof opts.defaultFrom === 'function' ? opts.defaultFrom(settings) : settings?.[opts.defaultFrom]) ?? extra;
   if (type === 'break') return el('div', 'break');
   const value = getPath(obj, path);
   let input;
@@ -2421,8 +2422,8 @@ function renderStaff(cfg) {
 const INVOICE_FIELDS = [
   ['Street', T('Straße', 'Street')], ['Zip', T('PLZ', 'Postcode')], ['City', T('Ort', 'City')], ['VATID', T('USt-IdNr.', 'VAT ID')],
   ['Email', T('Rechnung an (E-Mail)', 'Invoice to (email)')], ['CC', T('Kopie an (mehrere mit Komma)', 'Copy to (several with commas)')],
-  ['BuyerRef', T('Käuferreferenz / Leitweg-ID (sevDesk: Kundenreferenz)', 'Buyer reference / Leitweg-ID (sevDesk: client reference)')], ['OrderRef', T('Bestellnummer', 'Order number')],
-  ['ArticleNo', T('Artikelnummer', 'Article number')], ['Item', T('Position (sevDesk: Artikel-Suchbegriff)', 'Item (sevDesk: product search term)')], ['ItemText', T('Text darunter', 'Text beneath'), 'textarea', undefined, { rows: 3 }],
+  ['BuyerRef', T('Käuferreferenz / Leitweg-ID', 'Buyer reference / Leitweg-ID')], ['OrderRef', T('Bestellnummer', 'Order number')],
+  ['ArticleNo', T('Artikelnummer', 'Article number')], ['Item', T('Position', 'Item')], ['ItemText', T('Text darunter', 'Text beneath'), 'textarea', undefined, { rows: 3 }],
   ['Rate', T('Stundensatz netto (€)', 'Hourly rate net (€)'), 'money'], ['PaymentDays', T('Zahlungsziel (Tage)', 'Payment terms (days)'), 'number', 30],
   ['Harvest', T('Name in Harvest', 'Name in Harvest'), 'shadow', 'Name'],
 ];

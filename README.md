@@ -299,7 +299,7 @@ advisor:                           # optional: the tax adviser, told on Closing
   cc: "kanzlei@example.com"        # optional: a copy, several with commas
   bcc: "me@example.com"            # optional: a blind copy, to yourself say
   subject: "Belege {MM}/{YYYY}"    # default; {MONAT} is the month's name
-  text: "Hallo,\n\nalle Rechnungen & Belege sind für {MM}/{YYYY} in sevDesk gebucht.\n\nViele Grüße"   # default; {Signatur} the company's signature
+  text: "Hallo,\n\nalle Rechnungen & Belege sind für {MM}/{YYYY} in sevDesk gebucht.\n\nViele Grüße"   # default; with DATEV "… an DATEV übermittelt."; {Signatur} the company's signature
 
 notify:                            # optional: Pushover, to the phone
   pushover:

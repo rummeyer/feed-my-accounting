@@ -3,6 +3,7 @@ package closing
 import (
 	"archive/zip"
 	"bytes"
+	"strings"
 	"testing"
 	"time"
 
@@ -57,5 +58,20 @@ func TestZipped(t *testing.T) {
 	r, err := zip.NewReader(bytes.NewReader(z.Data), int64(len(z.Data)))
 	if err != nil || z.Filename != "Belege_11_2026.zip" || len(r.File) != 2 || r.File[1].Name != "11_2026_Rechnung_B.pdf" {
 		t.Errorf("zip %s: %v %v", z.Filename, err, r)
+	}
+}
+
+// The default text says where the month is: in sevDesk's books, or sent to DATEV.
+func TestDefaultAdvisorTextByProvider(t *testing.T) {
+	month := time.Date(2026, 9, 1, 0, 0, 0, 0, time.Local)
+	cfg := &config.Config{}
+	if m := AdvisorMail(cfg, month); !strings.Contains(m.Text, "09/2026 in sevDesk gebucht") {
+		t.Errorf("sevDesk: %q", m.Text)
+	}
+	for _, p := range []string{config.ProviderDatevMail, config.ProviderDatev} {
+		cfg.Accounting.Provider = p
+		if m := AdvisorMail(cfg, month); !strings.Contains(m.Text, "09/2026 an DATEV übermittelt") {
+			t.Errorf("%s: %q", p, m.Text)
+		}
 	}
 }

@@ -1121,7 +1121,12 @@ func (s *server) getSettings(w http.ResponseWriter, r *http.Request) {
 		mailboxes[i] = cfg.Mail.Mailboxes[i].Password != ""
 		cfg.Mail.Mailboxes[i].Password = ""
 	}
-	reply(w, map[string]any{"config": cfg, "secretsSet": set, "logins": lg, "totp": totp, "mailboxes": mailboxes, "path": s.configPath, "countries": travelexpense.Countries, "defaultSignature": config.DefaultSignature})
+	reply(w, map[string]any{"config": cfg, "secretsSet": set, "logins": lg, "totp": totp, "mailboxes": mailboxes, "path": s.configPath, "countries": travelexpense.Countries, "defaultSignature": config.DefaultSignature,
+		// The tax adviser's default text by provider: the page shows the one for the provider chosen.
+		"defaultAdvisorText": map[string]string{
+			"sevdesk": closing.DefaultAdvisorText(&config.Config{}),
+			"datev":   closing.DefaultAdvisorText(&config.Config{Accounting: config.AccountingConfig{Provider: config.ProviderDatevMail}}),
+		}})
 }
 
 // putSettings saves the settings page's configuration: an empty secret keeps the one saved, new

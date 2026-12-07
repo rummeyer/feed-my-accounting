@@ -19,10 +19,17 @@ import (
 // Once a month is booked, the tax adviser is told by mail — the receipts of the month zipped
 // beside it, if asked, from the storage they were copied to.
 
-const (
-	defaultAdvisorSubject = "Belege {MM}/{YYYY}"
-	defaultAdvisorText    = "Hallo,\n\nalle Rechnungen & Belege sind für {MM}/{YYYY} in sevDesk gebucht.\n\nViele Grüße"
-)
+const defaultAdvisorSubject = "Belege {MM}/{YYYY}"
+
+// DefaultAdvisorText is the tax adviser's mail when none is set: where the month's receipts are,
+// by the provider — sevDesk's books, or DATEV's.
+func DefaultAdvisorText(cfg *config.Config) string {
+	where := "in sevDesk gebucht"
+	if cfg.UsesDatev() {
+		where = "an DATEV übermittelt"
+	}
+	return "Hallo,\n\nalle Rechnungen & Belege sind für {MM}/{YYYY} " + where + ".\n\nViele Grüße"
+}
 
 // advisorMail is the mail to the tax adviser for a month, as set, its placeholders filled in —
 // {Signatur} the one of Settings › Company.
@@ -34,7 +41,7 @@ func AdvisorMail(cfg *config.Config, month time.Time) email.Mail {
 		subject = defaultAdvisorSubject
 	}
 	if strings.TrimSpace(text) == "" {
-		text = defaultAdvisorText
+		text = DefaultAdvisorText(cfg)
 	}
 	return email.Mail{To: strings.TrimSpace(a.To), Cc: strings.TrimSpace(a.Cc), ReplyTo: strings.TrimSpace(a.ReplyTo), Bcc: strings.TrimSpace(a.Bcc), Subject: fill(subject), Text: fill(text)}
 }
