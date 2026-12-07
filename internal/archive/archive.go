@@ -66,7 +66,7 @@ func BelegeMail(cfg *config.Config) email.MailConfig {
 
 // numberedInvoice is an invoice or its work log named after its number:
 // 11_2026_Rechnung_0203.pdf, 11_2026_Rechnung_0203_WorkLog.pdf.
-var numberedInvoice = regexp.MustCompile(`^\d{2}_\d{4}_Rechnung_[A-Za-z-]*\d[A-Za-z0-9-]*(_WorkLog)?\.pdf$`)
+var numberedInvoice = regexp.MustCompile(`^\d{2}_\d{4}_Rechnung_[A-Za-z-]*\d[A-Za-z0-9-]*(_WorkLog|_Zeitnachweis)?\.pdf$`)
 
 // archiveInvoice copies an invoice, or its work log, named after its number to the storage's
 // folder for the invoices, once: one of its name there already — the one put there by hand, or
@@ -88,11 +88,42 @@ func ArchiveInvoice(ac config.ArchiveConfig, name string, data []byte) error {
 		ledger.ArchiveLog.Printf("%s is in \"%s\" already: left as it is", name, folder)
 		return nil
 	}
+	// The same invoice, or its work log, there under another name — the former one, before the
+	// file names' templates changed: left as it is too.
+	if other := sameNumber(name, taken); other != "" {
+		ledger.ArchiveLog.Printf("%s is in \"%s\" already as %s: left as it is", name, folder, other)
+		return nil
+	}
 	if err := rcloneCopy(ac, folder, []email.Attachment{{Filename: name, Data: data}}); err != nil {
 		return fmt.Errorf("%w (if it wants a new login: rclone config reconnect %s:)", err, ac.Remote)
 	}
 	ledger.ArchiveLog.Printf("%s copied to \"%s://%s\"", name, remoteType(ac.Remote), folder)
 	return nil
+}
+
+// sameNumber is the name in taken of the same invoice as name — or of its work log, name being
+// one — under another name; empty if there is none.
+func sameNumber(name string, taken map[string]bool) string {
+	byNumber := func(n string) (string, bool, bool) {
+		if nr, ok := naming.WorkLogNumber(n); ok {
+			return nr, true, true
+		}
+		nr, ok := naming.InvoiceNumber(n)
+		return nr, false, ok
+	}
+	nr, log, ok := byNumber(name)
+	if !ok {
+		return ""
+	}
+	mm, yyyy, _ := naming.Month(name)
+	for other := range taken {
+		onr, olog, ok := byNumber(other)
+		omm, oyyyy, _ := naming.Month(other)
+		if ok && onr == nr && olog == log && omm == mm && oyyyy == yyyy {
+			return other
+		}
+	}
+	return ""
 }
 
 // copyToArchive copies files to the storage, each into its month's folder, never over one there:

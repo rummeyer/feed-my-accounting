@@ -260,6 +260,15 @@ func fresh(next http.Handler) http.Handler {
 // Overview
 // ---------------------------------------------------------------------------
 
+// receiptsTo is where the receipts are mailed: the recipient under E-mail, or with DATEV by mail
+// its address for invoices received.
+func receiptsTo(cfg *config.Config) string {
+	if cfg.DatevByMail() {
+		return cfg.Accounting.DatevMail.Incoming
+	}
+	return cfg.Mail.To
+}
+
 // storageCheck tries the storage now, on a press on the page: after a new login, say. It
 // answering, the copies waiting go too.
 func (s *server) storageCheck(w http.ResponseWriter, r *http.Request) {
@@ -337,7 +346,7 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 		"next":     jobs.NextRun(cfg, time.Now()),
 		"clients":  clients,
 		"sevdesk":  modules.HarvestConfig(cfg).SevDesk.ClientName,
-		"mail":     map[string]string{"to": cfg.Mail.To, "cc": cfg.Mail.CC},
+		"mail":     map[string]string{"to": receiptsTo(cfg), "cc": cfg.Mail.CC},
 		"running":  s.jobs.Running(),
 		"last":     last,
 	})
@@ -371,7 +380,7 @@ func (s *server) getSchedule(w http.ResponseWriter, r *http.Request) {
 			out.Last = &job
 		}
 		if jobs.InvoiceJobs[e.Job] && cfg.InvoicesOff() {
-			out.Off = "mit DATEV aus – Kundenrechnungen nur mit sevDesk"
+			out.Off = "mit DATEV aus – die Rechnung entsteht hier"
 		} else if spec, err := jobs.ScheduleSpec(cfg, e.Cron); err != nil {
 			out.Error = err.Error()
 		} else {
@@ -1138,6 +1147,19 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request) {
 		for i, p := range secrets(&in) {
 			if *p == "" {
 				*p = *secrets(cfg)[i]
+			}
+		}
+		// DATEV by mail: its addresses, mail addresses — the one for receipts needed.
+		if in.DatevByMail() {
+			dm := &in.Accounting.DatevMail
+			dm.Incoming, dm.Outgoing = strings.TrimSpace(dm.Incoming), strings.TrimSpace(dm.Outgoing)
+			if dm.Incoming == "" {
+				return errors.New(say(r, "DATEV (E-Mail): die Adresse für Rechnungseingang fehlt", "DATEV (e-mail): the address for invoices received is missing"))
+			}
+			for _, a := range []string{dm.Incoming, dm.Outgoing} {
+				if p, err := mail.ParseAddress(a); a != "" && (err != nil || p.Address != a) {
+					return fmt.Errorf(say(r, "DATEV (E-Mail): %s ist keine Mail-Adresse", "DATEV (e-mail): %s is no mail address"), a)
+				}
 			}
 		}
 		// The file names' templates: each with what a name must say.

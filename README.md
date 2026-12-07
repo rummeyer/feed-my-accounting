@@ -405,9 +405,9 @@ rclone lsd icloud:   # its folders: it works
 | Receipts | `{MM}_{YYYY}_Rechnung_{Quelle}_{Nr}` | `{Quelle}` Amazon, Apple, Vodafone, the rule's name; `{Nr}` the order, the day, the contract |
 | Travel expenses | `{MM}_{YYYY}_Reisekosten_{Art}` | `{Art}` Kilometergelderstattung, Verpflegungsmehraufwand, Uebernachtungspauschale |
 | Customer invoice | `{MM}_{YYYY}_Rechnung_{Nr}` | `{Nr}` the invoice number |
-| Work log | `{MM}_{YYYY}_Rechnung_{Nr}_WorkLog` | `{Nr}` the invoice number |
+| Work log | `{MM}_{YYYY}_Rechnung_{Nr}_Zeitnachweis` | `{Nr}` the invoice number |
 
-Each needs `{MM}` and `{YYYY}`: the storage's folders, the receipts filed by hand, the number scan for the next invoice and Paperless read the month from the name — and files named as before are still read. Beneath, what each names for 11/2026, as it is typed; saving refuses a template missing what it needs.
+Each needs `{MM}` and `{YYYY}`: the storage's folders, the receipts filed by hand, the number scan for the next invoice and Paperless read the month from the name — and files named as before are still read, the work logs' former `…_WorkLog.pdf` too; one there under its former name is not stored again under the new. Beneath, what each names for 11/2026, as it is typed; saving refuses a template missing what it needs.
 
 ```yaml
 naming:
@@ -417,20 +417,37 @@ naming:
 
 ### Accounting: sevDesk or DATEV
 
-> **Experimental:** DATEV has never been used in production with feed-my-accounting. It was built
-> and tried only against DATEV's sandbox (*Testumgebung*) — receipts uploaded, invoices written and
-> validated — never with a real client, as DATEV approves an app for real clients only after its
-> onboarding. sevDesk is the way in daily use; take DATEV as an experiment.
+> **Experimental:** DATEV has never been used in production with feed-my-accounting. *DATEV (API)*
+> was built and tried only against DATEV's sandbox (*Testumgebung*) — receipts uploaded, invoices
+> written and validated — never with a real client, as DATEV approves an app for real clients only
+> after its onboarding. *DATEV (E-Mail)* needs no approval, but is new. sevDesk is the way in daily
+> use; take DATEV as an experiment.
 
 *Settings › Accounting* chooses where the bookkeeping is done. **sevDesk**: the receipts
 are mailed to its Autobox (E-mail › Belege), the customer invoice is drafted on sevDesk's
-pages with the login given here. **DATEV**: by DATEV's APIs, into DATEV Unternehmen online. The
+pages with the login given here.
+
+**DATEV (E-Mail)**: Belege online gives each client mail addresses to send documents to, one per
+kind. The receipts are mailed to the one for *Rechnungseingang* instead of the Autobox — the copy
+under E-mail › Belege still goes along, if set — and the customer invoice written here goes to the
+customer and to the one for *Rechnungsausgang*. No API, no approval by DATEV, no sevDesk. DATEV
+takes such mails from the sender addresses allowed for the client only: yours must be one of them.
+
+```yaml
+accounting:
+  provider: datev-mail
+  datevMail:
+    incoming: "rechnungseingang@example.com"   # Rechnungseingang
+    outgoing: "rechnungsausgang@example.com"   # Rechnungsausgang
+```
+
+**DATEV (API, experimental)**: by DATEV's APIs, into DATEV Unternehmen online. The
 receipts — Amazon, Apple, Vodafone, Further invoices, the travel expenses — are uploaded to the
 chosen client's *Belege online* (the API *accounting:documents*) as *Rechnungseingang*, each with
 a note of where it came from; no mail goes to sevDesk then, there is no running both. As with
 sevDesk, none goes twice: each is noted as sent once DATEV has taken it, so one failing leaves
 the others done, and it alone goes again at the next run. DATEV has no API to write an invoice:
-with DATEV, feed-my-accounting writes the customer invoice itself — see below.
+with DATEV — either way — feed-my-accounting writes the customer invoice itself — see below.
 
 ### The customer invoice with DATEV
 

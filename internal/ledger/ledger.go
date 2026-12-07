@@ -331,8 +331,12 @@ func LedgerMail(cfg *config.Config) email.MailConfig {
 	if cfg.Dir != "" {
 		mail.Ledger = LedgerOf(cfg)
 	}
-	// DATEV chosen: the receipts are uploaded to Belege online, not mailed.
+	// DATEV by its APIs: the receipts are uploaded to Belege online, not mailed. By mail: mailed
+	// to the client's address for invoices received, instead of sevDesk's Autobox.
 	mail.Deliver = datev.Deliverer(cfg)
+	if cfg.DatevByMail() {
+		mail.To = cfg.Accounting.DatevMail.Incoming
+	}
 	return mail
 }
 

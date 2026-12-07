@@ -61,3 +61,17 @@ esac
 		t.Errorf("queue folders left: %v", left)
 	}
 }
+
+// A work log or an invoice there under its former name is the same: not stored a second time.
+func TestSameNumber(t *testing.T) {
+	taken := map[string]bool{"11_2026_Rechnung_0203_WorkLog.pdf": true, "11_2026_Rechnung_0203.pdf": true}
+	if got := sameNumber("11_2026_Rechnung_0203_Zeitnachweis.pdf", taken); got != "11_2026_Rechnung_0203_WorkLog.pdf" {
+		t.Errorf("work log: %q", got)
+	}
+	if got := sameNumber("11_2026_Rechnung_0204_Zeitnachweis.pdf", taken); got != "" {
+		t.Errorf("another number: %q", got)
+	}
+	if got := sameNumber("12_2026_Rechnung_0203_Zeitnachweis.pdf", taken); got != "" {
+		t.Errorf("another month: %q", got)
+	}
+}

@@ -27,7 +27,10 @@ const (
 	DefaultReceipt = "{MM}_{YYYY}_Rechnung_{Quelle}_{Nr}"
 	DefaultTravel  = "{MM}_{YYYY}_Reisekosten_{Art}"
 	DefaultInvoice = "{MM}_{YYYY}_Rechnung_{Nr}"
-	DefaultWorkLog = "{MM}_{YYYY}_Rechnung_{Nr}_WorkLog"
+	DefaultWorkLog = "{MM}_{YYYY}_Rechnung_{Nr}_Zeitnachweis"
+
+	// formerWorkLog is the work log's name before 1.39: still read.
+	formerWorkLog = "{MM}_{YYYY}_Rechnung_{Nr}_WorkLog"
 )
 
 // Defaults are the default templates.
@@ -135,7 +138,7 @@ func compile(t Templates) *compiled {
 		receipt: both(t.Receipt, DefaultReceipt, `[A-Za-z0-9-]+`),
 		travel:  both(t.Travel, DefaultTravel, ``),
 		invoice: both(t.Invoice, DefaultInvoice, `\d+`),
-		workLog: both(t.WorkLog, DefaultWorkLog, `[A-Za-z0-9-]*\d[A-Za-z0-9-]*`),
+		workLog: append(both(t.WorkLog, DefaultWorkLog, `[A-Za-z0-9-]*\d[A-Za-z0-9-]*`), newPattern(formerWorkLog, `[A-Za-z0-9-]*\d[A-Za-z0-9-]*`)),
 	}
 }
 

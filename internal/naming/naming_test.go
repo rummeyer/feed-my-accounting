@@ -12,8 +12,8 @@ func TestDefaults(t *testing.T) {
 		Receipt(11, 2026, "Amazon", "17112026"):     "11_2026_Rechnung_Amazon_17112026.pdf",
 		Travel(11, 2026, "Verpflegungsmehraufwand"): "11_2026_Reisekosten_Verpflegungsmehraufwand.pdf",
 		Invoice(11, 2026, "0203"):                   "11_2026_Rechnung_0203.pdf",
-		WorkLog(11, 2026, "0203"):                   "11_2026_Rechnung_0203_WorkLog.pdf",
-		WorkLog(11, 2026, ""):                       "11_2026_Rechnung_WorkLog.pdf",
+		WorkLog(11, 2026, "0203"):                   "11_2026_Rechnung_0203_Zeitnachweis.pdf",
+		WorkLog(11, 2026, ""):                       "11_2026_Rechnung_Zeitnachweis.pdf",
 	} {
 		if got != want {
 			t.Errorf("%s, want %s", got, want)
@@ -27,8 +27,10 @@ func TestDefaults(t *testing.T) {
 			t.Errorf("%s is no invoice", name)
 		}
 	}
-	if n, ok := WorkLogNumber("11_2026_Rechnung_0203_WorkLog.pdf"); !ok || n != "0203" {
-		t.Errorf("work log number: %q %v", n, ok)
+	for _, name := range []string{"11_2026_Rechnung_0203_Zeitnachweis.pdf", "11_2026_Rechnung_0203_WorkLog.pdf"} {
+		if n, ok := WorkLogNumber(name); !ok || n != "0203" {
+			t.Errorf("%s: work log number %q %v", name, n, ok)
+		}
 	}
 	if src, nr, ok := ReceiptParts("11_2026_Rechnung_Amazon_17112026_2.pdf"); !ok || src != "Amazon" || nr != "17112026" {
 		t.Errorf("receipt parts: %q %q %v", src, nr, ok)

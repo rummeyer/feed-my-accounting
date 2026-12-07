@@ -54,7 +54,7 @@ func TestBuild(t *testing.T) {
 		t.Fatal(err)
 	}
 	if inv.Gross() != 2748900 || inv.Due.Format("02.01.2006") != "01.01.2027" || inv.BuyerRef != "4500012345" || len(inv.Attachments) != 1 ||
-		inv.Attachments[0].Name != "0204_WorkLog.pdf" || !strings.Contains(strings.Join(inv.Texts, "|"), "Bestellung Nr. 4500012345") {
+		inv.Attachments[0].Name != "0204_Zeitnachweis.pdf" || !strings.Contains(strings.Join(inv.Texts, "|"), "Bestellung Nr. 4500012345") {
 		t.Fatalf("invoice: %+v", inv)
 	}
 	if einvoice.Euro(inv.Net()) != "23.100,00 EUR" {

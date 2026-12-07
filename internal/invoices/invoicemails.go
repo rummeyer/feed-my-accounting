@@ -101,7 +101,7 @@ func invoicesIn(rule mailreceipts.Rule, messages []email.Message) []customerInvo
 				inv.File = email.Attachment{Filename: named(month, nr, true), Data: a.Data}
 			} else {
 				// A work log not named after its invoice is none.
-				if strings.Contains(strings.ToLower(a.Filename), "worklog") || !rule.Takes(a.Filename) {
+				if lower := strings.ToLower(a.Filename); strings.Contains(lower, "worklog") || strings.Contains(lower, "zeitnachweis") || !rule.Takes(a.Filename) {
 					continue
 				}
 				inv.Number = invoiceNumber(a.Filename, msg.Subject)

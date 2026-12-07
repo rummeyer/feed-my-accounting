@@ -36,7 +36,7 @@ func TestInvoicesIn(t *testing.T) {
 		workLog bool
 	}{
 		{"11_2026_Rechnung_0203.pdf", false},
-		{"11_2026_Rechnung_0203_WorkLog.pdf", true},
+		{"11_2026_Rechnung_0203_Zeitnachweis.pdf", true},
 		{"11_2026_Rechnung_RE-0204.pdf", false},
 	}
 	if len(got) != len(want) {

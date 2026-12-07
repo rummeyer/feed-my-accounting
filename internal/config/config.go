@@ -150,17 +150,42 @@ type PaperlessConfig struct {
 }
 
 // AccountingConfig is where the bookkeeping is done: sevDesk — receipts mailed to its Autobox,
-// the customer's invoice drafted on its pages — or DATEV, by its APIs. Empty: sevDesk, as before.
+// the customer's invoice drafted on its pages — or DATEV, by mail to the client's addresses for
+// Belege online or by its APIs. Empty: sevDesk, as before.
 type AccountingConfig struct {
-	Provider string `yaml:"provider,omitempty"` // "sevdesk" or "datev"
+	Provider  string          `yaml:"provider,omitempty"` // "sevdesk", "datev-mail" or "datev" (the APIs)
+	DatevMail DatevMailConfig `yaml:"datevMail,omitempty"`
 }
 
-// InvoicesOff says the customer invoices are switched off: with DATEV, which has no way to write
-// one yet, all of them — from Harvest, by hand, from the mailbox — until that is settled.
-func (c *Config) InvoicesOff() bool { return c.Accounting.Provider == "datev" }
+// DatevMailConfig are the client's addresses at DATEV Unternehmen online, Belege online: the
+// receipts go to the one for invoices received, the invoices written here to the one for those
+// sent.
+type DatevMailConfig struct {
+	Incoming string `yaml:"incoming,omitempty"` // Rechnungseingang
+	Outgoing string `yaml:"outgoing,omitempty"` // Rechnungsausgang
+}
+
+// The providers by name.
+const (
+	ProviderDatev     = "datev"
+	ProviderDatevMail = "datev-mail"
+)
+
+// UsesDatev says the books are in DATEV: by mail or by its APIs — the customer invoice then
+// written here, sevDesk's ways off.
+func (c *Config) UsesDatev() bool {
+	return c.Accounting.Provider == ProviderDatev || c.Accounting.Provider == ProviderDatevMail
+}
+
+// DatevByMail says DATEV is reached by mail, to the client's addresses for Belege online.
+func (c *Config) DatevByMail() bool { return c.Accounting.Provider == ProviderDatevMail }
+
+// InvoicesOff says sevDesk's customer invoices are switched off — from Harvest, by hand, from
+// the mailbox: with DATEV, the invoice is written here instead.
+func (c *Config) InvoicesOff() bool { return c.UsesDatev() }
 
 // ErrInvoicesOff is a customer invoice asked for with DATEV chosen.
-var ErrInvoicesOff = errors.New("Kundenrechnungen gibt es mit DATEV noch nicht – nur mit sevDesk")
+var ErrInvoicesOff = errors.New("mit DATEV aus – die Kundenrechnung entsteht hier (Kundenrechnung › Rechnung schreiben)")
 
 // DatevConfig is the app registered in the DATEV Developer Portal: its client ID and secret, the
 // redirect URI given there, and the scopes of the APIs subscribed. Sandbox for the portal's test

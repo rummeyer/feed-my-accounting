@@ -453,7 +453,7 @@ function renderSchedule() {
     on.addEventListener('change', () => { e.enabled = on.checked; });
     // One line: when it ran last and how, then the next runs, as many as fit.
     const last = el('span', 'muted', `${T('zuletzt', 'last')}: ${e.last ? lastRun(e.last) : T('noch nie', 'never')}`);
-    const next = e.off ? el('span', 'muted', T(e.off, 'off with DATEV – customer invoices only with sevDesk'))
+    const next = e.off ? el('span', 'muted', T(e.off, 'off with DATEV – the invoice is written here'))
       : e.error ? el('span', 'badge failed', e.error)
       : el('span', `runs${e.enabled ? '' : ' muted'}`, e.enabled ? T('nächste: ', 'next: ') : T('aus — nächste wären: ', 'off — next would be: '),
         ...(e.next.length ? e.next.map((at, k) => el('span', 'run', `${k ? ' · ' : ''}${when(at)}`)) : ['—']));
@@ -1348,13 +1348,16 @@ const PARTS = {
     ['Naming.Receipt', T('Belege', 'Receipts'), 'text', '{MM}_{YYYY}_Rechnung_{Quelle}_{Nr}'],
     ['Naming.Travel', T('Reisekosten', 'Travel expenses'), 'text', '{MM}_{YYYY}_Reisekosten_{Art}'],
     ['Naming.Invoice', T('Kundenrechnung', 'Customer invoice'), 'text', '{MM}_{YYYY}_Rechnung_{Nr}'],
-    ['Naming.WorkLog', T('Zeitnachweis', 'Work log'), 'text', '{MM}_{YYYY}_Rechnung_{Nr}_WorkLog'],
+    ['Naming.WorkLog', T('Zeitnachweis', 'Work log'), 'text', '{MM}_{YYYY}_Rechnung_{Nr}_Zeitnachweis'],
   ]]],
   // Where the bookkeeping is done: sevDesk or DATEV, with what each needs to be reached.
   accounting: [[T('Buchhaltung', 'Accounting'), [
-    ['Accounting.Provider', T('Anbieter', 'Provider'), 'choice', [['sevdesk', 'sevDesk'], ['datev', 'DATEV']]],
+    ['Accounting.Provider', T('Anbieter', 'Provider'), 'choice', [['sevdesk', 'sevDesk'], ['datev-mail', T('DATEV (E-Mail)', 'DATEV (e-mail)')], ['datev', T('DATEV (API, experimentell)', 'DATEV (API, experimental)')]]],
   ]], ['sevdesk', [
     ['HarvestInvoice.SevDesk.Username', T('sevDesk-Benutzer', 'sevDesk user')], ['HarvestInvoice.SevDesk.Password', T('sevDesk-Passwort', 'sevDesk password'), 'secret', 2],
+  ]], ['datev-mail', [
+    ['Accounting.DatevMail.Incoming', T('Adresse Rechnungseingang', 'Address for invoices received')],
+    ['Accounting.DatevMail.Outgoing', T('Adresse Rechnungsausgang', 'Address for invoices sent')],
   ]], ['datev', [
     ['Datev.Sandbox', T('Testumgebung (Sandbox)', 'Test environment (sandbox)'), 'bool', true],
     BREAK,
@@ -1612,8 +1615,10 @@ const NOTES = {
   accounting: {
     sevdesk: ['Belege gehen per Mail an die sevDesk-Autobox (E-Mail › Belege); die Kundenrechnung entsteht als Entwurf in sevDesk.',
       'Receipts are mailed to the sevDesk Autobox (E-mail › Receipts); the customer invoice is drafted in sevDesk.'],
-    datev: ['Belege gehen per Schnittstelle in Belege online des gewählten Mandanten. Die Weiterleitungs-URL genau wie im DATEV Developer Portal.',
-      'Receipts go by the interface into the chosen client\'s Belege online. The redirect URL exactly as in the DATEV Developer Portal.'],
+    'datev-mail': ['Belege gehen per Mail an die Adresse für Rechnungseingang deines Mandanten in Belege online, statt an die sevDesk-Autobox. Die Kundenrechnung entsteht hier (Kundenrechnung › Rechnung schreiben) und geht an den Kunden und an die Adresse für Rechnungsausgang. Deine Absenderadresse muss bei DATEV für den Mandanten freigeschaltet sein.',
+      'Receipts are mailed to your client\'s address for invoices received in Belege online, instead of the sevDesk Autobox. The customer invoice is written here (Invoice › Write the invoice) and goes to the customer and to the address for invoices sent. Your sender address must be allowed at DATEV for the client.'],
+    datev: ['Experimentell, nur in der Testumgebung erprobt. Belege gehen per Schnittstelle in Belege online des gewählten Mandanten. Die Weiterleitungs-URL genau wie im DATEV Developer Portal.',
+      'Experimental, tried in the test environment only. Receipts go by the interface into the chosen client\'s Belege online. The redirect URL exactly as in the DATEV Developer Portal.'],
   },
   archive: ['Belege und Kundenrechnungen zusätzlich per rclone ablegen – iCloud Drive, Google Drive oder jeder andere Speicher mit rclone-Remote auf dem Pi (rclone config). {YYYY} und {MM} stehen für Jahr und Monat. Belege: Vorhandenes bleibt, die neue Datei heißt dann „… (1).pdf“. Rechnungen: Rechnung und Zeitnachweis unter ihrer Nummer, 11_2026_Rechnung_0203.pdf, nur einmal.',
     'Receipts and invoices also stored with rclone – iCloud Drive, Google Drive or any other storage with an rclone remote on the Pi (rclone config). {YYYY} and {MM} stand for year and month. Receipts: what is there stays, the new file is then called “… (1).pdf”. Invoices: invoice and work log under its number, 11_2026_Rechnung_0203.pdf, once only.'],
@@ -1636,7 +1641,7 @@ function renderSettings() {
     const children = [];
     for (const [title, fields] of PARTS[part]) {
       // Accounting: the provider's own fields, not the other's.
-      if (part === 'accounting' && (title === 'sevdesk' || title === 'datev')) {
+      if (part === 'accounting' && (title === 'sevdesk' || title === 'datev' || title === 'datev-mail')) {
         if (title === (cfg.Accounting?.Provider || 'sevdesk')) {
           children.push(el('fieldset', 'grid', ...fields.map((f) => field(cfg, f))));
           if (title === 'datev') children.push(renderDatev());
@@ -1653,13 +1658,13 @@ function renderSettings() {
       if (part === 'staff') children.push(renderStaff(cfg));
       if (fields.length) children.push(el('fieldset', 'grid', ...fields.map((f) => field(cfg, f))));
       if (part === 'mail' && title === RECEIPTS_MAIL) {
-        children.push(el('p', 'muted', T('An diese Adresse gehen die Belege (Apple, Amazon, Vodafone, Weitere Rechnungen, Reisekosten), mit sevDesk an die Autobox. Kopie: optional, eine weitere Adresse. Mit DATEV gehen die Belege per Schnittstelle, nicht per Mail.',
-          'The receipts are mailed here (Apple, Amazon, Vodafone, further invoices, travel expenses), with sevDesk to the Autobox. Copy: optional, one more address. With DATEV the receipts go by the interface, not by mail.')));
+        children.push(el('p', 'muted', T('An diese Adresse gehen die Belege (Apple, Amazon, Vodafone, Weitere Rechnungen, Reisekosten), mit sevDesk an die Autobox. Kopie: optional, eine weitere Adresse. Mit DATEV (E-Mail) gehen sie an die Adresse für Rechnungseingang unter Buchhaltung, mit DATEV (API) per Schnittstelle.',
+          'The receipts are mailed here (Apple, Amazon, Vodafone, further invoices, travel expenses), with sevDesk to the Autobox. Copy: optional, one more address. With DATEV (e-mail) they go to the address for invoices received under Accounting, with DATEV (API) by the interface.')));
       }
       if (part === 'company') children.push(renderLogo());
       if (part === 'naming') children.push(renderNamingPreview(cfg));
     }
-    const note = part === 'accounting' ? NOTES.accounting[cfg.Accounting?.Provider === 'datev' ? 'datev' : 'sevdesk'] : NOTES[part];
+    const note = part === 'accounting' ? NOTES.accounting[cfg.Accounting?.Provider || 'sevdesk'] ?? NOTES.accounting.sevdesk : NOTES[part];
     if (note) children.push(el('p', 'muted', T(...note)));
     if (part === 'mail') children.push(renderMailboxes(cfg));
     if (part === 'mailrules') children.unshift(renderRules(cfg));
@@ -1849,8 +1854,8 @@ function renderNeeds() {
     if (note) note.textContent = buttons.map(missing).find(Boolean) || '';
   };
   // With DATEV the customer invoices are off, all of them: the tab greyed, its buttons too.
-  const invoicesOff = cfg.Accounting?.Provider === 'datev';
-  const offNote = T('Mit DATEV noch nicht – Kundenrechnungen nur mit sevDesk', 'Not with DATEV yet – customer invoices only with sevDesk');
+  const invoicesOff = (cfg.Accounting?.Provider || '').startsWith('datev');
+  const offNote = T('Mit DATEV aus – die Rechnung entsteht hier', 'Off with DATEV – the invoice is written here');
   $('tab-invoice').classList.toggle('invoices-off', invoicesOff);
   $('invoice-off').hidden = true; // with DATEV, sevDesk's ways are not shown: nothing to say of them
   $('billing').hidden = !invoicesOff;

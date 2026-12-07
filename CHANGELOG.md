@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that uses it; while it fails, a red ⚠ "Verbindung abgelaufen" beneath Apple's buttons and a ⚠ at
   Apple's schedule entry, the
   error and `rclone config reconnect …` on hovering it, a click to try again.
+- **DATEV (E-Mail)**, a third choice under *Settings › Accounting*: the receipts mailed to the
+  client's address for *Rechnungseingang* in Belege online instead of sevDesk's Autobox, the
+  customer invoice written here mailed to the customer and to the address for
+  *Rechnungsausgang* — no API, no approval by DATEV, no sevDesk. The APIs' way is now *DATEV (API,
+  experimental)*.
+- **The work log is named Zeitnachweis**: `11_2026_Rechnung_0203_Zeitnachweis.pdf` by default;
+  those named `…_WorkLog.pdf` before are still read, and not stored a second time.
 - **File names of one's own**: *Settings › File names*, a template per kind — receipts, travel
   expenses, customer invoice, work log — with `{MM}`, `{YYYY}`, `{Quelle}`, `{Nr}`, `{Art}`, and
   beneath them what each names, as it is typed. The storage, the number scan, the check for

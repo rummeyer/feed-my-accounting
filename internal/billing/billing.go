@@ -64,7 +64,7 @@ type Issued struct {
 
 // Done says all its ways are gone.
 func (i Issued) Done(cfg *config.Config) bool {
-	return i.Mailed && (i.Datev || cfg.Accounting.Provider != "datev") && i.Stored
+	return i.Mailed && (i.Datev || !cfg.UsesDatev()) && i.Stored
 }
 
 type State struct {
@@ -197,7 +197,7 @@ func Build(cfg *config.Config, d *Draft, number string, issued time.Time) (einvo
 	}
 	if wl, err := os.ReadFile(d.WorkLog); err == nil && len(wl) > 0 {
 		inv.Texts = append(inv.Texts, "Der Leistungsnachweis befindet sich im Anhang.")
-		inv.Attachments = []einvoice.Attachment{{Name: firstOf(number, "Entwurf") + "_WorkLog.pdf", Data: wl}}
+		inv.Attachments = []einvoice.Attachment{{Name: firstOf(number, "Entwurf") + "_Zeitnachweis.pdf", Data: wl}}
 	}
 	inv.Texts = append(inv.Texts, "Vielen Dank.")
 	if c.Rate <= 0 {
@@ -409,11 +409,23 @@ func Send(cfg *config.Config, number string) (Issued, error) {
 		is.Mailed = err == nil
 		note("mailed to "+is.To, err)
 	}
-	if !is.Datev && cfg.Accounting.Provider == "datev" {
+	if !is.Datev && cfg.Accounting.Provider == config.ProviderDatev {
 		dc := cfg.Datev
 		err := datev.For(cfg.Dir).Upload(dc, dc.Client, name, pdf, datev.InvoiceSent, "Rechnung "+is.Number+" · "+is.Client)
 		is.Datev = err == nil
 		note("uploaded to DATEV", err)
+	}
+	if !is.Datev && cfg.DatevByMail() {
+		// The invoice alone — its work log inside the XRechnung — to the client's address for
+		// invoices sent.
+		to := strings.TrimSpace(cfg.Accounting.DatevMail.Outgoing)
+		err := errors.New("keine DATEV-Adresse für Rechnungsausgang (Einstellungen › Buchhaltung)")
+		if to != "" {
+			err = email.SendMail(cfg.Mail, email.Mail{To: to, Subject: fmt.Sprintf("Rechnung %s – %s", is.Number, is.Client),
+				Text: "Rechnung " + is.Number + " an " + is.Client + ".", Attachments: []email.Attachment{{Filename: name, Data: pdf}}})
+		}
+		is.Datev = err == nil
+		note("mailed to DATEV", err)
 	}
 	if !is.Stored {
 		err := archive.ArchiveInvoice(cfg.Archive, name, pdf)

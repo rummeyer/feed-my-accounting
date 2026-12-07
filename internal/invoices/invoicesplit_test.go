@@ -79,7 +79,7 @@ func TestInvoicesInTakesTheWorkLogApart(t *testing.T) {
 	msg := email.Message{MessageID: "c", Subject: "Kopie von Rechnung Nr. 0205", Date: time.Date(2027, 1, 2, 9, 0, 0, 0, time.Local),
 		Attachments: []email.Attachment{{Filename: "0205.pdf", Data: combinedPDF(t, "Rechnung Nr. 0205", "Zeitnachweis 12/2026", "Kunde")}}}
 	got := invoicesIn(rule, []email.Message{msg})
-	if len(got) != 2 || got[0].File.Filename != "12_2026_Rechnung_0205_WorkLog.pdf" || !got[0].WorkLog ||
+	if len(got) != 2 || got[0].File.Filename != "12_2026_Rechnung_0205_Zeitnachweis.pdf" || !got[0].WorkLog ||
 		got[1].File.Filename != "12_2026_Rechnung_0205.pdf" || got[1].WorkLog {
 		t.Fatalf("got %+v", got)
 	}
