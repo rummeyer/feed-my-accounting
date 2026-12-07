@@ -54,8 +54,9 @@ type Issued struct {
 	To     string    `json:"to"`
 	Gross  int64     `json:"gross"` // cents
 	At     time.Time `json:"at"`
-	File   string    `json:"file"`    // the invoice, kept here
-	Log    string    `json:"workLog"` // its work log, kept here
+	File   string    `json:"file"`           // the invoice, kept here
+	Log    string    `json:"workLog"`        // its work log, kept here
+	Mail   string    `json:"mail,omitempty"` // the customer's PDF, invoice and work log in one, kept here
 	Mailed bool      `json:"mailed"`
 	Datev  bool      `json:"datev"`
 	Stored bool      `json:"stored"`
@@ -335,10 +336,18 @@ func Issue(cfg *config.Config, configPath string) (Issued, error) {
 		mu.Unlock()
 		return Issued{}, err
 	}
+	// The customer's PDF: the work log behind the invoice, in one, as sevDesk's came. Not to be
+	// made: the two apart, as before.
+	mailFile := ""
 	if wl, err := os.ReadFile(d.WorkLog); err == nil {
 		os.WriteFile(logFile, wl, 0o600)
+		if both, err := einvoice.PDFWith(inv, logo(cfg), now, wl); err != nil {
+			Log.Printf("WARNING: invoice %s and its work log not in one PDF, sent apart: %v", number, err)
+		} else if err := os.WriteFile(filepath.Join(folder(cfg), "mail_"+name), both, 0o600); err == nil {
+			mailFile = filepath.Join(folder(cfg), "mail_"+name)
+		}
 	}
-	is := Issued{Number: number, Month: d.Month, Client: c.Name, To: c.Email, Gross: inv.Gross(), At: now, File: file, Log: logFile}
+	is := Issued{Number: number, Month: d.Month, Client: c.Name, To: c.Email, Gross: inv.Gross(), At: now, File: file, Log: logFile, Mail: mailFile}
 	s.Issued = append(s.Issued, is)
 	s.Draft = nil
 	if err := save(cfg, s); err != nil {
@@ -398,8 +407,12 @@ func Send(cfg *config.Config, number string) (Issued, error) {
 	if !is.Mailed {
 		err := cerr
 		if err == nil {
+			// One PDF, the work log behind the invoice, under the invoice's name; without it, the
+			// two apart.
 			files := []email.Attachment{{Filename: name, Data: pdf}}
-			if len(wl) > 0 {
+			if both, err := os.ReadFile(is.Mail); is.Mail != "" && err == nil {
+				files = []email.Attachment{{Filename: name, Data: both}}
+			} else if len(wl) > 0 {
 				files = append(files, email.Attachment{Filename: logName, Data: wl})
 			}
 			m := email.Mail{To: c.Email, Cc: joinList(c.CC, cfg.Company.Email), Subject: mailSubject(cfg, c, *is),
@@ -416,8 +429,8 @@ func Send(cfg *config.Config, number string) (Issued, error) {
 		note("uploaded to DATEV", err)
 	}
 	if !is.Datev && cfg.DatevByMail() {
-		// The invoice alone — its work log inside the XRechnung — to the client's address for
-		// invoices sent.
+		// The invoice alone, without the work log's pages, to the client's address for invoices
+		// sent.
 		to := strings.TrimSpace(cfg.Accounting.DatevMail.Outgoing)
 		err := errors.New("keine DATEV-Adresse für Rechnungsausgang (Einstellungen › Buchhaltung)")
 		if to != "" {

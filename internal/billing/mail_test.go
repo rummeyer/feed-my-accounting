@@ -2,12 +2,26 @@ package billing
 
 import (
 	"bufio"
+	"bytes"
+	"context"
+	"encoding/base64"
+	"io"
+	"mime"
+	"mime/multipart"
 	"net"
+	"net/mail"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"feed-my-accounting/internal/config"
+	"feed-my-accounting/internal/einvoice"
+	"feed-my-accounting/internal/harvest"
+
+	"github.com/pdfcpu/pdfcpu/pkg/api"
 )
 
 // fakeSMTP takes mails as a server without TLS or login would, each one's recipients and data
@@ -86,17 +100,55 @@ func (f *fakeSMTP) serve(c net.Conn) {
 	}
 }
 
-// Issued with DATEV by mail: the customer gets the invoice and its Zeitnachweis with the mail's
-// text; DATEV's address for invoices sent the invoice alone.
+// attachments are a mail's attached files by name, decoded.
+func attachments(t *testing.T, data string) map[string][]byte {
+	t.Helper()
+	msg, err := mail.ReadMessage(strings.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, params, err := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string][]byte{}
+	r := multipart.NewReader(msg.Body, params["boundary"])
+	for {
+		part, err := r.NextPart()
+		if err != nil {
+			break
+		}
+		if name := part.FileName(); name != "" {
+			raw, _ := io.ReadAll(part)
+			data, err := base64.StdEncoding.DecodeString(strings.Join(strings.Fields(string(raw)), ""))
+			if err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			out[name] = data
+		}
+	}
+	return out
+}
+
+// Issued with DATEV by mail: the customer gets one PDF — the invoice, the XRechnung inside, and
+// its Zeitnachweis behind — with the mail's text, as sevDesk's came; DATEV's address for invoices
+// sent the invoice alone; kept apart, the two.
 func TestIssueMailsCustomerAndDatev(t *testing.T) {
 	f, host, port := startSMTP(t)
 	cfg := testConfig(t)
 	cfg.Accounting.Provider = config.ProviderDatevMail
 	cfg.Accounting.DatevMail.Outgoing = "ausgang@example.com"
 	cfg.Mail.SMTPHost, cfg.Mail.SMTPPort, cfg.Mail.From = host, port, "max@example.com"
-	draft(t, cfg)
+	d := draft(t, cfg)
+	from := time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local)
+	wl, err := harvest.WorkLog("Muster Consulting GmbH", "", from, from.AddDate(0, 1, -1),
+		[]harvest.Entry{{Date: from.AddDate(0, 0, 2), Client: "Acme GmbH", Project: "Beratung", Task: "Architektur", Person: "Max Mustermann", Notes: "Prüfung", Hours: 8, Billable: true}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(d.WorkLog, wl, 0o600)
 	is, err := Issue(cfg, "")
-	if !is.Mailed || !is.Datev {
+	if !is.Mailed || !is.Datev || is.Mail == "" {
 		t.Fatalf("issued: %+v %v", is, err)
 	}
 	f.mu.Lock()
@@ -108,15 +160,32 @@ func TestIssueMailsCustomerAndDatev(t *testing.T) {
 	if customer.to[0] != "rechnung@acme.example" || datev.to[0] != "ausgang@example.com" {
 		t.Errorf("to %v and %v", customer.to, datev.to)
 	}
-	for _, want := range []string{"11_2026_Rechnung_0001.pdf", "11_2026_Rechnung_0001_Zeitnachweis.pdf"} {
-		if !strings.Contains(customer.data, want) {
-			t.Errorf("the customer's mail without %q", want)
-		}
-	}
 	if !strings.Contains(customer.data, "Subject: =?UTF-8?q?Rechnung_0001_=E2=80=93_Muster_Consulting_GmbH?=") || !strings.Contains(customer.data, "Zeitnachweis") || !strings.Contains(customer.data, "November 2026") {
-		t.Error("the customer's mail: its text")
+		t.Error("the customer's mail: its subject and text")
 	}
-	if !strings.Contains(datev.data, "11_2026_Rechnung_0001.pdf") || strings.Contains(datev.data, "Zeitnachweis.pdf") {
+	got := attachments(t, customer.data)
+	both, ok := got["11_2026_Rechnung_0001.pdf"]
+	if len(got) != 1 || !ok {
+		t.Fatalf("the customer's attachments: %d", len(got))
+	}
+	invoice, _ := os.ReadFile(is.File)
+	pages := func(pdf []byte) int {
+		n, err := api.PageCount(context.Background(), bytes.NewReader(pdf), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if pages(both) != pages(invoice)+pages(wl) {
+		t.Errorf("one PDF: %d pages, the invoice %d, the work log %d", pages(both), pages(invoice), pages(wl))
+	}
+	if x, err := einvoice.XMLFromPDF(both); err != nil || !strings.Contains(string(x), "<ram:ID>0001</ram:ID>") {
+		t.Errorf("the XRechnung in the customer's PDF: %v", err)
+	}
+	if dir := os.Getenv("EINVOICE_SAMPLE"); dir != "" {
+		os.WriteFile(filepath.Join(dir, "sample-with-worklog.pdf"), both, 0o644)
+	}
+	if got := attachments(t, datev.data); len(got) != 1 || pages(got["11_2026_Rechnung_0001.pdf"]) != pages(invoice) {
 		t.Error("DATEV's mail: the invoice alone")
 	}
 }

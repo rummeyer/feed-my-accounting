@@ -474,7 +474,9 @@ are skipped, and *Closing* expects no sevDesk draft.
 The invoice is an **e-invoice** as German businesses must send them: a PDF/A-3 with its
 XRechnung inside (`xrechnung.xml`, UN/CEFACT CII, XRechnung 3.0 — ZUGFeRD / Factur-X with the
 profile XRECHNUNG), in the look of the invoices sevDesk made, Open Sans embedded. The work log
-goes along inside the XRechnung too. Every push checks a sample invoice with made-up data in CI:
+goes along inside the XRechnung too, and in Liberation Sans (Helvetica's measures, SIL OFL)
+embedded, so it can stand behind the invoice in one PDF/A-3. Every push checks a sample invoice
+with made-up data in CI, alone and with its work log behind it:
 the XRechnung by [KoSIT's validator](https://github.com/itplr-kosit/validator) with the official
 XRechnung configuration, the PDF by [veraPDF](https://verapdf.org) as PDF/A-3b — neither needs
 anything on the Pi.
@@ -493,7 +495,7 @@ the configuration, readable by its owner only, and renewed by itself; *Abmelden*
 revoke it.
 
 
-The mail it goes to the customer with is set beneath, under *Mail to the customer*: subject and text, with `{Nr}` the number, `{Monat}` month and year, `{Betrag}` the gross sum, `{Kunde}`, `{Firma}` and `{Ansprechpartner}` — empty, a short default. Attached: the invoice, the XRechnung inside, and its Zeitnachweis.
+The mail it goes to the customer with is set beneath, under *Mail to the customer*: subject and text, with `{Nr}` the number, `{Monat}` month and year, `{Betrag}` the gross sum, `{Kunde}`, `{Firma}` and `{Ansprechpartner}` — empty, a short default. Attached: one PDF, as sevDesk's came — the invoice, the XRechnung inside, with its Zeitnachweis behind it, still a PDF/A-3. DATEV's address for *Rechnungsausgang* gets the invoice alone; the storage keeps the two as two files.
 
 ```yaml
 invoice-mail:

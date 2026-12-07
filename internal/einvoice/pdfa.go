@@ -5,6 +5,7 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"io"
 	"strings"
 	"time"
 
@@ -32,6 +33,29 @@ func PDF(inv Invoice, logo *Logo, at time.Time) ([]byte, error) {
 	page, err := Render(inv, logo, at)
 	if err != nil {
 		return nil, err
+	}
+	if inv.Number == "" {
+		return page, nil
+	}
+	return Hybrid(page, CII(inv), inv.Title, inv.Seller.Name, at)
+}
+
+// PDFWith is the invoice as PDF with more pages behind it — its work log — in one hybrid
+// PDF/A-3, the XRechnung inside, as sevDesk's invoices came: what the customer gets. The pages
+// behind must have their fonts embedded, as PDF/A asks.
+func PDFWith(inv Invoice, logo *Logo, at time.Time, behind []byte) ([]byte, error) {
+	page, err := Render(inv, logo, at)
+	if err != nil {
+		return nil, err
+	}
+	if len(behind) > 0 {
+		var out bytes.Buffer
+		conf := model.NewDefaultConfiguration()
+		conf.ValidationMode = model.ValidationRelaxed
+		if err := api.MergeRaw(context.Background(), []io.ReadSeeker{bytes.NewReader(page), bytes.NewReader(behind)}, &out, false, conf); err != nil {
+			return nil, fmt.Errorf("PDF: the work log behind: %w", err)
+		}
+		page = out.Bytes()
 	}
 	if inv.Number == "" {
 		return page, nil

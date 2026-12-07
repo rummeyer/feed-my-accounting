@@ -52,7 +52,9 @@ jobs:
           go-version-file: go.mod
 
       - name: Sample invoice
-        run: mkdir -p out && EINVOICE_SAMPLE=$PWD/out go test ./internal/einvoice -run TestPDFCarriesItsXRechnung -count=1
+        run: |
+          mkdir -p out && EINVOICE_SAMPLE=$PWD/out go test ./internal/einvoice -run TestPDFCarriesItsXRechnung -count=1
+          EINVOICE_SAMPLE=$PWD/out go test ./internal/billing -run TestIssueMailsCustomerAndDatev -count=1
 
       - name: XRechnung (KoSIT validator)
         run: |
@@ -65,6 +67,9 @@ jobs:
             echo "XRechnung: rejected"; grep -o '<rep:message[^>]*level="error"[^>]*>[^<]*' "$report" | head -40; exit 1; fi
 
       - name: PDF/A-3 (veraPDF)
+        # The invoice alone, and the customer's: its Zeitnachweis behind it in one.
         run: |
-          docker run --rm -v "$PWD/out:/data" verapdf/cli:v1.30.4 --flavour 3b --format text /data/sample.pdf | tee verapdf.txt
-          grep -q '^PASS' verapdf.txt || { docker run --rm -v "$PWD/out:/data" verapdf/cli:v1.30.4 --flavour 3b --format text --verbose /data/sample.pdf | head -60; exit 1; }
+          for f in sample.pdf sample-with-worklog.pdf; do
+            docker run --rm -v "$PWD/out:/data" verapdf/cli:v1.30.4 --flavour 3b --format text /data/$f | tee verapdf.txt
+            grep -q '^PASS' verapdf.txt || { docker run --rm -v "$PWD/out:/data" verapdf/cli:v1.30.4 --flavour 3b --format text --verbose /data/$f | head -60; exit 1; }
+          done

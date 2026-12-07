@@ -2,6 +2,7 @@ package harvest
 
 import (
 	"bytes"
+	_ "embed"
 	"feed-my-accounting/internal/naming"
 	"fmt"
 	"sort"
@@ -11,6 +12,17 @@ import (
 	"feed-my-accounting/internal/pdfdoc"
 
 	"github.com/go-pdf/fpdf"
+)
+
+// logFamily is the work log's font, embedded — Liberation Sans, Helvetica's measures, SIL OFL:
+// so the work log can go behind the invoice in one PDF/A-3, which wants every font inside.
+const logFamily = "LiberationSans"
+
+var (
+	//go:embed fonts/LiberationSans-Regular.ttf
+	logRegular []byte
+	//go:embed fonts/LiberationSans-Bold.ttf
+	logBold []byte
 )
 
 // The work log is laid out as Harvest's detailed time report, in German: a head with the
@@ -57,7 +69,9 @@ func WorkLog(company, logo string, from, to time.Time, entries []Entry, budgets 
 	}
 	var tr func(string) string
 	doc := pdfdoc.New(func(pdf *fpdf.Fpdf) {
-		tr = pdf.UnicodeTranslatorFromDescriptor("") // cp1252: umlauts, €, –
+		pdf.AddUTF8FontFromBytes(logFamily, "", logRegular)
+		pdf.AddUTF8FontFromBytes(logFamily, "B", logBold)
+		tr = func(s string) string { return s } // the fonts take UTF-8 as it is
 		pdf.SetMargins(logMargin, logMargin, logMargin)
 		pdf.SetAutoPageBreak(false, 22) // room for the total and the page number
 		pdf.AliasNbPages("{nb}")
@@ -68,11 +82,11 @@ func WorkLog(company, logo string, from, to time.Time, entries []Entry, budgets 
 		})
 		pdf.SetFooterFunc(func() {
 			pdf.SetY(-19)
-			pdf.SetFont("Helvetica", "B", 9)
+			pdf.SetFont(logFamily, "B", 9)
 			pdf.SetTextColor(40, 40, 40)
 			pdf.CellFormat(186-logColumns[4].width, 5, "Summe", "", 0, "R", false, 0, "")
 			pdf.CellFormat(logColumns[4].width, 5, hours(total), "", 1, "R", false, 0, "")
-			pdf.SetFont("Helvetica", "", 9)
+			pdf.SetFont(logFamily, "", 9)
 			pdf.CellFormat(186, 6, fmt.Sprintf("Seite %d von {nb}", pdf.PageNo()), "", 0, "C", false, 0, "")
 		})
 	})
@@ -111,7 +125,7 @@ func WorkLogName(from time.Time, invoice string) string {
 func logHead(doc *pdfdoc.Doc, tr func(string) string, company, logo string, from, to time.Time, total, open, in, beyond float64, entries []Entry, left []budgetLine) error {
 	pdf := doc.Fpdf
 	pdf.SetTextColor(20, 20, 20)
-	pdf.SetFont("Helvetica", "B", 20)
+	pdf.SetFont(logFamily, "B", 20)
 	// The month in the title, as the runs name it: "Zeitnachweis 11/2026".
 	pdf.CellFormat(110, 10, fmt.Sprintf("Zeitnachweis %d/%d", from.Month(), from.Year()), "", 0, "L", false, 0, "")
 	bottom := logMargin + 12
@@ -132,7 +146,7 @@ func logHead(doc *pdfdoc.Doc, tr func(string) string, company, logo string, from
 		pdf.ImageOptions("logo", 210-logoRight-w, logoTop, w, h, false, options, 0, "")
 		bottom = max(bottom, logoTop+h)
 	} else {
-		pdf.SetFont("Helvetica", "", 16)
+		pdf.SetFont(logFamily, "", 16)
 		pdf.MultiCell(86, 7, tr(company), "", "R", false)
 		bottom = max(bottom, pdf.GetY())
 	}
@@ -151,7 +165,7 @@ func logHead(doc *pdfdoc.Doc, tr func(string) string, company, logo string, from
 	pdf.SetX(logMargin + 22)
 	if beyond > 0 {
 		// Beyond the budget: what is billed, and in red what is not.
-		pdf.SetFont("Helvetica", "B", 8)
+		pdf.SetFont(logFamily, "B", 8)
 		pdf.SetTextColor(20, 20, 20)
 		first, second := hours(in)+" Stunden abrechenbar, ", hours(beyond)+" Stunden nicht abrechenbar"
 		pdf.Write(5, first)
@@ -171,7 +185,7 @@ func logHead(doc *pdfdoc.Doc, tr func(string) string, company, logo string, from
 		pdf.SetX(logMargin + 22)
 		if line.Short {
 			// Little left, or none: red, as a warning on the page itself.
-			pdf.SetFont("Helvetica", "B", 8)
+			pdf.SetFont(logFamily, "B", 8)
 			pdf.SetTextColor(180, 30, 30)
 			pdf.MultiCell(70, 5, tr(line.Text), "", "L", false)
 			pdf.SetTextColor(20, 20, 20)
@@ -240,14 +254,14 @@ func budgetLines(budgets []Budget) []budgetLine {
 
 // label writes a field's label, small and grey.
 func label(pdf *fpdf.Fpdf, text string, width float64) {
-	pdf.SetFont("Helvetica", "", 9)
+	pdf.SetFont(logFamily, "", 9)
 	pdf.SetTextColor(90, 90, 90)
 	pdf.CellFormat(width, 5, text, "", 0, "L", false, 0, "")
 }
 
 // bold writes a field's value, bold and dark, wrapped to width.
 func bold(pdf *fpdf.Fpdf, text string, width, size float64) {
-	pdf.SetFont("Helvetica", "B", size)
+	pdf.SetFont(logFamily, "B", size)
 	pdf.SetTextColor(20, 20, 20)
 	pdf.MultiCell(width, 5, text, "", "L", false)
 }
@@ -256,7 +270,7 @@ func bold(pdf *fpdf.Fpdf, text string, width, size float64) {
 func tableHead(pdf *fpdf.Fpdf, tr func(string) string) {
 	pdf.SetFillColor(240, 240, 240)
 	pdf.SetDrawColor(220, 220, 220)
-	pdf.SetFont("Helvetica", "", logFont)
+	pdf.SetFont(logFamily, "", logFont)
 	pdf.SetTextColor(60, 60, 60)
 	pdf.SetX(logMargin)
 	for i, c := range logColumns {
@@ -273,7 +287,7 @@ func tableHead(pdf *fpdf.Fpdf, tr func(string) string) {
 func dayRow(pdf *fpdf.Fpdf, date time.Time, sum float64) {
 	pdf.SetFillColor(240, 240, 240)
 	pdf.SetDrawColor(220, 220, 220)
-	pdf.SetFont("Helvetica", "", logFont)
+	pdf.SetFont(logFamily, "", logFont)
 	pdf.SetTextColor(40, 40, 40)
 	pdf.SetX(logMargin)
 	last := logColumns[len(logColumns)-1].width
@@ -284,7 +298,7 @@ func dayRow(pdf *fpdf.Fpdf, date time.Time, sum float64) {
 // cells is each column's lines of an entry, wrapped to its width; the project's with the note
 // beneath it, after an empty line's worth of space.
 func cells(pdf *fpdf.Fpdf, tr func(string) string, e Entry) [][]string {
-	pdf.SetFont("Helvetica", "", logFont)
+	pdf.SetFont(logFamily, "", logFont)
 	wrap := func(text string, width float64) []string { return wrapText(pdf, tr, text, width-2.4) }
 	project := wrap(projectName(e), logColumns[1].width)
 	if note := noteOf(e); note != "" {
