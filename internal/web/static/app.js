@@ -2033,7 +2033,7 @@ function renderMailboxes(cfg) {
   const list = el('ul', 'rows staff mailboxes', ...boxes.map((box, i) => {
     const user = el('input', 'grow');
     user.value = box.Username ?? '';
-    user.placeholder = T('Adresse, z. B. max@example.de', 'Address, e.g. max@example.com');
+    user.placeholder = T('Adresse', 'Address');
     user.autocomplete = 'off';
     user.setAttribute('aria-label', T('Adresse', 'Address'));
     user.addEventListener('input', () => { box.Username = user.value.trim(); refreshSave(); });
@@ -2111,7 +2111,7 @@ function renderProposals() {
 function renderRules(cfg) {
   cfg.MailReceipts ??= {};
   cfg.MailReceipts.Rules ??= [];
-  return ruleList(cfg.MailReceipts.Rules, T('Name, z. B. Strato', 'Name, e.g. Strato'), T('Absender-Domain, z. B. strato.de', 'Sender domain, e.g. strato.de'),
+  return ruleList(cfg.MailReceipts.Rules, T('Name', 'Name'), T('Absender-Domain', 'Sender domain'),
     T('Je Regel: Mails von diesen Absender-Domains (mehrere mit Komma), deren Betreff das Wort enthält, mit ihren PDF-Anhängen – benannt wie die übrigen Belege, 11_2026_Rechnung_Strato_03112026.pdf. Was schon gesendet ist, geht nicht noch einmal. Betreff und PDF-Name leer: jede Mail, jedes PDF. Für den Zeitplan: „Weitere Rechnungen abholen“.',
       'Per rule: mails from these sender domains (several with commas) whose subject contains the word, with their PDF attachments – named as the other receipts, 11_2026_Rechnung_Strato_03112026.pdf. What was sent already does not go again. Subject and PDF name empty: any mail, any PDF. For the schedule: “Fetch further invoices”.'));
 }
@@ -2123,7 +2123,7 @@ function renderRules(cfg) {
 function renderInvoiceRules(cfg) {
   cfg.InvoiceMails ??= {};
   cfg.InvoiceMails.Rules ??= [];
-  return ruleList(cfg.InvoiceMails.Rules, T('Kunde, Korrespondent in Paperless', 'Customer, correspondent in Paperless'), T('Absender-Domain, z. B. sevdesk.de', 'Sender domain, e.g. sevdesk.de'),
+  return ruleList(cfg.InvoiceMails.Rules, T('Kunde, Korrespondent in Paperless', 'Customer, correspondent in Paperless'), T('Absender-Domain', 'Sender domain'),
     T('Je Regel ein Kunde: Mails von diesen Absender-Domains (mehrere mit Komma), deren Betreff das enthält – „Kopie von Rechnung“, oder „Bestellung Nr. 4500012345“ für einen Kunden. Die Nummer kommt aus dem PDF-Namen (0203.pdf), sonst aus dem Betreff („Nr. 0203“); der Monat aus dem Zeitnachweis der Mail, sonst aus ihrem Datum. Der Zeitnachweis selbst ist keine Rechnung: er geht nur in den Ordner, wenn er dort fehlt. Für den Zeitplan: „Kundenrechnungen aus dem Postfach ablegen“ – sieht den laufenden Monat und den davor an.',
       'A customer per rule: mails from these sender domains (several with commas) whose subject contains this – “Kopie von Rechnung”, or “Bestellung Nr. 4500012345” for one customer. The number comes from the PDF\'s name (0203.pdf), else from the subject (“Nr. 0203”); the month from the mail\'s work log, else from its date. The work log is no invoice: it only goes to the folder if missing there. For the schedule: “Store invoices from the mailbox” – it looks at the current month and the one before.'));
 }
