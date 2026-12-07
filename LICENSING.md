@@ -1,6 +1,7 @@
 # Licensing
 
 feed-my-accounting is **source-available**: its code is public, its use is licensed.
+The licensor is **Rummeyer Consulting GmbH**, which holds the rights to it.
 
 | Use | License | Cost |
 |---|---|---|
