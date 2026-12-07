@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **sevDesk's draft for the right client**: the contact is chosen by the client's name — before,
+  the first suggestion with *GmbH* and a customer number was taken, whatever its name, and one
+  without *GmbH* was not found. None or several alike: an error, no draft.
 - **The invoice written here, right after switching to DATEV:** the page showed it as soon as
   DATEV was chosen, before saving — the server, still on sevDesk, answered *only with DATEV*, and
   that stayed after saving. Now it shows as saved, and is loaded again once the provider changed.

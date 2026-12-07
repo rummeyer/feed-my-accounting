@@ -466,7 +466,9 @@ func openInvoiceForm(ctx context.Context) error {
 // Invoice form field setters
 // ---------------------------------------------------------------------------
 
-// selectClient types the client name and clicks the matching dropdown entry.
+// selectClient types the client name into sevDesk's contact search and clicks the suggestion
+// for exactly that client — by its name, not the first company offered. None or several alike:
+// an error, so no draft is made for the wrong client.
 func selectClient(ctx context.Context, clientName string) error {
 	if err := chromedp.Run(ctx,
 		chromedp.Click(`input[placeholder="Person oder Organisation"]`, chromedp.ByQuery),
@@ -477,19 +479,60 @@ func selectClient(ctx context.Context, clientName string) error {
 		return err
 	}
 
+	var texts []string
+	if err := chromedp.Run(ctx, chromedp.Evaluate(`[...document.querySelectorAll('li')].map(li => li.innerText)`, &texts)); err != nil {
+		return err
+	}
+	i, err := pickClient(texts, clientName)
+	if err != nil {
+		return err
+	}
 	var result string
-	chromedp.Run(ctx, chromedp.Evaluate(`(() => {
-		for (const li of document.querySelectorAll('li')) {
-			if (li.innerText.includes('GmbH') && li.innerText.includes('KND')) {
-				(li.querySelector('a') || li).click();
-				return 'ok: ' + li.innerText.trim().replace(/\n/g, ' ').substring(0, 80);
-			}
-		}
-		return 'not found';
-	})()`, &result))
+	chromedp.Run(ctx, chromedp.Evaluate(fmt.Sprintf(`(() => {
+		const li = document.querySelectorAll('li')[%d];
+		if (!li) return 'gone';
+		(li.querySelector('a') || li).click();
+		return 'ok: ' + li.innerText.trim().replace(/\n/g, ' ').substring(0, 80);
+	})()`, i), &result))
 	logger.Printf("Client: %s", result)
+	if !strings.HasPrefix(result, "ok") {
+		return fmt.Errorf("client %q: the suggestion went away", clientName)
+	}
 	time.Sleep(3 * time.Second)
 	return nil
+}
+
+// pickClient finds among the suggestions' texts the one for name: its first line the name, case
+// and spaces aside; else the one only whose first line holds it. Its index, or an error.
+func pickClient(texts []string, name string) (int, error) {
+	norm := func(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }
+	want := norm(name)
+	if want == "" {
+		return -1, errors.New("no client name")
+	}
+	exact, holds := -1, []int{}
+	for i, t := range texts {
+		first := norm(strings.SplitN(strings.TrimSpace(t), "\n", 2)[0])
+		switch {
+		case first == want:
+			if exact >= 0 {
+				return -1, fmt.Errorf("client %q: sevDesk has it twice", name)
+			}
+			exact = i
+		case strings.Contains(first, want):
+			holds = append(holds, i)
+		}
+	}
+	if exact >= 0 {
+		return exact, nil
+	}
+	if len(holds) == 1 {
+		return holds[0], nil
+	}
+	if len(holds) > 1 {
+		return -1, fmt.Errorf("client %q: several in sevDesk hold the name, none is it exactly", name)
+	}
+	return -1, fmt.Errorf("client %q not found among sevDesk's contacts", name)
 }
 
 // dismissDataDialog clicks "Abbrechen" on the "Daten übernehmen" dialog

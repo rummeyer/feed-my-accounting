@@ -826,7 +826,7 @@ DATEV) has no such store, so it takes everything from the client's fields.
 
 | Field on *Clients* | sevDesk draft | Invoice written here |
 |---|---|---|
-| Name (`name`) | Typed into sevDesk's contact search (*Person oder Organisation*); the first suggestion that is a company (*GmbH*) with a customer number (*KND-…*) is taken. sevDesk then fills in the address, VAT ID and terms of that contact. | The buyer's name |
+| Name (`name`) | Typed into sevDesk's contact search (*Person oder Organisation*); the suggestion named exactly so is taken (case and spaces aside), else the one only that holds the name. None, or several alike: no draft, an error instead. sevDesk then fills in the address, VAT ID and terms of that contact. | The buyer's name |
 | Address, VAT ID (`street`, `zip`, `city`, `vatId`) | not used — from sevDesk's contact | Buyer's address and VAT ID |
 | Buyer reference / Leitweg-ID (`buyerRef`) | Written into *Referenznummer* (as *Bestellung vom Käufer BT-13*) and into *Kundenreferenz* — what sevDesk needs for the E-Rechnung | BT-10, the buyer reference (required) |
 | Order number (`orderRef`) | Only if the buyer reference is empty: then it takes its place | BT-13, the order number — and BT-10 if the buyer reference is empty; named in the invoice's text and the mail's subject |
