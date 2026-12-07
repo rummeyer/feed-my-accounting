@@ -79,11 +79,11 @@ feed-my-accounting          # http://<host>:8595
 </p>
 
 <p align="center">
-  <img src="docs/cron.png" alt="The Schedule card: six jobs in the order they run next, each with its cron expression, its last run and the next ones — Fetch Apple invoices, Send travel expenses, Fetch Vodafone invoices, Invoice from Harvest, Fetch Amazon invoices, Fetch further invoices" width="380">
+  <img src="docs/cron.png" alt="The Schedule card: seven jobs in the order they run next, each with its cron expression, its last run and the next ones — Fetch Apple invoices, Fetch Vodafone invoices, Invoice: draft from Harvest, Fetch Amazon invoices, Fetch further invoices, Store invoices from the mailbox, Send travel expenses" width="380">
   <img src="docs/log.png" alt="The Log card: a run's live output and the three PDFs it made" width="380">
 </p>
 
-<p align="center"><sub>Screenshots with made-up customers, people and data — the logo is the author's company's. The page speaks German or English — the browser's language at first, then *DE | EN* at the top right; the PDFs and mails stay German, for the German books. Dark mode follows the system, or the switch beside it — sun, moon, half disc, as on rummeyer.com: <a href="docs/travel-dark.png">Travel in dark</a>, <a href="docs/invoice.png">Invoice</a>, <a href="docs/settings.png">Clients</a>, <a href="docs/company.png">Company and employees</a>, <a href="docs/einvoice-pdf.png">an invoice written here (draft)</a>, <a href="docs/worklog.png">a work log (Zeitnachweis)</a>, <a href="docs/login.png">the login</a>.</sub></p>
+<p align="center"><sub>Screenshots with made-up customers, people, data and logo. The page speaks German or English — the browser's language at first, then *DE | EN* at the top right; the PDFs and mails stay German, for the German books. Dark mode follows the system, or the switch beside it — sun, moon, half disc, as on rummeyer.com: <a href="docs/travel-dark.png">Travel in dark</a>, <a href="docs/settings.png">Clients</a>, <a href="docs/company.png">Company and employees</a>, <a href="docs/einvoice-pdf.png">an invoice written here (draft)</a>, <a href="docs/worklog.png">a work log (Zeitnachweis)</a>, <a href="docs/login.png">the login</a>.</sub></p>
 
 The program is a small web server — one Go binary, the page embedded — with a register card per area of work. It reads `config.yaml` afresh on every request, so edits by hand count at once.
 
@@ -686,7 +686,7 @@ the invoice itself is this upload.
 
 ## Module: mail-receipts
 
-<p align="center"><img src="docs/rules.png" alt="The rules on Receipts › Further invoices: Anthropic, Strato, the tax adviser by datev.de, a railway rule switched off — each with its sender domains, the word in the subject and in the PDF's name" width="760"></p>
+<p align="center"><img src="docs/rules.png" alt="The rules on Receipts › Further invoices, beneath the senders proposed and Look for new senders now: Anthropic, Strato, the tax adviser by datev.de, a railway rule switched off — each with its sender domains, the word in the subject and in the PDF's name" width="760"></p>
 
 The PDF invoices of senders without a module of their own, by rules set up on *Receipts › Further invoices* — no code for a new one. Each rule: a name, the sender's domains, and if need be what the subject and the PDF's name contain.
 
@@ -810,7 +810,7 @@ var contractTypes = map[string]string{
 Reads a month's hours of a client from the Harvest API and creates a draft invoice (Entwurf) for them in sevDesk via browser automation. The month is the current one, or the one given on the web interface (`10/2026`).
 
 <p align="center">
-  <img src="docs/worklog.png" alt="A Zeitnachweis for November 2026 with made-up entries: the company's logo at the top right, the period and its hours, and a table by day — Kunde Acme GmbH, Projekt with the times and notes beneath, Tätigkeit, Mitarbeiter Max Mustermann, Stunden" width="560">
+  <img src="docs/worklog.png" alt="A Zeitnachweis for November 2026 with made-up entries: the company's logo at the top right (here a made-up one), the period and its hours, and a table by day — Kunde Acme GmbH, Projekt with the times and notes beneath, Tätigkeit, Mitarbeiter Max Mustermann, Stunden" width="560">
 </p>
 
 <p align="center"><img src="docs/harvest.png" alt="From Harvest on the Invoice card: the month, Create from Harvest and Work log only; beneath, Manual entry opened — a work log PDF to drop in, Service from, Service to, Total hours and Create draft in sevDesk" width="760"></p>
@@ -890,7 +890,7 @@ Sent from sevDesk with a copy to yourself, each invoice comes back: *Kopie von R
 - goes to Paperless, if used: the rule's name — the customer — as correspondent, *Rechnung 0203 Acme GmbH* as title, the day of the mail as created, and the tags for invoices (`paperless.invoiceTags`, *Settings › Storage › Paperless*). Its work log too, as *Zeitnachweis zu Rechnung 0203 Acme GmbH*. Each once: a part taken from a PDF with both is known by that PDF
 - is mailed nowhere: the books have it from sevDesk
 
-<p align="center"><img src="docs/invoicemails.png" alt="From the mailbox on the Invoice card: the month, View PDFs and Store; beneath, the rules opened — Acme GmbH, sevdesk.de, Kopie von Rechnung — and the folders searched, INBOX" width="760"></p>
+<p align="center"><img src="docs/invoicemails.png" alt="From the mailbox on the Invoice card: the month, View PDFs and Store — off here, with neither storage nor Paperless set up; beneath, the rules opened — Acme GmbH, sevdesk.de, Kopie von Rechnung — and the folders searched, INBOX" width="760"></p>
 
 The schedule's run looks at the current month and the one before, an invoice sent on the first seen still; run daily, say `0 20 * * *`. The rules are on the card, behind *Regeln*:
 
