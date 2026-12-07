@@ -582,3 +582,4 @@ details.client h4 { font-size: 11px; letter-spacing: 2px; text-transform: upperc
 .billing .problem { color: var(--bad); }
 ul.rows.billing-issued li { flex-wrap: wrap; align-items: center; }
 ul.rows.billing-issued .ways { color: var(--muted); }
+.signature-box > button { margin: 2px 0 12px; }

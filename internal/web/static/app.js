@@ -925,7 +925,7 @@ function renderCalendar() {
   const first = (new Date(`${plan.month}-01T00:00:00`).getDay() + 6) % 7;
   for (let i = 0; i < first; i++) cells.push(el('div', 'day pad'));
   const today = new Date().toISOString().slice(0, 10);
-  for (const d of plan.days) {
+  for (const d of plan.days || []) {
     const classes = ['day', d.kind, d.clientNo && colourOf(d.clientNo), d.assigned && 'assigned', d.date === today && 'today', (d.missing || d.lodgingMissing) && 'fallback'].filter(Boolean).join(' ');
     const who = d.client ? el('span', 'who', d.client) : el('span', 'note', d.note || KIND_TEXT[d.kind] || '');
     // What the day is worth, each amount after its icon: meals, the drive, the night.
@@ -972,7 +972,7 @@ function renderTotals() {
   const t = plan.totals;
   // Clients abroad falling back to the inland rate: named once each, under the totals.
   const missing = new Map();
-  for (const d of plan.days) {
+  for (const d of plan.days || []) {
     if (d.missing) missing.set(`${d.client}|${d.missing}`, T(`${d.client}: Satz „${RATE_NAMES[d.missing]}“ fehlt — es gilt der Inlandssatz ${euro(d.meal)}`, `${d.client}: rate “${RATE_NAMES[d.missing]}” missing — the inland rate applies, ${euro(d.meal)}`));
     if (d.lodgingMissing) missing.set(`${d.client}|lodging`, T(`${d.client}: Satz „${RATE_NAMES.lodging}“ fehlt — es gilt der Inlandssatz ${euro(d.lodging)}`, `${d.client}: rate “${RATE_NAMES.lodging}” missing — the inland rate applies, ${euro(d.lodging)}`));
   }
@@ -1315,6 +1315,7 @@ const FOLDERS = T('Ordner, der Reihe nach', 'Folders, in order');
 const DEFAULT = T('Standard', 'default');
 // The mail part's second group: where the receipts are mailed.
 const RECEIPTS_MAIL = T('Belege', 'Receipts');
+const SIGNATURE = T('Signatur', 'Signature');
 
 // The settings as the config file has them, each where it is used: per part of the page, its
 // sections with field path, label, type. Only what all of them share is under Einstellungen.
@@ -1327,6 +1328,9 @@ const PARTS = {
     ['Company.Register', T('Registergericht und -nummer', 'Register court and number')], ['Company.Managers', T('Geschäftsführung', 'Managing directors')],
     BREAK,
     ['Company.BankName', T('Bank', 'Bank')], ['Company.IBAN', 'IBAN'], ['Company.BIC', 'BIC'],
+  ]], [SIGNATURE, [
+    // Its placeholder, the default, comes with the settings: sevDesk's signature.
+    ['Company.SignatureText', T('Signatur der Mails', "The mails' signature"), 'textarea', '', { rows: 16, defaultFrom: 'defaultSignature' }],
   ]]],
   staff: [[T('Mitarbeiter', 'Employees'), []]],
   mail: [[T('E-Mail', 'E-mail'), [
@@ -1470,6 +1474,8 @@ function setPath(obj, path, value) {
 // rerender, the page shown anew on a change; rows, a text area's height. A choice's option may
 // be { experimental: true }: offered with the experimental features on, or chosen already.
 function field(obj, [path, label, type, extra, opts = {}]) {
+  // A default the server knows, not the page: taken from the settings it sent.
+  if (opts.defaultFrom) extra = settings?.[opts.defaultFrom] ?? extra;
   if (type === 'break') return el('div', 'break');
   const value = getPath(obj, path);
   let input;
@@ -1633,14 +1639,14 @@ const NOTES = {
     'Receipts and invoices also stored with rclone – iCloud Drive, Google Drive or any other storage with an rclone remote on the Pi (rclone config). {YYYY} and {MM} stand for year and month. Receipts: what is there stays, the new file is then called “… (1).pdf”. Invoices: invoice and work log under its number, 11_2026_Rechnung_0203.pdf, once only.'],
   paperless: ['Für Belege und Kundenrechnungen. Gesendete Belege gehen zusätzlich an Paperless-ngx, mit dem Absender als Korrespondent, dem Datum aus dem Dateinamen und den Tags für Belege – etwa Firma, nach dem ein Workflow in Paperless ablegt. Die versendeten Kundenrechnungen (Kundenrechnung › Aus dem Postfach) bekommen den Kunden als Korrespondent und die Tags für Rechnungen. Ist Paperless nicht erreichbar (NAS aus), warten die Belege auf dem Pi und gehen hoch, sobald es wieder da ist; alle zehn Minuten wird es versucht. Das API-Token steht in Paperless unter Mein Profil.',
     'For receipts and invoices. Receipts sent also go to Paperless-ngx, with the sender as correspondent, the date from the file name and the tags for receipts – Firma, say, for a workflow in Paperless to file them by. The invoices sent (Invoice › From the mailbox) get the customer as correspondent and the tags for invoices. While Paperless cannot be reached (NAS off), the receipts wait on the Pi and go up once it is back; it is tried every ten minutes. The API token is in Paperless under My Profile.'],
-  invoicemail: ['Geht bei „Ausstellen & senden“ an den Kunden – an seine Rechnungsadresse, in Kopie an die unter Kunden und an die Firmen-E-Mail –, wie von sevDesk: Rechnung und Zeitnachweis in einem PDF (XRechnung darin) und der Zeitnachweis noch einmal einzeln. Platzhalter: {Nr} Rechnungsnummer, {Monat} Monat und Jahr, {Betrag} brutto, {Kunde}, {Bestellung} Bestellnummer, {Firma}, {Ansprechpartner} und {Signatur}: der Mail-Abschluss, zusammengesetzt aus Einstellungen › Firma (Gruß mit Ansprechpartner, Telefon, Mobil, E-Mail, Anschrift, Registergericht, USt-IdNr., Geschäftsführer). Ein Teil in [Klammern] entfällt, wenn ein Platzhalter darin leer ist. Leer: der Standard, sevDesks Text.',
-    'Goes to the customer at “Issue & send” – to their invoice address, a copy to the one under Clients and to the company e-mail –, as from sevDesk: invoice and work log in one PDF (the XRechnung inside) and the work log once more on its own. Placeholders: {Nr} invoice number, {Monat} month and year, {Betrag} gross, {Kunde}, {Bestellung} order number, {Firma}, {Ansprechpartner} and {Signatur}: the mail\'s closing, put together from Settings › Company (greeting with contact, phone, mobile, e-mail, address, register court, VAT ID, managing directors). A part in [brackets] goes if a placeholder in it is empty. Empty: the default, sevDesk\'s text.'],
+  invoicemail: ['Geht bei „Ausstellen & senden“ an den Kunden – an seine Rechnungsadresse, in Kopie an die unter Kunden und an die Firmen-E-Mail –, wie von sevDesk: Rechnung und Zeitnachweis in einem PDF (XRechnung darin) und der Zeitnachweis noch einmal einzeln. Platzhalter: {Nr} Rechnungsnummer, {Monat} Monat und Jahr, {Betrag} brutto, {Kunde}, {Bestellung} Bestellnummer, {Firma}, {Ansprechpartner} und {Signatur}: die Signatur aus Einstellungen › Firma. Ein Teil in [Klammern] entfällt, wenn ein Platzhalter darin leer ist. Leer: der Standard, sevDesks Text.',
+    'Goes to the customer at “Issue & send” – to their invoice address, a copy to the one under Clients and to the company e-mail –, as from sevDesk: invoice and work log in one PDF (the XRechnung inside) and the work log once more on its own. Placeholders: {Nr} invoice number, {Monat} month and year, {Betrag} gross, {Kunde}, {Bestellung} order number, {Firma}, {Ansprechpartner} and {Signatur}: the signature of Settings › Company. A part in [brackets] goes if a placeholder in it is empty. Empty: the default, sevDesk\'s text.'],
   advanced: ['Experimentell: DATEV (API) unter Buchhaltung – nur in der DATEV-Testumgebung erprobt, für echte Mandanten braucht es DATEVs Freigabe.',
     'Experimental: DATEV (API) under Accounting – tried in DATEV\'s test environment only, real clients need DATEV\'s approval.'],
   web: ['Nur im Heimnetz: nur Geräte mit privater Adresse (192.168.…, 10.…, localhost), auch bei versehentlich offenem Port. Aus: auch von außen, etwa über Caddy — aber nur, wenn ein Mitarbeiter ein Passwort hat, und nur mit Anmeldung. Hinter Caddy zählt die Adresse des Besuchers; Caddy in Docker (172.…) braucht das Proxy-Token, dasselbe wie im Caddyfile.',
     'Home network only: only devices with a private address (192.168.…, 10.…, localhost), even with the port open by mistake. Off: from outside too, through Caddy say — but only once an employee has a password, and only after logging in. Behind Caddy the visitor\'s address counts; Caddy in Docker (172.…) needs the proxy token, the same as in the Caddyfile.'],
-  advisor: ['„Steuerberater informieren“ auf Abschluss schickt diese Mail – an ihn, nicht an die Autobox; in Kopie (CC) und Blindkopie (BCC) an die Adressen darunter, wenn welche eingetragen sind, mehrere mit Komma. Absender leer: der aus E-Mail; Antworten gehen an „Antwort an“, wenn eingetragen. {MM}, {YYYY} und {MONAT} stehen für den Monat. Auf Wunsch hängt ein ZIP mit allen Belegen des Monats aus der Ablage an – nur mit rclone.',
-    '“Inform tax adviser” on Closing sends this mail – to him, not to the Autobox; a copy (CC) and a blind copy (BCC) to the addresses beneath, if set, several with commas. Sender empty: the one of Email; answers go to “Reply to”, if set. {MM}, {YYYY} and {MONAT} stand for the month. If asked, a zip of all of the month\'s receipts from the storage comes with it – with rclone only.'],
+  advisor: ['„Steuerberater informieren“ auf Abschluss schickt diese Mail – an ihn, nicht an die Autobox; in Kopie (CC) und Blindkopie (BCC) an die Adressen darunter, wenn welche eingetragen sind, mehrere mit Komma. Absender leer: der aus E-Mail; Antworten gehen an „Antwort an“, wenn eingetragen. {MM}, {YYYY} und {MONAT} stehen für den Monat, {Signatur} für die Signatur aus Einstellungen › Firma – im Standardtext ist sie nicht. Auf Wunsch hängt ein ZIP mit allen Belegen des Monats aus der Ablage an – nur mit rclone.',
+    '“Inform tax adviser” on Closing sends this mail – to him, not to the Autobox; a copy (CC) and a blind copy (BCC) to the addresses beneath, if set, several with commas. Sender empty: the one of Email; answers go to “Reply to”, if set. {MM}, {YYYY} and {MONAT} stand for the month, {Signatur} for the signature of Settings › Company – not in the default text. If asked, a zip of all of the month\'s receipts from the storage comes with it – with rclone only.'],
   notify: ['Aufs Handy kommt: ein Lauf aus dem Zeitplan, der fehlschlägt, und am Abschlusstag, welche Belege im Vormonat noch fehlen – nur von Quellen mit Zeitplan, die weder etwas gesendet noch nachgesehen haben. Die Anwendung legst du unter pushover.net/apps an; der User-Key steht auf pushover.net nach der Anmeldung.',
     'To the phone: a scheduled run that fails, and on the closing day which receipts last month is still missing – only of sources with a schedule that neither sent nor looked. Create the application at pushover.net/apps; the user key is on pushover.net once logged in.'],
 };
@@ -1674,7 +1680,8 @@ function renderSettings() {
         children.push(el('p', 'muted', T('An diese Adresse gehen die Belege (Apple, Amazon, Vodafone, Weitere Rechnungen, Reisekosten), mit sevDesk an die Autobox. Kopie: optional, eine weitere Adresse. Mit DATEV (E-Mail) gehen sie an die Adresse für Rechnungseingang unter Buchhaltung, mit DATEV (API) per Schnittstelle.',
           'The receipts are mailed here (Apple, Amazon, Vodafone, further invoices, travel expenses), with sevDesk to the Autobox. Copy: optional, one more address. With DATEV (e-mail) they go to the address for invoices received under Accounting, with DATEV (API) by the interface.')));
       }
-      if (part === 'company') children.push(renderLogo());
+      if (part === 'company' && title !== SIGNATURE) children.push(renderLogo());
+      if (part === 'company' && title === SIGNATURE) children.push(renderSignatureNote(cfg));
       if (part === 'naming') children.push(renderNamingPreview(cfg));
     }
     const note = part === 'accounting' ? NOTES.accounting[cfg.Accounting?.Provider || 'sevdesk'] ?? NOTES.accounting.sevdesk : NOTES[part];
@@ -1713,6 +1720,26 @@ function nameBy(template, values) {
 }
 
 /** Beneath the templates: what each names, by example, as it is typed. */
+/** What the signature's placeholders are, and the default to take for editing. */
+function renderSignatureNote(cfg) {
+  const box = el('div', 'signature-box',
+    el('p', 'muted', T('Für die Mail mit der Kundenrechnung und die an den Steuerberater: dort als {Signatur} im Text. Platzhalter aus den Feldern oben: {Ansprechpartner}, {Firma}, {Telefon} (die Mail-Nummer, sonst Telefon), {Mobil}, {E-Mail}, {Web}, {Straße}, {PLZ}, {Ort}, {Registergericht}, {USt-IdNr}, {Steuernummer}, {Geschäftsführer}, {Bank}, {IBAN}, {BIC}. Eine Zeile, deren Platzhalter alle leer sind, entfällt, ein Absatz mit Überschrift wie „Anschrift:“ ebenso; ein Teil in [Klammern] entfällt, wenn ein Platzhalter darin leer ist. Leer: die Signatur wie von sevDesk.',
+      'For the mail with the customer invoice and the one to the tax adviser: there as {Signatur} in the text. Placeholders from the fields above: {Ansprechpartner}, {Firma}, {Telefon} (the mail number, else Phone), {Mobil}, {E-Mail}, {Web}, {Straße}, {PLZ}, {Ort}, {Registergericht}, {USt-IdNr}, {Steuernummer}, {Geschäftsführer}, {Bank}, {IBAN}, {BIC}. A line whose placeholders are all empty goes, a paragraph with a heading like “Anschrift:” too; a part in [brackets] goes if a placeholder in it is empty. Empty: the signature as sevDesk\'s.')),
+  );
+  // To change the default rather than type it anew: put it in the field.
+  if (!(cfg.Company?.SignatureText || '').trim()) {
+    const take = button(T('Standard zum Bearbeiten übernehmen', 'Take the default to edit'), '', () => {
+      const area = box.closest('form')?.querySelector('[data-path="Company.SignatureText"]');
+      if (!area) return;
+      area.value = settings.defaultSignature;
+      area.dispatchEvent(new Event('input', { bubbles: true }));
+      take.remove();
+    });
+    box.append(take);
+  }
+  return box;
+}
+
 function renderNamingPreview(cfg) {
   const box = el('div', 'naming-preview');
   const kinds = [

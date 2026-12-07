@@ -1121,7 +1121,7 @@ func (s *server) getSettings(w http.ResponseWriter, r *http.Request) {
 		mailboxes[i] = cfg.Mail.Mailboxes[i].Password != ""
 		cfg.Mail.Mailboxes[i].Password = ""
 	}
-	reply(w, map[string]any{"config": cfg, "secretsSet": set, "logins": lg, "totp": totp, "mailboxes": mailboxes, "path": s.configPath, "countries": travelexpense.Countries})
+	reply(w, map[string]any{"config": cfg, "secretsSet": set, "logins": lg, "totp": totp, "mailboxes": mailboxes, "path": s.configPath, "countries": travelexpense.Countries, "defaultSignature": config.DefaultSignature})
 }
 
 // putSettings saves the settings page's configuration: an empty secret keeps the one saved, new

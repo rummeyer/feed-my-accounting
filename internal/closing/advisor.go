@@ -24,10 +24,11 @@ const (
 	defaultAdvisorText    = "Hallo,\n\nalle Rechnungen & Belege sind für {MM}/{YYYY} in sevDesk gebucht.\n\nViele Grüße"
 )
 
-// advisorMail is the mail to the tax adviser for a month, as set, its placeholders filled in.
+// advisorMail is the mail to the tax adviser for a month, as set, its placeholders filled in —
+// {Signatur} the one of Settings › Company.
 func AdvisorMail(cfg *config.Config, month time.Time) email.Mail {
 	a := cfg.Advisor
-	fill := strings.NewReplacer("{MM}", month.Format("01"), "{YYYY}", month.Format("2006"), "{MONAT}", notify.MonthNames[month.Month()-1]).Replace
+	fill := strings.NewReplacer("{MM}", month.Format("01"), "{YYYY}", month.Format("2006"), "{MONAT}", notify.MonthNames[month.Month()-1], "{Signatur}", cfg.Company.Signature()).Replace
 	subject, text := a.Subject, a.Text
 	if strings.TrimSpace(subject) == "" {
 		subject = defaultAdvisorSubject

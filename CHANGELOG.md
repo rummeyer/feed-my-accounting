@@ -14,8 +14,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that stayed after saving. Now it shows as saved, and is loaded again once the provider changed.
 - **No `dir:` in the configuration:** saving wrote the program's own folder into `config.yaml`;
   harmless, as it is taken from the file's place on reading, but not the file's to say.
-- **{Signatur} explained:** the invoice mail's note said it came from *Settings › Company*, where
-  no such field is — it is put together from the company's fields; the note now says which.
 
 ### Removed
 
@@ -23,28 +21,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `vodafone-invoice`, `mail-receipts`, `harvest-invoice`, `invoice-mails`: everything runs on the
   web interface, by hand or on schedule. The program without a command now serves the web
   interface — it ran *all* modules before. `serve` is still taken, for service files as they
-  are. **Breaking: the next release is 2.0.0.**
+  are. **Breaking.**
 
 ### Added
 
+- **The mails' signature on *Settings › Company*:** a field of its own, with placeholders from the
+  company's fields — `{Ansprechpartner}`, `{Telefon}`, `{Mobil}`, `{E-Mail}`, `{Straße}`, … —. Empty,
+  sevDesk's as before; *Take the default to edit* puts
+  that in the field. The invoice mail's `{Signatur}` is it, and the tax adviser's mail may have
+  it too (`{Signatur}`, not in its default).
 - **`--set-password NAME`**: a new password for an employee, typed twice in the terminal — the
   way back in when it is forgotten.
-
 - **A warning while the storage does not answer**: tried once a day at 06:45 and by every run
-  that uses it; while it fails, a red ⚠ "Verbindung abgelaufen" beneath Apple's buttons and a ⚠ at
-  Apple's schedule entry, the
+  that uses it; while it fails, a red ⚠ "Verbindung abgelaufen" on *Settings › Storage*, the
   error and `rclone config reconnect …` on hovering it, a click to try again.
 - **The mail to the customer, as sevDesk sent it**: beneath *Write the invoice*, *Mail to the
   customer* with subject and text — `{Nr}`, `{Monat}`, `{Betrag}`, `{Kunde}`, `{Bestellung}`,
-  `{Firma}`, `{Ansprechpartner}`, `{Signatur}` (from *Settings › Company*, with a new *Mobile* and a phone of its own for the signature).
-  A part in `[brackets]` goes if a placeholder in it is empty. Empty: sevDesk's subject and text word for word. Attached as from sevDesk: the invoice with its
+    `{Firma}`, `{Ansprechpartner}`, `{Signatur}` (the signature, see above; *Settings › Company*
+  has a new *Mobile* and a phone of its own for it). A part in `[brackets]` goes if a
+  placeholder in it is empty. Empty: sevDesk's subject and text word for word. Attached as from
+  sevDesk: the invoice with its
   Zeitnachweis behind in one PDF named by its number, still a PDF/A-3 with the XRechnung inside
   (veraPDF and KoSIT in CI check this one too), and the Zeitnachweis once more on its own.
   DATEV's address for *Rechnungsausgang* gets the invoice alone; the storage keeps the two apart.
 - **The XRechnung names the buyer's contact** by the customer's name, as sevDesk's did.
-- **The storage's warning on *Settings › Storage* only**, not beside Apple's receipts and its
-  schedule entry: what, on hovering; a click checks again.
-- **Amazon's cookie store read only when it changed**, not on every look of the page.
+- **Settings › E-mail in groups**: the account, then *Belege* — recipient and copy, said what
+  for —, then the further mailboxes. The labels without examples.
 - **Invalid file-name templates are said in the log**, once, the defaults used instead.
 - **The state files are written one way**: jobs, logins, sessions, the ledger, DATEV's token, the
   storage's and Amazon's state, Paperless's queue — by a file beside renamed over it, never half

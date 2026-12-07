@@ -210,6 +210,11 @@ All module output is written to both stderr and `feed-my-accounting.log` next to
 ```yaml
 company:
   name: "Muster GmbH"            # the work log's head, unless there is a logo; default: Harvest's account name
+  signature: |                   # optional: the mails' signature, {Signatur} in their texts; default sevDesk's
+    Viele Grüße
+    {Ansprechpartner}
+    Tel. {Telefon}[ · Mobil {Mobil}]
+    {Firma}, {Straße}, {PLZ} {Ort}
 
 staff:                           # who works with the tool
   names: ["Max Mustermann", "Erika Musterfrau"]
@@ -296,7 +301,7 @@ advisor:                           # optional: the tax adviser, told on Closing
   cc: "kanzlei@example.com"        # optional: a copy, several with commas
   bcc: "me@example.com"            # optional: a blind copy, to yourself say
   subject: "Belege {MM}/{YYYY}"    # default; {MONAT} is the month's name
-  text: "Hallo,\n\nalle Rechnungen & Belege sind für {MM}/{YYYY} in sevDesk gebucht.\n\nViele Grüße"   # default
+  text: "Hallo,\n\nalle Rechnungen & Belege sind für {MM}/{YYYY} in sevDesk gebucht.\n\nViele Grüße"   # default; {Signatur} the company's signature
 
 notify:                            # optional: Pushover, to the phone
   pushover:
@@ -466,7 +471,9 @@ the configuration, readable by its owner only, and renewed by itself; *Abmelden*
 revoke it.
 
 
-The mail it goes to the customer with is set beneath, under *Mail to the customer*: subject and text, with `{Nr}` the number, `{Monat}` month and year, `{Betrag}` the gross sum, `{Kunde}`, `{Bestellung}` the order number, `{Firma}`, `{Ansprechpartner}` and `{Signatur}` — the mail's closing, put together from *Settings › Company* (there is no field of its own): greeting, contact, phone, mobile, e-mail, address, register court, VAT ID, managing directors; a part in `[brackets]` goes if a placeholder in it is empty. Empty: sevDesk's mail word for word. Attached as sevDesk sent it: one PDF named by the number — the invoice, the XRechnung inside, with its Zeitnachweis behind it, still a PDF/A-3 — and the Zeitnachweis once more on its own. DATEV's address for *Rechnungsausgang* gets the invoice alone; the storage keeps the two as two files.
+**The signature** — *Settings › Company › Signature*, `company.signature` — is the mails' closing: the invoice mail's `{Signatur}`, and the tax adviser's if put in its text (its default has none). Placeholders from the company's fields: `{Ansprechpartner}`, `{Firma}`, `{Telefon}` (the mail's number, else the phone), `{Mobil}`, `{E-Mail}`, `{Web}`, `{Straße}`, `{PLZ}`, `{Ort}`, `{Registergericht}`, `{USt-IdNr}`, `{Steuernummer}`, `{Geschäftsführer}`, `{Bank}`, `{IBAN}`, `{BIC}`. A line whose placeholders are all empty goes; a paragraph with them, its heading — *Anschrift:* — too; a part in `[brackets]` goes if a placeholder in it is empty. Empty: sevDesk's, line by line; *Take the default to edit* puts it in the field to change.
+
+The mail it goes to the customer with is set beneath, under *Mail to the customer*: subject and text, with `{Nr}` the number, `{Monat}` month and year, `{Betrag}` the gross sum, `{Kunde}`, `{Bestellung}` the order number, `{Firma}`, `{Ansprechpartner}` and `{Signatur}` — the signature of *Settings › Company* (see below); a part in `[brackets]` goes if a placeholder in it is empty. Empty: sevDesk's mail word for word. Attached as sevDesk sent it: one PDF named by the number — the invoice, the XRechnung inside, with its Zeitnachweis behind it, still a PDF/A-3 — and the Zeitnachweis once more on its own. DATEV's address for *Rechnungsausgang* gets the invoice alone; the storage keeps the two as two files.
 
 ```yaml
 invoice-mail:

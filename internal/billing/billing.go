@@ -490,7 +490,7 @@ func fillMail(cfg *config.Config, c config.Client, is Issued, tpl string) string
 		"{Bestellung}", strings.TrimSpace(c.OrderRef),
 		"{Firma}", cfg.Company.Name,
 		"{Ansprechpartner}", firstOf(cfg.Company.Contact, cfg.Company.Name),
-		"{Signatur}", signature(cfg.Company),
+		"{Signatur}", cfg.Company.Signature(),
 	)
 	tpl = optional.ReplaceAllStringFunc(tpl, func(part string) string {
 		part = part[1 : len(part)-1]
@@ -506,35 +506,6 @@ func fillMail(cfg *config.Config, c config.Client, is Issued, tpl string) string
 
 // placeholder is one of the mail's placeholders.
 var placeholder = regexp.MustCompile(`\{[A-Za-z]+\}`)
-
-// signature is the mail's signature as sevDesk's was: the greeting, the contact, how to reach
-// them, the address, the register; each line only if set.
-func signature(co config.CompanyConfig) string {
-	var b strings.Builder
-	line := func(label, v string) {
-		if v = strings.TrimSpace(v); v != "" {
-			b.WriteString(label + v + "\n")
-		}
-	}
-	b.WriteString("—\nGruß / Kind regards\n")
-	line("", firstOf(co.Contact, co.Name))
-	b.WriteString("\n")
-	line("Telefon: ", firstOf(co.MailPhone, co.Phone))
-	line("Mobil: ", co.Mobile)
-	line("E-Mail: ", co.Email)
-	if co.Name != "" || co.Street != "" {
-		b.WriteString("\nAnschrift:\n")
-		line("", co.Name)
-		line("", strings.Trim(co.Street+", "+strings.TrimSpace(co.Zip+" "+co.City), ", "))
-	}
-	if co.Register != "" || co.VATID != "" || co.Managers != "" {
-		b.WriteString("\n")
-		line("Registergericht: ", co.Register)
-		line("USt-IdNr.: ", co.VATID)
-		line("Geschäftsführer: ", co.Managers)
-	}
-	return strings.TrimRight(b.String(), "\n")
-}
 
 var months = []string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"}
 
