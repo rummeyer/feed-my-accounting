@@ -1351,6 +1351,7 @@ const PARTS = {
   ]], ['sevdesk', [
     ['Accounting.Autobox', T('Adresse der Autobox', "The Autobox's address")],
     ['HarvestInvoice.SevDesk.Username', T('sevDesk-Benutzer', 'sevDesk user')], ['HarvestInvoice.SevDesk.Password', T('sevDesk-Passwort', 'sevDesk password'), 'secret', 2],
+    BREAK, ['HarvestInvoice.SkipExisting', T('Entwurf nicht doppelt anlegen', 'No duplicate drafts'), 'bool', true],
     BREAK, ['Accounting.ReceiptsCopy', T('Belege in Kopie an mich (Firmen-E-Mail)', 'Receipts in copy to me (company e-mail)'), 'bool', false],
   ]], ['datev-mail', [
     ['Accounting.DatevMail.Incoming', T('Adresse Rechnungseingang', 'Address for invoices received')],
@@ -1404,7 +1405,6 @@ const PARTS = {
     ['HarvestInvoice.ClientID', T('Kunde', 'Client'), 'client'],
     ['Company.NextInvoice', T('Nächste Rechnungsnummer', 'Next invoice number')],
     ['HarvestInvoice.Harvest.Token', T('Harvest-API-Token', 'Harvest API token'), 'secret', 3],
-    ['HarvestInvoice.SkipExisting', T('sevDesk: Entwurf nicht doppelt anlegen', 'sevDesk: no duplicate drafts'), 'bool', true],
   ]], [CLIENTS, []]],
   travel: [[INLAND, [
     ['TravelExpense.MealRates.Day', `${RATE_NAMES.mealDay} (€)`, 'money', 14],

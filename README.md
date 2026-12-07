@@ -844,7 +844,7 @@ With a client chosen (`clientId`), the `sevdesk.clientName`, `productName`, `pro
 
 ### Safe to run again: duplicate prevention
 
-harvest-invoice can run repeatedly without creating duplicate invoices: with **`skipExisting`** (default: `true`), before opening the invoice form, the module logs into sevDesk via headless Chrome, navigates to the Rechnungen list, and checks if any invoice for the same client has a Rechnungsdatum within the month. This covers all statuses (Entwurf, Offen, Bezahlt). If a match is found, the run is skipped: the first successful run creates the invoice, all later ones are no-ops. Note that a draft made mid-month keeps the hours of that day — delete it, or correct the Menge, at the end of the month.
+harvest-invoice can run repeatedly without creating duplicate invoices: with **`skipExisting`** (default: `true`; *Settings › Accounting › sevDesk*, *No duplicate drafts*), before opening the invoice form, the module logs into sevDesk via headless Chrome, navigates to the Rechnungen list, and checks if any invoice for the same client has a Rechnungsdatum within the month. This covers all statuses (Entwurf, Offen, Bezahlt). If a match is found, the run is skipped: the first successful run creates the invoice, all later ones are no-ops. Note that a draft made mid-month keeps the hours of that day — delete it, or correct the Menge, at the end of the month.
 
 ### Invoices from the mailbox
 

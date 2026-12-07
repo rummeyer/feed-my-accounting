@@ -50,7 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   by default, and with DATEV *Customer invoices in copy to me*, on by default. *Settings ›
   E-mail* keeps the account and the further mailboxes only. An older `mail.to` is read as the
   Autobox, `mail.cc` as the receipts' tick if it is the company's e-mail (another address is
-  dropped). The labels without examples.
+  dropped). *No duplicate drafts*, sevDesk's, moved there too, from Clients. The labels without
+  examples.
 - **Invalid file-name templates are said in the log**, once, the defaults used instead.
 - **The state files are written one way**: jobs, logins, sessions, the ledger, DATEV's token, the
   storage's and Amazon's state, Paperless's queue — by a file beside renamed over it, never half
