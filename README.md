@@ -399,8 +399,8 @@ writes the customer invoice.
 | **DATEV (API)** | **Experimental** — tried in DATEV's sandbox only, hidden unless switched on | Uploaded by DATEV's API | Written here, uploaded by the API |
 
 Copies go to the company's e-mail (*Settings › Company*), each by its tick: *Receipts in copy to
-me*, off by default — the receipts go to the books alone —, and with DATEV *Customer invoices in
-copy to me*, on by default.
+me*, off by default — the receipts go to the books alone —, and with DATEV *Invoices in copy to me*,
+on by default.
 
 #### sevDesk
 
@@ -435,7 +435,7 @@ accounting:
   invoiceCopy: true                            # the invoice in copy to company.email; default on
 ```
 
-<p align="center"><img src="docs/accounting.png" alt="Settings › Accounting with made-up data: the provider DATEV (e-mail), the address for invoices received rechnungseingang@example.com and for invoices sent rechnungsausgang@example.com, Receipts in copy to me unticked, Customer invoices in copy to me ticked, and the note what goes where" width="760"></p>
+<p align="center"><img src="docs/accounting.png" alt="Settings › Accounting with made-up data: the provider DATEV (e-mail), the address for invoices received rechnungseingang@example.com and for invoices sent rechnungsausgang@example.com, Receipts in copy to me unticked, Invoices in copy to me ticked, and the note what goes where" width="760"></p>
 
 ### The customer invoice written here
 
@@ -452,7 +452,7 @@ number yet, no XRechnung: a draft is no invoice. Nothing goes out before **Issue
 that only after *Sure?*: the next number — the one set on *Clients* unless taken, else the one
 after the highest in the storage and of those issued here — checked against the storage; the
 invoice made and kept beside the configuration (`invoices/11_2026_Rechnung_0204.pdf` and its work
-log); then mailed to the client, in copy to the company's address unless unticked (*Customer invoices in copy to me*), with the work log; to
+log); then mailed to the client, in copy to the company's address unless unticked (*Invoices in copy to me*), with the work log; to
 DATEV as *Rechnungsausgang* — mailed to its address, or with the API uploaded; copied to the storage's folder for invoices and queued for
 Paperless. Each way is ticked as it is done; one that failed shows with its error and *Send
 again*, which sends it alone — nothing twice. With DATEV, the schedule shows no *Store invoices

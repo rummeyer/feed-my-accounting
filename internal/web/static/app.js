@@ -1360,18 +1360,18 @@ const PARTS = {
     ['Accounting.Autobox', T('Adresse der Autobox', "The Autobox's address")],
     ['HarvestInvoice.SevDesk.Username', T('sevDesk-Benutzer', 'sevDesk user')], ['HarvestInvoice.SevDesk.Password', T('sevDesk-Passwort', 'sevDesk password'), 'secret', 2],
     BREAK, ['HarvestInvoice.SkipExisting', T('Entwurf nicht doppelt anlegen', 'No duplicate drafts'), 'bool', true],
-    BREAK, ['Accounting.ReceiptsCopy', T('Belege in Kopie an mich (Firmen-E-Mail)', 'Receipts in copy to me (company e-mail)'), 'bool', false],
+    BREAK, ['Accounting.ReceiptsCopy', T('Belege in Kopie an mich', 'Receipts in copy to me'), 'bool', false],
   ]], ['datev-mail', [
     ['Accounting.DatevMail.Incoming', T('Adresse Rechnungseingang', 'Address for invoices received')],
     ['Accounting.DatevMail.Outgoing', T('Adresse Rechnungsausgang', 'Address for invoices sent')],
-    BREAK, ['Accounting.ReceiptsCopy', T('Belege in Kopie an mich (Firmen-E-Mail)', 'Receipts in copy to me (company e-mail)'), 'bool', false], ['Accounting.InvoiceCopy', T('Kundenrechnungen in Kopie an mich (Firmen-E-Mail)', 'Customer invoices in copy to me (company e-mail)'), 'bool', true],
+    BREAK, ['Accounting.ReceiptsCopy', T('Belege in Kopie an mich', 'Receipts in copy to me'), 'bool', false], ['Accounting.InvoiceCopy', T('Rechnungen in Kopie an mich', 'Invoices in copy to me'), 'bool', true],
   ]], ['datev', [
     ['Datev.Sandbox', T('Testumgebung (Sandbox)', 'Test environment (sandbox)'), 'bool', true],
     BREAK,
     ['Datev.ClientID', 'Client-ID'], ['Datev.ClientSecret', 'Client-Secret', 'secret', 9],
     ['Datev.RedirectURI', T('Weiterleitungs-URL (wie im Portal)', 'Redirect URI (as in the portal)')],
     ['Datev.Scopes', T('Scopes', 'Scopes'), 'text', 'openid profile offline_access accounting:clients:read accounting:documents'],
-    BREAK, ['Accounting.ReceiptsCopy', T('Belege in Kopie an mich (Firmen-E-Mail)', 'Receipts in copy to me (company e-mail)'), 'bool', false], ['Accounting.InvoiceCopy', T('Kundenrechnungen in Kopie an mich (Firmen-E-Mail)', 'Customer invoices in copy to me (company e-mail)'), 'bool', true],
+    BREAK, ['Accounting.ReceiptsCopy', T('Belege in Kopie an mich', 'Receipts in copy to me'), 'bool', false], ['Accounting.InvoiceCopy', T('Rechnungen in Kopie an mich', 'Invoices in copy to me'), 'bool', true],
   ]]],
   // Receipts mailed, copied to a storage too, by rclone set up on the Pi: iCloud Drive, Google Drive, …
   archive: [[T('Ablage (rclone)', 'Storage (rclone)'), [
@@ -1650,12 +1650,12 @@ $('proposals-scan').addEventListener('click', () => start('mail-proposals', 'POS
 const NOTES = {
   // By the provider chosen: only its own.
   accounting: {
-    sevdesk: ['Belege (Apple, Amazon, Vodafone, Weitere Rechnungen, Reisekosten) gehen per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier.',
-      'Receipts (Apple, Amazon, Vodafone, further invoices, travel expenses) are mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here.'],
-    'datev-mail': ['Belege gehen per Mail an die Adresse für Rechnungseingang deines Mandanten in Belege online, statt an die sevDesk-Autobox. Die Kundenrechnung entsteht hier (Kundenrechnung › Rechnung schreiben) und geht an den Kunden und an die Adresse für Rechnungsausgang. Deine Absenderadresse muss bei DATEV für den Mandanten freigeschaltet sein.',
-      'Receipts are mailed to your client\'s address for invoices received in Belege online, instead of the sevDesk Autobox. The customer invoice is written here (Invoice › Write the invoice) and goes to the customer and to the address for invoices sent. Your sender address must be allowed at DATEV for the client.'],
-    datev: ['Experimentell, nur in der Testumgebung erprobt. Belege gehen per Schnittstelle in Belege online des gewählten Mandanten. Die Weiterleitungs-URL genau wie im DATEV Developer Portal.',
-      'Experimental, tried in the test environment only. Receipts go by the interface into the chosen client\'s Belege online. The redirect URL exactly as in the DATEV Developer Portal.'],
+    sevdesk: ['Belege (Apple, Amazon, Vodafone, Weitere Rechnungen, Reisekosten) gehen per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier. Kopie an mich: an die E-Mail unter Firma.',
+      'Receipts (Apple, Amazon, Vodafone, further invoices, travel expenses) are mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here. Copy to me: to the e-mail under Company.'],
+    'datev-mail': ['Belege gehen per Mail an die Adresse für Rechnungseingang deines Mandanten in Belege online, statt an die sevDesk-Autobox. Die Kundenrechnung entsteht hier (Kundenrechnung › Rechnung schreiben) und geht an den Kunden und an die Adresse für Rechnungsausgang. Deine Absenderadresse muss bei DATEV für den Mandanten freigeschaltet sein. Kopie an mich: an die E-Mail unter Firma.',
+      'Receipts are mailed to your client\'s address for invoices received in Belege online, instead of the sevDesk Autobox. The customer invoice is written here (Invoice › Write the invoice) and goes to the customer and to the address for invoices sent. Your sender address must be allowed at DATEV for the client. Copy to me: to the e-mail under Company.'],
+    datev: ['Experimentell, nur in der Testumgebung erprobt. Belege gehen per Schnittstelle in Belege online des gewählten Mandanten. Die Weiterleitungs-URL genau wie im DATEV Developer Portal. Kopie an mich: an die E-Mail unter Firma.',
+      'Experimental, tried in the test environment only. Receipts go by the interface into the chosen client\'s Belege online. The redirect URL exactly as in the DATEV Developer Portal. Copy to me: to the e-mail under Company.'],
   },
   archive: ['Belege und Kundenrechnungen zusätzlich per rclone ablegen – iCloud Drive, Google Drive oder jeder andere Speicher mit rclone-Remote auf dem Pi (rclone config). {YYYY} und {MM} stehen für Jahr und Monat. Belege: Vorhandenes bleibt, die neue Datei heißt dann „… (1).pdf“. Rechnungen: Rechnung und Zeitnachweis unter ihrer Nummer, 11_2026_Rechnung_0203.pdf, nur einmal.',
     'Receipts and invoices also stored with rclone – iCloud Drive, Google Drive or any other storage with an rclone remote on the Pi (rclone config). {YYYY} and {MM} stand for year and month. Receipts: what is there stays, the new file is then called “… (1).pdf”. Invoices: invoice and work log under its number, 11_2026_Rechnung_0203.pdf, once only.'],
