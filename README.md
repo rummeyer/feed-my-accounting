@@ -18,19 +18,20 @@
 
 One web app on your own Pi that closes your books for the month.
 
-Every month, freelancers and small businesses juggle the same ritual: collect invoices from Amazon, Apple, Vodafone and whoever else mails them, generate travel expense reports, turn Harvest timesheets into outgoing invoices, feed everything into the accounting system — none of it twice — and tell the tax adviser once the month is booked. **feed-my-accounting** automates all of it — from source to [sevDesk](https://sevdesk.de).
+Every month, freelancers and small businesses juggle the same ritual: collect invoices from Amazon, Apple, Vodafone and whoever else mails them, generate travel expense reports, turn Harvest timesheets into outgoing invoices, feed everything into the accounting system — none of it twice — and tell the tax adviser once the month is booked. **feed-my-accounting** automates all of it — from source to [sevDesk](https://sevdesk.de) or [DATEV](https://www.datev.de).
 
-It connects its sources — mailboxes, Amazon Business, MeinVodafone, the Harvest API and your calendar — to your sevDesk account, each handled by a dedicated module:
+It connects its sources — mailboxes, Amazon Business, MeinVodafone, the Harvest API, your calendar and receipts uploaded by hand — to your sevDesk account or to DATEV's Belege online, each handled by a dedicated module:
 
 | Module | Source | What it does | Delivery |
 |--------|--------|-------------|----------|
-| **travel-expense** | Config (clients, distances) | Generates Kilometergelderstattung, Verpflegungsmehraufwand and Übernachtungspauschale PDFs | Email → sevDesk Autobox |
-| **apple-invoice** | IMAP inbox and *Rechnungen* | Fetches Apple invoice emails, converts HTML to PDF via headless Chrome | Email → sevDesk Autobox |
-| **amazon-invoice** | Amazon Business (amazon.de) | Logs in via headless Chrome, downloads the invoices of the month's orders | Email → sevDesk Autobox |
-| **vodafone-invoice** | MeinVodafone portal | Logs in via headless Chrome, downloads Mobilfunk + Kabel invoices | Email → sevDesk Autobox |
-| **mail-receipts** | IMAP inbox and *Rechnungen* | Takes the PDF invoices of senders by a rule each — Anthropic's receipts, Strato, the tax adviser, set up on the web interface | Email → sevDesk Autobox |
-| **harvest-invoice** | Harvest API | Reads the month's hours of a client from the Harvest API, makes the work log PDF, creates the draft invoice in sevDesk | Direct browser automation |
-| **invoice-mails** | IMAP inbox | Takes the copy sevDesk mails of each invoice sent, by a rule per customer | Storage (rclone) and Paperless |
+| **travel-expense** | Config (clients, distances) | Generates Kilometergelderstattung, Verpflegungsmehraufwand and Übernachtungspauschale PDFs | Email → sevDesk Autobox or DATEV |
+| **apple-invoice** | IMAP inbox and *Rechnungen* | Fetches Apple invoice emails, converts HTML to PDF via headless Chrome | Email → sevDesk Autobox or DATEV |
+| **amazon-invoice** | Amazon Business (amazon.de) | Logs in via headless Chrome, downloads the invoices of the month's orders | Email → sevDesk Autobox or DATEV |
+| **vodafone-invoice** | MeinVodafone portal | Logs in via headless Chrome, downloads Mobilfunk + Kabel invoices | Email → sevDesk Autobox or DATEV |
+| **mail-receipts** | IMAP inbox and *Rechnungen* | Takes the PDF invoices of senders by a rule each — Anthropic's receipts, Strato, the tax adviser, set up on the web interface | Email → sevDesk Autobox or DATEV |
+| **upload** | Web interface | A receipt nobody fetches — a hotel's invoice, a photo from the phone — uploaded by hand, a photo made a PDF | Email → sevDesk Autobox or DATEV |
+| **harvest-invoice** | Harvest API | Reads the month's hours of a client from the Harvest API, makes the work log PDF and the draft invoice — in sevDesk, or with DATEV written here as an e-invoice | sevDesk by browser automation; with DATEV to the customer and DATEV by mail |
+| **invoice-mails** | IMAP inbox | Takes the copy sevDesk mails of each invoice sent, by a rule per customer (sevDesk only) | Storage (rclone) and Paperless |
 
 ### How it all fits together
 
@@ -42,7 +43,7 @@ Everything runs from the web interface — by hand, or on its own schedule — a
 
 All modules share a single `config.yaml` with a common `mail` block for SMTP/IMAP credentials and addresses.
 
-Start the program and open the **web interface**: first the month's **closing** — what came in, what is still missing, the tax adviser told — then a register card per area of work, a month calendar for the travel expenses with vacation and client assignments, Harvest PDF upload for the sevDesk draft, a built-in **schedule** that replaces crontab, a live log of every run, and the settings. See [Web interface](#web-interface).
+Start the program and open the **web interface**: first the month's **closing** — what came in, what is still missing, the tax adviser told — then a register card per area of work, a month calendar for the travel expenses with vacation and client assignments, the customer invoice — a draft in sevDesk, or written here as an e-invoice for DATEV —, a built-in **schedule** that replaces crontab, a live log of every run, and the settings. See [Web interface](#web-interface).
 
 ## Requirements
 
