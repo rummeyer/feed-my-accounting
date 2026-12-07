@@ -119,6 +119,8 @@ const MONTHS = T(['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 
   ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']);
 /** Whether a time is none: empty, or Go's zero time. */
 const never = (iso) => !iso || iso.startsWith('0001');
+// dateOnly is a day as the page says it: 07.12.2026.
+const dateOnly = (t) => new Date(t).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 /** How long ago a time was: "vor 2 h", or the day if longer. */
 function ago(iso) {
@@ -227,7 +229,7 @@ async function loadOverview() {
   for (const p of document.querySelectorAll('[data-last]')) p.textContent = lastText(overview.last[p.dataset.last]);
   // Once a month only: the send button off while a login by hand would come too soon — after the
   // last run, or before the schedule's next, which it would make skip — and beside it, when.
-  const day = (t) => new Date(t).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const day = dateOnly;
   for (const note of document.querySelectorAll('[data-gate]')) {
     const gate = overview.gates?.[note.dataset.gate] ?? {};
     const button = document.querySelector(`[data-send="${note.dataset.gate}"]`);
@@ -255,7 +257,7 @@ const AMAZON_ASKED = {
 
 function amazonWarning(a = overview?.amazon) {
   if (!a || a.ok) return null;
-  const at = (t) => new Date(t).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const at = dateOnly;
   if (!a.cookie) {
     return [T('Anmeldung abgelaufen.', 'Login expired.'),
       T('Im Browser-Profil ist keine Amazon-Anmeldung mehr gespeichert: der nächste Lauf meldet sich neu an, mit Passwort und vielleicht einem Code. Am besten den Lauf selbst starten und in der Live-Ansicht dabei sein.',
@@ -278,7 +280,7 @@ function showAmazon(a) {
     warn.title = w[1];
   }
   const signIn = line.querySelector('[data-amazon-signin]');
-  const day = a.signIn && !a.signIn.startsWith('0001') ? new Date(a.signIn).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+  const day = never(a.signIn) ? '' : dateOnly(a.signIn);
   signIn.textContent = day ? `${w ? ' · ' : ''}${T('angemeldet', 'signed in')} ${day}` : '';
   line.hidden = !w && !day;
   for (const s of document.querySelectorAll('[data-amazon-cron]')) {
@@ -1352,7 +1354,7 @@ const PARTS = {
   ]]],
   // Where the bookkeeping is done: sevDesk or DATEV, with what each needs to be reached.
   accounting: [[T('Buchhaltung', 'Accounting'), [
-    ['Accounting.Provider', T('Anbieter', 'Provider'), 'choice', [['sevdesk', 'sevDesk'], ['datev-mail', T('DATEV (E-Mail)', 'DATEV (e-mail)')], ['datev', T('DATEV (API, experimentell)', 'DATEV (API, experimental)')]]],
+    ['Accounting.Provider', T('Anbieter', 'Provider'), 'choice', [['sevdesk', 'sevDesk'], ['datev-mail', T('DATEV (E-Mail)', 'DATEV (e-mail)')], ['datev', T('DATEV (API, experimentell)', 'DATEV (API, experimental)'), { experimental: true }]]],
   ]], ['sevdesk', [
     ['HarvestInvoice.SevDesk.Username', T('sevDesk-Benutzer', 'sevDesk user')], ['HarvestInvoice.SevDesk.Password', T('sevDesk-Passwort', 'sevDesk password'), 'secret', 2],
   ]], ['datev-mail', [
@@ -1389,12 +1391,12 @@ const PARTS = {
   // The mail the invoice written here goes to the customer with: the invoice and its work log
   // attached.
   invoicemail: [['', [
-    ['InvoiceMail.Subject', T('Betreff', 'Subject'), 'text', 'Rechnung Nr. {Nr} von {Firma} zur Bestellung Nr. {Bestellung}'],
-    ['InvoiceMail.Text', T('Text', 'Text'), 'textarea', 'Sehr geehrte Damen und Herren,\n\nIm Anhang befindet sich eine PDF-Datei meiner Rechnung sowie des Zeitnachweises. Bei Überweisung geben Sie bitte die Rechnungsnummer an. Vielen Dank.\n\n{Signatur}'],
+    ['InvoiceMail.Subject', T('Betreff', 'Subject'), 'text', 'Rechnung Nr. {Nr} von {Firma}[ zur Bestellung Nr. {Bestellung}]'],
+    ['InvoiceMail.Text', T('Text', 'Text'), 'textarea', 'Sehr geehrte Damen und Herren,\n\nIm Anhang befindet sich eine PDF-Datei meiner Rechnung sowie des Zeitnachweises. Bei Überweisung geben Sie bitte die Rechnungsnummer an. Vielen Dank.\n\n{Signatur}', { rows: 10 }],
   ]]],
   // What is not tried with real data yet: shown only when asked for.
   advanced: [[T('Erweitert', 'Advanced'), [
-    ['Experimental', T('Experimentelle Funktionen aktivieren', 'Enable experimental features'), 'bool', false],
+    ['Experimental', T('Experimentelle Funktionen aktivieren', 'Enable experimental features'), 'bool', false, { rerender: true }],
   ]]],
   christmas: [['', [
     ['TravelExpense.ChristmasWeekOff', T('Weihnachtswoche frei (24. und 27.–31.12.)', 'Christmas week off (Dec 24 and 27–31)'), 'bool', true],
@@ -1472,7 +1474,10 @@ function setPath(obj, path, value) {
 }
 
 /** A settings field for a dotted path of obj: its label, its input of type, bound to it. */
-function field(obj, [path, label, type, extra]) {
+// A field: its path in the configuration, label, type, what the type takes, and options —
+// rerender, the page shown anew on a change; rows, a text area's height. A choice's option may
+// be { experimental: true }: offered with the experimental features on, or chosen already.
+function field(obj, [path, label, type, extra, opts = {}]) {
   if (type === 'break') return el('div', 'break');
   const value = getPath(obj, path);
   let input;
@@ -1481,15 +1486,13 @@ function field(obj, [path, label, type, extra]) {
     input.type = 'checkbox';
     input.checked = value ?? extra;
     bind(input, () => setPath(obj, path, input.checked));
-    // What the experimental features show or hide: shown anew.
-    if (path === 'Experimental') input.addEventListener('change', () => renderSettings());
+    if (opts.rerender) input.addEventListener('change', () => renderSettings());
     return el('label', 'check span', input, label);
   }
   if (type === 'choice') {
     // One of a few, the rest of the part shown for it.
     input = el('select');
-    // DATEV's APIs only with the experimental features on — or chosen already.
-    const options = path === 'Accounting.Provider' && !settings.config.Experimental && value !== 'datev' ? extra.filter(([v]) => v !== 'datev') : extra;
+    const options = extra.filter(([v, , o]) => !o?.experimental || settings.config.Experimental || v === value);
     input.append(...options.map(([v, text]) => {
       const o = el('option', '', text);
       o.value = v;
@@ -1541,7 +1544,7 @@ function field(obj, [path, label, type, extra]) {
   } else {
     // A text of several lines — the mail to the tax adviser — in a box of its own.
     input = el(type === 'textarea' ? 'textarea' : 'input');
-    if (type === 'textarea') input.rows = path === 'ItemText' ? 3 : path === 'InvoiceMail.Text' ? 10 : 6;
+    if (type === 'textarea') input.rows = opts.rows ?? 6;
     else input.type = type === 'secret' ? 'password' : type === 'number' || type === 'money' ? 'number' : 'text';
     input.dataset.path = path;
     if (type === 'money') {
@@ -1638,8 +1641,8 @@ const NOTES = {
     'Receipts and invoices also stored with rclone – iCloud Drive, Google Drive or any other storage with an rclone remote on the Pi (rclone config). {YYYY} and {MM} stand for year and month. Receipts: what is there stays, the new file is then called “… (1).pdf”. Invoices: invoice and work log under its number, 11_2026_Rechnung_0203.pdf, once only.'],
   paperless: ['Für Belege und Kundenrechnungen. Gesendete Belege gehen zusätzlich an Paperless-ngx, mit dem Absender als Korrespondent, dem Datum aus dem Dateinamen und den Tags für Belege – etwa Firma, nach dem ein Workflow in Paperless ablegt. Die versendeten Kundenrechnungen (Kundenrechnung › Aus dem Postfach) bekommen den Kunden als Korrespondent und die Tags für Rechnungen. Ist Paperless nicht erreichbar (NAS aus), warten die Belege auf dem Pi und gehen hoch, sobald es wieder da ist; alle zehn Minuten wird es versucht. Das API-Token steht in Paperless unter Mein Profil.',
     'For receipts and invoices. Receipts sent also go to Paperless-ngx, with the sender as correspondent, the date from the file name and the tags for receipts – Firma, say, for a workflow in Paperless to file them by. The invoices sent (Invoice › From the mailbox) get the customer as correspondent and the tags for invoices. While Paperless cannot be reached (NAS off), the receipts wait on the Pi and go up once it is back; it is tried every ten minutes. The API token is in Paperless under My Profile.'],
-  invoicemail: ['Geht bei „Ausstellen & senden“ an den Kunden – an seine Rechnungsadresse, in Kopie an die unter Kunden und an die Firmen-E-Mail –, wie von sevDesk: Rechnung und Zeitnachweis in einem PDF (XRechnung darin) und der Zeitnachweis noch einmal einzeln. Platzhalter: {Nr} Rechnungsnummer, {Monat} Monat und Jahr, {Betrag} brutto, {Kunde}, {Bestellung} Bestellnummer (ohne sie entfällt „zur Bestellung Nr.“), {Firma}, {Ansprechpartner}, {Signatur} aus Einstellungen › Firma. Leer: der Standard, sevDesks Text.',
-    'Goes to the customer at “Issue & send” – to their invoice address, a copy to the one under Clients and to the company e-mail –, as from sevDesk: invoice and work log in one PDF (the XRechnung inside) and the work log once more on its own. Placeholders: {Nr} invoice number, {Monat} month and year, {Betrag} gross, {Kunde}, {Bestellung} order number (without it, “zur Bestellung Nr.” goes), {Firma}, {Ansprechpartner}, {Signatur} from Settings › Company. Empty: the default, sevDesk\'s text.'],
+  invoicemail: ['Geht bei „Ausstellen & senden“ an den Kunden – an seine Rechnungsadresse, in Kopie an die unter Kunden und an die Firmen-E-Mail –, wie von sevDesk: Rechnung und Zeitnachweis in einem PDF (XRechnung darin) und der Zeitnachweis noch einmal einzeln. Platzhalter: {Nr} Rechnungsnummer, {Monat} Monat und Jahr, {Betrag} brutto, {Kunde}, {Bestellung} Bestellnummer, {Firma}, {Ansprechpartner}, {Signatur} aus Einstellungen › Firma. Ein Teil in [Klammern] entfällt, wenn ein Platzhalter darin leer ist. Leer: der Standard, sevDesks Text.',
+    'Goes to the customer at “Issue & send” – to their invoice address, a copy to the one under Clients and to the company e-mail –, as from sevDesk: invoice and work log in one PDF (the XRechnung inside) and the work log once more on its own. Placeholders: {Nr} invoice number, {Monat} month and year, {Betrag} gross, {Kunde}, {Bestellung} order number, {Firma}, {Ansprechpartner}, {Signatur} from Settings › Company. A part in [brackets] goes if a placeholder in it is empty. Empty: the default, sevDesk\'s text.'],
   advanced: ['Experimentell: DATEV (API) unter Buchhaltung – nur in der DATEV-Testumgebung erprobt, für echte Mandanten braucht es DATEVs Freigabe.',
     'Experimental: DATEV (API) under Accounting – tried in DATEV\'s test environment only, real clients need DATEV\'s approval.'],
   web: ['Nur im Heimnetz: nur Geräte mit privater Adresse (192.168.…, 10.…, localhost), auch bei versehentlich offenem Port. Aus: auch von außen, etwa über Caddy — aber nur, wenn ein Mitarbeiter ein Passwort hat, und nur mit Anmeldung. Hinter Caddy zählt die Adresse des Besuchers; Caddy in Docker (172.…) braucht das Proxy-Token, dasselbe wie im Caddyfile.',
@@ -1659,7 +1662,7 @@ function renderSettings() {
     const children = [];
     for (const [title, fields] of PARTS[part]) {
       // Accounting: the provider's own fields, not the other's.
-      if (part === 'accounting' && (title === 'sevdesk' || title === 'datev' || title === 'datev-mail')) {
+      if (part === 'accounting' && title in NOTES.accounting) {
         if (title === (cfg.Accounting?.Provider || 'sevdesk')) {
           children.push(el('fieldset', 'grid', ...fields.map((f) => field(cfg, f))));
           if (title === 'datev') children.push(renderDatev());
@@ -2401,7 +2404,7 @@ const INVOICE_FIELDS = [
   ['Street', T('Straße', 'Street')], ['Zip', T('PLZ', 'Postcode')], ['City', T('Ort', 'City')], ['VATID', T('USt-IdNr.', 'VAT ID')],
   ['Email', T('Rechnung an (E-Mail)', 'Invoice to (email)')], ['CC', T('Kopie an (mehrere mit Komma)', 'Copy to (several with commas)')],
   ['BuyerRef', T('Käuferreferenz / Leitweg-ID (sevDesk: Kundenreferenz)', 'Buyer reference / Leitweg-ID (sevDesk: client reference)')], ['OrderRef', T('Bestellnummer', 'Order number')],
-  ['ArticleNo', T('Artikelnummer', 'Article number')], ['Item', T('Position (sevDesk: Artikel-Suchbegriff)', 'Item (sevDesk: product search term)')], ['ItemText', T('Text darunter', 'Text beneath'), 'textarea'],
+  ['ArticleNo', T('Artikelnummer', 'Article number')], ['Item', T('Position (sevDesk: Artikel-Suchbegriff)', 'Item (sevDesk: product search term)')], ['ItemText', T('Text darunter', 'Text beneath'), 'textarea', undefined, { rows: 3 }],
   ['Rate', T('Stundensatz netto (€)', 'Hourly rate net (€)'), 'money'], ['PaymentDays', T('Zahlungsziel (Tage)', 'Payment terms (days)'), 'number', 30],
   ['Harvest', T('Name in Harvest', 'Name in Harvest'), 'shadow', 'Name'],
 ];

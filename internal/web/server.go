@@ -260,15 +260,6 @@ func fresh(next http.Handler) http.Handler {
 // Overview
 // ---------------------------------------------------------------------------
 
-// receiptsTo is where the receipts are mailed: the recipient under E-mail, or with DATEV by mail
-// its address for invoices received.
-func receiptsTo(cfg *config.Config) string {
-	if cfg.DatevByMail() {
-		return cfg.Accounting.DatevMail.Incoming
-	}
-	return cfg.Mail.To
-}
-
 // storageCheck tries the storage now, on a press on the page: after a new login, say. It
 // answering, the copies waiting go too.
 func (s *server) storageCheck(w http.ResponseWriter, r *http.Request) {
@@ -329,7 +320,7 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 	// Amazon, a login only to look counting against the account.
 	var amazonLogin map[string]any
 	if cfg.AmazonInvoice.Username != "" && cfg.Dir != "" {
-		st, cookie := amazon.LoginStatus(filepath.Join(cfg.Dir, modules.AmazonBrowser))
+		st, cookie := amazon.LoginStatus(modules.AmazonProfile(cfg))
 		signIn := st.SignIn
 		if signIn.IsZero() {
 			signIn, _ = logins.LastLogin(cfg, "amazon")
@@ -346,7 +337,7 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 		"next":     jobs.NextRun(cfg, time.Now()),
 		"clients":  clients,
 		"sevdesk":  modules.HarvestConfig(cfg).SevDesk.ClientName,
-		"mail":     map[string]string{"to": receiptsTo(cfg), "cc": cfg.Mail.CC},
+		"mail":     map[string]string{"to": cfg.ReceiptsTo(), "cc": cfg.Mail.CC},
 		"running":  s.jobs.Running(),
 		"last":     last,
 	})

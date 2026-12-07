@@ -16,11 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The mail to the customer, as sevDesk sent it**: beneath *Write the invoice*, *Mail to the
   customer* with subject and text — `{Nr}`, `{Monat}`, `{Betrag}`, `{Kunde}`, `{Bestellung}`,
   `{Firma}`, `{Ansprechpartner}`, `{Signatur}` (from *Settings › Company*, with a new *Mobile* and a phone of its own for the signature).
-  Empty: sevDesk's subject and text word for word. Attached as from sevDesk: the invoice with its
+  A part in `[brackets]` goes if a placeholder in it is empty. Empty: sevDesk's subject and text word for word. Attached as from sevDesk: the invoice with its
   Zeitnachweis behind in one PDF named by its number, still a PDF/A-3 with the XRechnung inside
   (veraPDF and KoSIT in CI check this one too), and the Zeitnachweis once more on its own.
   DATEV's address for *Rechnungsausgang* gets the invoice alone; the storage keeps the two apart.
 - **The XRechnung names the buyer's contact** by the customer's name, as sevDesk's did.
+- **Invalid file-name templates are said in the log**, once, the defaults used instead.
 - **The Zeitnachweis has its font embedded**: Liberation Sans, Helvetica's measures (SIL OFL) — it
   looks as before, and the PDF/A behind the invoice wants every font inside.
 - **DATEV (E-Mail)**, a third choice under *Settings › Accounting*: the receipts mailed to the

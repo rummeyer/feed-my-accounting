@@ -64,17 +64,16 @@ func TestWorkLog(t *testing.T) {
 
 func TestWrapText(t *testing.T) {
 	doc := newTestPDF()
-	same := func(s string) string { return s }
-	lines := wrapText(doc, same, "EB-27079, EB-27078, EB-27077, EB-26492 Tests", 40)
+	lines := wrapText(doc, "EB-27079, EB-27078, EB-27077, EB-26492 Tests", 40)
 	if len(lines) < 2 || strings.Join(lines, " ") != "EB-27079, EB-27078, EB-27077, EB-26492 Tests" {
 		t.Errorf("wrapped %q", lines)
 	}
-	for _, l := range wrapText(doc, same, strings.Repeat("x", 200), 30) {
+	for _, l := range wrapText(doc, strings.Repeat("x", 200), 30) {
 		if doc.GetStringWidth(l) > 30 {
 			t.Errorf("line %q wider than 30 mm", l)
 		}
 	}
-	if got := wrapText(doc, same, "", 30); len(got) != 1 || got[0] != "" {
+	if got := wrapText(doc, "", 30); len(got) != 1 || got[0] != "" {
 		t.Errorf("empty text: %q", got)
 	}
 }

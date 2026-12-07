@@ -142,4 +142,12 @@ func TestInvoiceMail(t *testing.T) {
 	if got := mailText(cfg, c, is); got != "Hallo Acme GmbH, 27.489,00 EUR für November 2026." {
 		t.Errorf("own text: %q", got)
 	}
+	// A part in brackets: with its placeholder set, kept; empty, left out.
+	cfg.InvoiceMail.Subject = "Rechnung {Nr}[, Bestellung {Bestellung}]"
+	if got := mailSubject(cfg, c, is); got != "Rechnung 0204, Bestellung 4500012345" {
+		t.Errorf("with the part: %q", got)
+	}
+	if got := mailSubject(cfg, config.Client{Name: "Acme GmbH"}, is); got != "Rechnung 0204" {
+		t.Errorf("without the part: %q", got)
+	}
 }

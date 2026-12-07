@@ -318,17 +318,22 @@ func RunVodafoneInvoice(cfg *config.Config) error {
 	return Checked(cfg, "vodafone-invoice", time.Now(), logins.WithLogin(cfg, "vodafone", func() error { return vodafone.Run(VodafoneConfig(cfg)) }))
 }
 
-// AmazonBrowser is the folder beside the configuration where Amazon's login stays, and the
+// amazonBrowser is the folder beside the configuration where Amazon's login stays, and the
 // device its one-time code was given on.
-const AmazonBrowser = "feed-my-accounting-amazon-browser"
+const amazonBrowser = "feed-my-accounting-amazon-browser"
+
+// AmazonProfile is Amazon's browser profile, beside the configuration; empty without one.
+func AmazonProfile(cfg *config.Config) string {
+	if cfg.Dir == "" {
+		return ""
+	}
+	return filepath.Join(cfg.Dir, amazonBrowser)
+}
 
 // amazonConfig is the amazon-invoice module's configuration, from the whole: its browser profile
 // kept beside the configuration, to stay logged in.
 func AmazonConfig(cfg *config.Config) amazon.Config {
-	profile := ""
-	if cfg.Dir != "" {
-		profile = filepath.Join(cfg.Dir, AmazonBrowser)
-	}
+	profile := AmazonProfile(cfg)
 	c := amazon.Config{
 		Mail:     archive.BelegeMail(cfg),
 		Username: cfg.AmazonInvoice.Username,

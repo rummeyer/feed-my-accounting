@@ -30,14 +30,7 @@ var srgb []byte
 // PDF is the invoice as a hybrid PDF/A-3 with its XRechnung inside — or, a draft, without one:
 // a draft is no invoice, its PDF only shows how it will look.
 func PDF(inv Invoice, logo *Logo, at time.Time) ([]byte, error) {
-	page, err := Render(inv, logo, at)
-	if err != nil {
-		return nil, err
-	}
-	if inv.Number == "" {
-		return page, nil
-	}
-	return Hybrid(page, CII(inv), inv.Title, inv.Seller.Name, at)
+	return PDFWith(inv, logo, at, nil)
 }
 
 // PDFWith is the invoice as PDF with more pages behind it — its work log — in one hybrid

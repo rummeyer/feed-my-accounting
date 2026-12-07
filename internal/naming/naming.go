@@ -8,6 +8,7 @@ package naming
 import (
 	"errors"
 	"fmt"
+	"log"
 	"regexp"
 	"slices"
 	"strings"
@@ -58,14 +59,14 @@ var allowed = regexp.MustCompile(`^[A-Za-z0-9ÄÖÜäöüß_.\- ]*$`)
 func (t Templates) Check() error {
 	t = t.WithDefaults()
 	var errs []error
-	kind := func(name, tpl string, need []string, may []string) {
+	kind := func(name, tpl string, need []string) {
 		for _, p := range need {
 			if !strings.Contains(tpl, p) {
 				errs = append(errs, fmt.Errorf("%s: %s fehlt", name, p))
 			}
 		}
 		for _, p := range placeholder.FindAllString(tpl, -1) {
-			if !contains(need, p) && !contains(may, p) {
+			if !slices.Contains(need, p) {
 				errs = append(errs, fmt.Errorf("%s: %s gibt es hier nicht", name, p))
 			}
 		}
@@ -76,40 +77,44 @@ func (t Templates) Check() error {
 			errs = append(errs, fmt.Errorf("%s: ohne .pdf", name))
 		}
 	}
-	kind("Belege", t.Receipt, []string{"{MM}", "{YYYY}", "{Quelle}", "{Nr}"}, nil)
-	kind("Reisekosten", t.Travel, []string{"{MM}", "{YYYY}", "{Art}"}, nil)
-	kind("Kundenrechnung", t.Invoice, []string{"{MM}", "{YYYY}", "{Nr}"}, nil)
-	kind("Zeitnachweis", t.WorkLog, []string{"{MM}", "{YYYY}", "{Nr}"}, nil)
+	kind("Belege", t.Receipt, []string{"{MM}", "{YYYY}", "{Quelle}", "{Nr}"})
+	kind("Reisekosten", t.Travel, []string{"{MM}", "{YYYY}", "{Art}"})
+	kind("Kundenrechnung", t.Invoice, []string{"{MM}", "{YYYY}", "{Nr}"})
+	kind("Zeitnachweis", t.WorkLog, []string{"{MM}", "{YYYY}", "{Nr}"})
 	if t.Invoice == t.WorkLog {
 		errs = append(errs, errors.New("Kundenrechnung und Zeitnachweis brauchen verschiedene Namen"))
 	}
 	return errors.Join(errs...)
 }
 
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
-}
-
 // The templates in use: set from the configuration each time it is read.
 var (
 	mu      sync.RWMutex
 	current = compile(Defaults)
+	// rejected are the templates last refused: told once, not on each request.
+	rejected Templates
 )
 
-// Use makes t the templates in use — those that do not pass Check, the defaults instead.
+// Use makes t the templates in use — those that do not pass Check, the defaults instead, and
+// said in the log. The same as in use already — as on each request — nothing to do.
 func Use(t Templates) {
 	t = t.WithDefaults()
-	if t.Check() != nil {
+	mu.RLock()
+	same := current.t == t || rejected == t
+	mu.RUnlock()
+	if same {
+		return
+	}
+	bad := t
+	if err := t.Check(); err != nil {
+		log.Printf("WARNING: file names: %v — the defaults used", err)
 		t = Defaults
+	} else {
+		bad = Templates{}
 	}
 	c := compile(t)
 	mu.Lock()
-	current = c
+	current, rejected = c, bad
 	mu.Unlock()
 }
 
@@ -189,6 +194,9 @@ func (p *pattern) match(name string) (map[string]string, bool) {
 	return parts, true
 }
 
+// emptied is a placeholder left empty, with the separator before it.
+var emptied = regexp.MustCompile(`[_\- .]?\x00`)
+
 // render fills a template: an empty value goes with the separator before it, so that no "__"
 // is left — the work log without its invoice's number, say.
 func render(tpl string, values map[string]string) string {
@@ -198,7 +206,7 @@ func render(tpl string, values map[string]string) string {
 		}
 		return "\x00"
 	})
-	out = regexp.MustCompile(`[_\- .]?\x00`).ReplaceAllString(out, "")
+	out = emptied.ReplaceAllString(out, "")
 	return strings.Trim(out, "_- .") + ".pdf"
 }
 

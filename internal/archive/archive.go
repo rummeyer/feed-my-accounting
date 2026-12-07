@@ -64,9 +64,9 @@ func BelegeMail(cfg *config.Config) email.MailConfig {
 	return mail
 }
 
-// numberedInvoice is an invoice or its work log named after its number:
-// 11_2026_Rechnung_0203.pdf, 11_2026_Rechnung_0203_WorkLog.pdf.
-var numberedInvoice = regexp.MustCompile(`^\d{2}_\d{4}_Rechnung_[A-Za-z-]*\d[A-Za-z0-9-]*(_WorkLog|_Zeitnachweis)?\.pdf$`)
+// numberedInvoice is an invoice or its work log named after a number with letters too, as
+// before: 11_2026_Rechnung_RE-0203.pdf. The templates' own names: naming.IsNumbered.
+var numberedInvoice = regexp.MustCompile(`^\d{2}_\d{4}_Rechnung_[A-Za-z-]*\d[A-Za-z0-9-]*(_WorkLog)?\.pdf$`)
 
 // archiveInvoice copies an invoice, or its work log, named after its number to the storage's
 // folder for the invoices, once: one of its name there already — the one put there by hand, or
@@ -118,8 +118,10 @@ func sameNumber(name string, taken map[string]bool) string {
 	mm, yyyy, _ := naming.Month(name)
 	for other := range taken {
 		onr, olog, ok := byNumber(other)
-		omm, oyyyy, _ := naming.Month(other)
-		if ok && onr == nr && olog == log && omm == mm && oyyyy == yyyy {
+		if !ok || onr != nr || olog != log {
+			continue
+		}
+		if omm, oyyyy, _ := naming.Month(other); omm == mm && oyyyy == yyyy {
 			return other
 		}
 	}

@@ -232,7 +232,7 @@ The config file is searched in the following order:
 
 The mail account is on *Settings › E-mail*: SMTP and IMAP, the sender; under *Belege* where the receipts are mailed — the recipient, sevDesk's Autobox, and an optional copy — and beneath it the further mailboxes searched for receipts and invoices. The Autobox takes mails from the sevDesk account's own address only: the sender must be it.
 
-<p align="center"><img src="docs/mail.png" alt="Settings › E-mail with made-up data: SMTP and IMAP server and port, the user, the sender and recipient max.mustermann@example.com, the copy to autobox@sevdesk.email; beneath, Other mailboxes with one more mailbox, its password saved, and Add mailbox" width="760"></p>
+<p align="center"><img src="docs/mail.png" alt="Settings › E-mail with made-up data: SMTP and IMAP server and port, the user and the sender; beneath, Receipts with the recipient — here the address for invoices received, with DATEV (e-mail) — and an empty copy, and what goes where; then Other mailboxes and Add mailbox" width="760"></p>
 
 ## Logging
 
@@ -415,6 +415,8 @@ naming:
   invoice: "RE-{Nr} {YYYY}-{MM}"
 ```
 
+<p align="center"><img src="docs/naming.png" alt="Settings › File names: the four templates empty, their defaults shown, the placeholders explained, and beneath how the files are named for 11/2026 — 11_2026_Rechnung_Amazon_17112026.pdf, 11_2026_Reisekosten_Verpflegungsmehraufwand.pdf, 11_2026_Rechnung_0204.pdf, 11_2026_Rechnung_0204_Zeitnachweis.pdf" width="760"></p>
+
 ### Accounting: sevDesk or DATEV
 
 > **Experimental:** DATEV has never been used in production with feed-my-accounting. *DATEV (API)*
@@ -441,6 +443,8 @@ accounting:
     outgoing: "rechnungsausgang@example.com"   # Rechnungsausgang
 ```
 
+<p align="center"><img src="docs/accounting.png" alt="Settings › Accounting with made-up data: the provider DATEV (e-mail), the address for invoices received rechnungseingang@example.com and for invoices sent rechnungsausgang@example.com, and the note what goes where" width="760"></p>
+
 **DATEV (API, experimental)** — offered only with *Settings › Advanced › Enable experimental features* ticked (`experimental: true`), off by default: by DATEV's APIs, into DATEV Unternehmen online. The
 receipts — Amazon, Apple, Vodafone, Further invoices, the travel expenses — are uploaded to the
 chosen client's *Belege online* (the API *accounting:documents*) as *Rechnungseingang*, each with
@@ -453,7 +457,7 @@ with DATEV — either way — feed-my-accounting writes the customer invoice its
 
 *Experimental, as all of DATEV here — see above.*
 
-<p align="center"><img src="docs/einvoice.png" alt="Write the invoice on the Invoice card, with made-up data: the month 12/2026 and Draft from Harvest; the draft for Acme GmbH, 01.11.2026 – 30.11.2026, 154 hours, 23,100.00 EUR net and 27,489.00 EUR gross, going to rechnung@acme.example, number 0204 when issued; View preview and Issue &amp; send; beneath, invoice 0203 with mail, DATEV and storage ticked" width="620"></p>
+<p align="center"><img src="docs/einvoice.png" alt="Write the invoice on the Invoice card, with made-up data: the month 12/2026 and Draft from Harvest; the draft for Acme GmbH, 01.11.2026 – 30.11.2026, 154 hours, 23,100.00 EUR net and 27,489.00 EUR gross, going to rechnung@acme.example, number 0204 when issued; View preview and Issue &amp; send; beneath, invoice 0203 with mail, DATEV and storage ticked; then Mail to the customer opened, its subject and text empty with sevDesk's defaults shown, and the placeholders" width="620"></p>
 
 On the *Invoice* card, *Write the invoice*: *Draft from Harvest* fetches the month's hours and
 makes their work log, as before; the client is the one chosen on *Clients* (*The month's
@@ -495,11 +499,11 @@ the configuration, readable by its owner only, and renewed by itself; *Abmelden*
 revoke it.
 
 
-The mail it goes to the customer with is set beneath, under *Mail to the customer*: subject and text, with `{Nr}` the number, `{Monat}` month and year, `{Betrag}` the gross sum, `{Kunde}`, `{Bestellung}` the order number (without one, " zur Bestellung Nr. {Bestellung}" goes), `{Firma}`, `{Ansprechpartner}` and `{Signatur}` — contact, phone, mobile, e-mail, address, register, from *Settings › Company*. Empty: sevDesk's mail word for word. Attached as sevDesk sent it: one PDF named by the number — the invoice, the XRechnung inside, with its Zeitnachweis behind it, still a PDF/A-3 — and the Zeitnachweis once more on its own. DATEV's address for *Rechnungsausgang* gets the invoice alone; the storage keeps the two as two files.
+The mail it goes to the customer with is set beneath, under *Mail to the customer*: subject and text, with `{Nr}` the number, `{Monat}` month and year, `{Betrag}` the gross sum, `{Kunde}`, `{Bestellung}` the order number, `{Firma}`, `{Ansprechpartner}` and `{Signatur}` — contact, phone, mobile, e-mail, address, register, from *Settings › Company*; a part in `[brackets]` goes if a placeholder in it is empty. Empty: sevDesk's mail word for word. Attached as sevDesk sent it: one PDF named by the number — the invoice, the XRechnung inside, with its Zeitnachweis behind it, still a PDF/A-3 — and the Zeitnachweis once more on its own. DATEV's address for *Rechnungsausgang* gets the invoice alone; the storage keeps the two as two files.
 
 ```yaml
 invoice-mail:
-  subject: "Rechnung Nr. {Nr} von {Firma} zur Bestellung Nr. {Bestellung}"
+  subject: "Rechnung Nr. {Nr} von {Firma}[ zur Bestellung Nr. {Bestellung}]"
   text: |
     Sehr geehrte Damen und Herren,
 
@@ -714,7 +718,7 @@ PDFs only: a sender whose invoice is the mail itself, as Apple's, needs a module
 
 Fetches Apple invoice emails from an IMAP inbox, converts their HTML body to PDF using headless Chrome, and sends all PDFs as attachments in a single email.
 
-<p align="center"><img src="docs/receipts.png" alt="The Receipts card with made-up data: Apple with the month, View PDFs and Send by mail; Amazon and Vodafone with Send by mail only, held until the schedule runs them, each run a login" width="760"></p>
+<p align="center"><img src="docs/receipts.png" alt="The Receipts card with made-up data: Apple with the month, View PDFs and Send by mail, beneath it ⚠ Connection expired. — the storage wants a new login; Amazon with Send by mail, beneath it ⚠ Code needed. · signed in 31/10/2026; Vodafone with Send by mail only" width="760"></p>
 
 ### How it works
 

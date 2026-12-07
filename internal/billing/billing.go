@@ -13,6 +13,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -343,8 +344,8 @@ func Issue(cfg *config.Config, configPath string) (Issued, error) {
 		os.WriteFile(logFile, wl, 0o600)
 		if both, err := einvoice.PDFWith(inv, logo(cfg), now, wl); err != nil {
 			Log.Printf("WARNING: invoice %s and its work log not in one PDF, sent apart: %v", number, err)
-		} else if err := os.WriteFile(filepath.Join(folder(cfg), "mail_"+name), both, 0o600); err == nil {
-			mailFile = filepath.Join(folder(cfg), "mail_"+name)
+		} else if p := filepath.Join(folder(cfg), "mail_"+name); os.WriteFile(p, both, 0o600) == nil {
+			mailFile = p
 		}
 	}
 	is := Issued{Number: number, Month: d.Month, Client: c.Name, To: c.Email, Gross: inv.Gross(), At: now, File: file, Log: logFile, Mail: mailFile}
@@ -490,26 +491,38 @@ func mailSubject(cfg *config.Config, c config.Client, is Issued) string {
 	return fillMail(cfg, c, is, firstOf(strings.TrimSpace(cfg.InvoiceMail.Subject), config.DefaultInvoiceSubject))
 }
 
+// optional is a part of the invoice mail in brackets: left out if a placeholder in it is empty,
+// "[ zur Bestellung Nr. {Bestellung}]" without an order number, say.
+var optional = regexp.MustCompile(`\[([^\[\]]*)\]`)
+
 // fillMail fills the invoice mail's placeholders: the number, the month, the gross sum, the
-// customer, their order number, the company, the contact, the signature. Without an order
-// number, " zur Bestellung Nr. {Bestellung}" goes, as sevDesk's subject has it only with one.
+// customer, their order number, the company, the contact, the signature.
 func fillMail(cfg *config.Config, c config.Client, is Issued, tpl string) string {
 	month, _ := time.ParseInLocation("2006-01", is.Month, time.Local)
-	order := strings.TrimSpace(c.OrderRef)
-	if order == "" {
-		tpl = strings.ReplaceAll(tpl, " zur Bestellung Nr. {Bestellung}", "")
-	}
-	return strings.NewReplacer(
+	values := strings.NewReplacer(
 		"{Nr}", is.Number,
 		"{Monat}", monthName(month),
 		"{Betrag}", einvoice.Euro(is.Gross),
 		"{Kunde}", firstOf(c.Name, is.Client),
-		"{Bestellung}", order,
+		"{Bestellung}", strings.TrimSpace(c.OrderRef),
 		"{Firma}", cfg.Company.Name,
 		"{Ansprechpartner}", firstOf(cfg.Company.Contact, cfg.Company.Name),
 		"{Signatur}", signature(cfg.Company),
-	).Replace(tpl)
+	)
+	tpl = optional.ReplaceAllStringFunc(tpl, func(part string) string {
+		part = part[1 : len(part)-1]
+		for _, p := range placeholder.FindAllString(part, -1) {
+			if strings.TrimSpace(values.Replace(p)) == "" {
+				return ""
+			}
+		}
+		return part
+	})
+	return values.Replace(tpl)
 }
+
+// placeholder is one of the mail's placeholders.
+var placeholder = regexp.MustCompile(`\{[A-Za-z]+\}`)
 
 // signature is the mail's signature as sevDesk's was: the greeting, the contact, how to reach
 // them, the address, the register; each line only if set.

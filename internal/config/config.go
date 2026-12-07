@@ -180,6 +180,15 @@ func (c *Config) UsesDatev() bool {
 // DatevByMail says DATEV is reached by mail, to the client's addresses for Belege online.
 func (c *Config) DatevByMail() bool { return c.Accounting.Provider == ProviderDatevMail }
 
+// ReceiptsTo is where the receipts are mailed: the recipient under E-mail, or with DATEV by mail
+// the client's address for invoices received.
+func (c *Config) ReceiptsTo() string {
+	if c.DatevByMail() {
+		return c.Accounting.DatevMail.Incoming
+	}
+	return c.Mail.To
+}
+
 // InvoicesOff says sevDesk's customer invoices are switched off — from Harvest, by hand, from
 // the mailbox: with DATEV, the invoice is written here instead.
 func (c *Config) InvoicesOff() bool { return c.UsesDatev() }
@@ -241,7 +250,8 @@ type AdvisorConfig struct {
 
 // InvoiceMailConfig is the mail a customer invoice written here goes out with: subject and text,
 // with {Nr}, {Monat}, {Betrag}, {Kunde}, {Bestellung}, {Firma}, {Ansprechpartner} and {Signatur}
-// in them. Empty: the defaults — sevDesk's mail, word for word, as the customers know it.
+// in them; a part in [brackets] left out if a placeholder in it is empty. Empty: the defaults —
+// sevDesk's mail, word for word, as the customers know it.
 type InvoiceMailConfig struct {
 	Subject string `yaml:"subject,omitempty"`
 	Text    string `yaml:"text,omitempty"`
@@ -249,7 +259,7 @@ type InvoiceMailConfig struct {
 
 // The invoice mail's defaults.
 const (
-	DefaultInvoiceSubject = "Rechnung Nr. {Nr} von {Firma} zur Bestellung Nr. {Bestellung}"
+	DefaultInvoiceSubject = "Rechnung Nr. {Nr} von {Firma}[ zur Bestellung Nr. {Bestellung}]"
 	DefaultInvoiceText    = "Sehr geehrte Damen und Herren,\n\nIm Anhang befindet sich eine PDF-Datei meiner Rechnung sowie des Zeitnachweises. Bei Überweisung geben Sie bitte die Rechnungsnummer an. Vielen Dank.\n\n{Signatur}\n"
 )
 

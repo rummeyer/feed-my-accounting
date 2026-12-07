@@ -67,17 +67,15 @@ func WorkLog(company, logo string, from, to time.Time, entries []Entry, budgets 
 			open += e.Hours
 		}
 	}
-	var tr func(string) string
 	doc := pdfdoc.New(func(pdf *fpdf.Fpdf) {
 		pdf.AddUTF8FontFromBytes(logFamily, "", logRegular)
 		pdf.AddUTF8FontFromBytes(logFamily, "B", logBold)
-		tr = func(s string) string { return s } // the fonts take UTF-8 as it is
 		pdf.SetMargins(logMargin, logMargin, logMargin)
 		pdf.SetAutoPageBreak(false, 22) // room for the total and the page number
 		pdf.AliasNbPages("{nb}")
 		pdf.SetHeaderFunc(func() {
 			if pdf.PageNo() > 1 {
-				tableHead(pdf, tr)
+				tableHead(pdf)
 			}
 		})
 		pdf.SetFooterFunc(func() {
@@ -91,16 +89,16 @@ func WorkLog(company, logo string, from, to time.Time, entries []Entry, budgets 
 		})
 	})
 	in, beyond := Billable(entries, budgets)
-	if err := logHead(doc, tr, company, logo, from, to, total, open, in, beyond, entries, budgetLines(budgets)); err != nil {
+	if err := logHead(doc, company, logo, from, to, total, open, in, beyond, entries, budgetLines(budgets)); err != nil {
 		return nil, err
 	}
-	tableHead(doc.Fpdf, tr)
+	tableHead(doc.Fpdf)
 
 	for _, day := range byDay(entries) {
 		rows := make([]float64, len(day))
 		var sum float64
 		for i, e := range day {
-			rows[i] = entryHeight(doc.Fpdf, tr, e)
+			rows[i] = entryHeight(doc.Fpdf, e)
 			sum += e.Hours
 		}
 		// The day's row never alone at a page's foot: with its first entry, or on the next page.
@@ -108,7 +106,7 @@ func WorkLog(company, logo string, from, to time.Time, entries []Entry, budgets 
 		dayRow(doc.Fpdf, day[0].Date, sum)
 		for i, e := range day {
 			doc.Keep(rows[i])
-			entryRow(doc.Fpdf, tr, e, rows[i])
+			entryRow(doc.Fpdf, e, rows[i])
 		}
 	}
 	return doc.Bytes()
@@ -122,7 +120,7 @@ func WorkLogName(from time.Time, invoice string) string {
 
 // logHead is the report's title, the company's logo or name, and the summary of the period: its
 // totals, and the clients, projects, tasks and people in it.
-func logHead(doc *pdfdoc.Doc, tr func(string) string, company, logo string, from, to time.Time, total, open, in, beyond float64, entries []Entry, left []budgetLine) error {
+func logHead(doc *pdfdoc.Doc, company, logo string, from, to time.Time, total, open, in, beyond float64, entries []Entry, left []budgetLine) error {
 	pdf := doc.Fpdf
 	pdf.SetTextColor(20, 20, 20)
 	pdf.SetFont(logFamily, "B", 20)
@@ -147,7 +145,7 @@ func logHead(doc *pdfdoc.Doc, tr func(string) string, company, logo string, from
 		bottom = max(bottom, logoTop+h)
 	} else {
 		pdf.SetFont(logFamily, "", 16)
-		pdf.MultiCell(86, 7, tr(company), "", "R", false)
+		pdf.MultiCell(86, 7, company, "", "R", false)
 		bottom = max(bottom, pdf.GetY())
 	}
 	y := bottom + 4
@@ -158,7 +156,7 @@ func logHead(doc *pdfdoc.Doc, tr func(string) string, company, logo string, from
 	// Left: the period and its hours.
 	pdf.SetXY(logMargin, top)
 	label(pdf, "Zeitraum", 22)
-	bold(pdf, tr(from.Format("02.01.2006")+" – "+to.Format("02.01.2006")), 70, 9)
+	bold(pdf, from.Format("02.01.2006")+" – "+to.Format("02.01.2006"), 70, 9)
 	pdf.SetX(logMargin)
 	label(pdf, "Gesamt", 22)
 	bold(pdf, hours(total)+" Stunden", 70, 9)
@@ -187,11 +185,11 @@ func logHead(doc *pdfdoc.Doc, tr func(string) string, company, logo string, from
 			// Little left, or none: red, as a warning on the page itself.
 			pdf.SetFont(logFamily, "B", 8)
 			pdf.SetTextColor(180, 30, 30)
-			pdf.MultiCell(70, 5, tr(line.Text), "", "L", false)
+			pdf.MultiCell(70, 5, line.Text, "", "L", false)
 			pdf.SetTextColor(20, 20, 20)
 			continue
 		}
-		bold(pdf, tr(line.Text), 70, 8)
+		bold(pdf, line.Text, 70, 8)
 	}
 	bottomLeft := pdf.GetY()
 
@@ -211,8 +209,8 @@ func logHead(doc *pdfdoc.Doc, tr func(string) string, company, logo string, from
 			title = part.many
 		}
 		pdf.SetX(110)
-		label(pdf, tr(title), 22)
-		bold(pdf, tr(strings.Join(part.values, ", ")), 66, 9)
+		label(pdf, title, 22)
+		bold(pdf, strings.Join(part.values, ", "), 66, 9)
 	}
 	pdf.SetY(max(bottomLeft, pdf.GetY()) + 8)
 	return nil
@@ -267,7 +265,7 @@ func bold(pdf *fpdf.Fpdf, text string, width, size float64) {
 }
 
 // tableHead is the row of column titles, on every page.
-func tableHead(pdf *fpdf.Fpdf, tr func(string) string) {
+func tableHead(pdf *fpdf.Fpdf) {
 	pdf.SetFillColor(240, 240, 240)
 	pdf.SetDrawColor(220, 220, 220)
 	pdf.SetFont(logFamily, "", logFont)
@@ -278,7 +276,7 @@ func tableHead(pdf *fpdf.Fpdf, tr func(string) string) {
 		if i == len(logColumns)-1 {
 			align = "R"
 		}
-		pdf.CellFormat(c.width, logHeadRow, " "+tr(c.title)+" ", "TB", 0, align, true, 0, "")
+		pdf.CellFormat(c.width, logHeadRow, " "+c.title+" ", "TB", 0, align, true, 0, "")
 	}
 	pdf.Ln(logHeadRow)
 }
@@ -297,9 +295,9 @@ func dayRow(pdf *fpdf.Fpdf, date time.Time, sum float64) {
 
 // cells is each column's lines of an entry, wrapped to its width; the project's with the note
 // beneath it, after an empty line's worth of space.
-func cells(pdf *fpdf.Fpdf, tr func(string) string, e Entry) [][]string {
+func cells(pdf *fpdf.Fpdf, e Entry) [][]string {
 	pdf.SetFont(logFamily, "", logFont)
-	wrap := func(text string, width float64) []string { return wrapText(pdf, tr, text, width-2.4) }
+	wrap := func(text string, width float64) []string { return wrapText(pdf, text, width-2.4) }
 	project := wrap(projectName(e), logColumns[1].width)
 	if note := noteOf(e); note != "" {
 		project = append(append(project, ""), wrap(note, logColumns[1].width)...)
@@ -316,8 +314,8 @@ func cells(pdf *fpdf.Fpdf, tr func(string) string, e Entry) [][]string {
 // wrapText breaks text into lines as wide as width at most, at spaces — a word wider than
 // that, at any letter — and hands them back in the PDF's encoding. fpdf's SplitText reads
 // UTF-8, which the encoded text no longer is.
-func wrapText(pdf *fpdf.Fpdf, tr func(string) string, text string, width float64) []string {
-	fits := func(s string) bool { return pdf.GetStringWidth(tr(s)) <= width }
+func wrapText(pdf *fpdf.Fpdf, text string, width float64) []string {
+	fits := func(s string) bool { return pdf.GetStringWidth(s) <= width }
 	var lines []string
 	line := ""
 	for _, word := range strings.Fields(text) {
@@ -328,7 +326,7 @@ func wrapText(pdf *fpdf.Fpdf, tr func(string) string, text string, width float64
 			line += " " + word
 		default:
 			if line != "" {
-				lines = append(lines, tr(line))
+				lines = append(lines, line)
 				line = ""
 			}
 			for !fits(word) {
@@ -337,33 +335,33 @@ func wrapText(pdf *fpdf.Fpdf, tr func(string) string, text string, width float64
 				for n > 1 && !fits(string(runes[:n])) {
 					n--
 				}
-				lines = append(lines, tr(string(runes[:n])))
+				lines = append(lines, string(runes[:n]))
 				word = string(runes[n:])
 			}
 			line = word
 		}
 	}
 	if line != "" || len(lines) == 0 {
-		lines = append(lines, tr(line))
+		lines = append(lines, line)
 	}
 	return lines
 }
 
 // entryHeight is how tall an entry's row is: its tallest cell.
-func entryHeight(pdf *fpdf.Fpdf, tr func(string) string, e Entry) float64 {
+func entryHeight(pdf *fpdf.Fpdf, e Entry) float64 {
 	lines := 1
-	for _, cell := range cells(pdf, tr, e) {
+	for _, cell := range cells(pdf, e) {
 		lines = max(lines, len(cell))
 	}
 	return float64(lines)*logLine + 2*logPad
 }
 
 // entryRow is one time entry, its cells side by side, a rule beneath.
-func entryRow(pdf *fpdf.Fpdf, tr func(string) string, e Entry, height float64) {
+func entryRow(pdf *fpdf.Fpdf, e Entry, height float64) {
 	top := pdf.GetY()
 	x := logMargin
 	pdf.SetTextColor(40, 40, 40)
-	for i, cell := range cells(pdf, tr, e) {
+	for i, cell := range cells(pdf, e) {
 		align := "L"
 		if i == len(logColumns)-1 {
 			align = "R"
