@@ -79,7 +79,7 @@ func (s *server) scheduler() {
 				delete(pending, job)
 				continue
 			}
-			name := jobs.Title(cfg, job)
+			name := jobs.ScheduledJobs[job].Title
 			run := func() ([]jobs.File, error) {
 				files, err := sj.Run(cfg)
 				if err != nil {

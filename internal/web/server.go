@@ -369,7 +369,7 @@ func (s *server) getSchedule(w http.ResponseWriter, r *http.Request) {
 		if jobs.Hidden(cfg, e.Job) {
 			continue
 		}
-		out := entry{ScheduleEntry: e, Title: jobs.Title(cfg, e.Job), Next: []string{}}
+		out := entry{ScheduleEntry: e, Title: jobs.ScheduledJobs[e.Job].Title, Next: []string{}}
 		if job, ok := last[e.Job]; ok {
 			out.Last = &job
 		}
@@ -386,7 +386,7 @@ func (s *server) getSchedule(w http.ResponseWriter, r *http.Request) {
 	js := map[string]string{}
 	for name := range jobs.ScheduledJobs {
 		if !jobs.Hidden(cfg, name) {
-			js[name] = jobs.Title(cfg, name)
+			js[name] = jobs.ScheduledJobs[name].Title
 		}
 	}
 	reply(w, map[string]any{"entries": entries, "jobs": js})

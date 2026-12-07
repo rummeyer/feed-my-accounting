@@ -456,9 +456,9 @@ log); then mailed to the client, in copy to the company's address unless unticke
 DATEV as *Rechnungsausgang* — mailed to its address, or with the API uploaded; copied to the storage's folder for invoices and queued for
 Paperless. Each way is ticked as it is done; one that failed shows with its error and *Send
 again*, which sends it alone — nothing twice. With DATEV, the schedule shows no *Store invoices
-from the mailbox* (sevDesk's copies; its entries are kept for sevDesk), and its invoice run becomes
-*Invoice: draft from Harvest*: the month's draft made here and a push that it is there — nothing
-is issued or sent by the schedule. *Closing* expects no sevDesk draft.
+from the mailbox* (sevDesk's copies; its entries are kept for sevDesk), and its invoice run —
+*Invoice: draft from Harvest*, as with sevDesk — makes the month's draft here, with a push that it
+is there; nothing is issued or sent by the schedule. *Closing* expects no sevDesk draft.
 
 <p align="center"><img src="docs/einvoice-pdf.png" alt="The invoice written here, a draft with made-up data: the logo at the top right, the sender's line, the address of Acme GmbH, the facts on the right — Rechnungs-Nr. ENTWURF, date, reference, period, the client's VAT ID, the contact — the position Beratung, 154 hours at 150 EUR, the sums with 19 % VAT, the terms, and the company in four columns at the foot" width="420"></p>
 

@@ -62,9 +62,15 @@ type HarvestAPI struct {
 // as "0203_WorkLog.pdf"; an invoice no longer a draft is left as it is. The work log comes back
 // either way, once made.
 func Run(cfg Config) (*pdfdoc.Document, error) {
+	doc, _, err := RunNew(cfg)
+	return doc, err
+}
+
+// RunNew is Run, saying too whether it made a new draft — not one there already.
+func RunNew(cfg Config) (doc *pdfdoc.Document, created bool, err error) {
 	report, log, err := monthReport(cfg)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
 	ctx, cancel := browser.NewContext(browser.WithGermanLocale())
@@ -73,18 +79,18 @@ func Run(cfg Config) (*pdfdoc.Document, error) {
 	// Guard: check if sevDesk already has an invoice for this client+period
 	existing, sevdeskLoggedIn, err := alreadyInvoiced(ctx, cfg, report)
 	if err != nil {
-		return log, err
+		return log, false, err
 	}
 	if existing != nil {
-		return withNumber(log, report.PeriodFrom, existing), attachTo(ctx, existing, log)
+		return withNumber(log, report.PeriodFrom, existing), false, attachTo(ctx, existing, log)
 	}
 
 	logger.Println("Creating sevDesk invoice...")
 	if err := createInvoice(ctx, cfg.SevDesk, report, sevdeskLoggedIn); err != nil {
-		return log, fmt.Errorf("creating sevDesk invoice: %w", err)
+		return log, false, fmt.Errorf("creating sevDesk invoice: %w", err)
 	}
 	draft := newDraft(ctx, report)
-	return withNumber(log, report.PeriodFrom, draft), attachTo(ctx, draft, log)
+	return withNumber(log, report.PeriodFrom, draft), true, attachTo(ctx, draft, log)
 }
 
 // ErrNotAttached is the draft there, but the work log not attached to it: to do by hand, or by

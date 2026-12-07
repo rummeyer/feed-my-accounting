@@ -1,6 +1,9 @@
 package jobs
 
 import (
+	"errors"
+	"feed-my-accounting/internal/harvest"
+
 	"feed-my-accounting/internal/billing"
 	"feed-my-accounting/internal/naming"
 	"feed-my-accounting/internal/notify"
@@ -330,22 +333,19 @@ var ScheduledJobs = map[string]scheduledJob{
 	"vodafone-invoice": {"Vodafone-Rechnungen abholen", noFiles(modules.RunVodafoneInvoice)},
 	"mail-receipts":    {"Weitere Rechnungen abholen", noFiles(modules.RunMailReceipts)},
 	"invoice-mails":    {"Kundenrechnungen aus dem Postfach ablegen", noFiles(invoices.RunInvoiceMails)},
-	"harvest-invoice": {"Kundenrechnung aus Harvest (laufender Monat)", func(cfg *config.Config) ([]File, error) {
+	"harvest-invoice": {"Kundenrechnung: Entwurf aus Harvest (laufender Monat)", func(cfg *config.Config) ([]File, error) {
 		now := time.Now()
 		if cfg.InvoicesOff() {
 			return draftInvoice(cfg, now)
 		}
-		return WithFile(modules.RunHarvestInvoice(cfg, now.Year(), now.Month(), false))
+		doc, created, err := modules.RunHarvestDraft(cfg, now.Year(), now.Month())
+		// A new draft in sevDesk: a push, to look at it there and finish it.
+		if created && (err == nil || errors.Is(err, harvest.ErrNotAttached)) {
+			notify.PushLogged(cfg, "Rechnungsentwurf "+now.Format("01/2006"),
+				"Neuer Entwurf aus Harvest in sevDesk – dort prüfen und abschließen.")
+		}
+		return WithFile(doc, err)
 	}},
-}
-
-// Title is a scheduled job's name as the provider chosen has it: with DATEV the invoice's run
-// makes the draft written here, nothing sent.
-func Title(cfg *config.Config, job string) string {
-	if job == "harvest-invoice" && cfg.InvoicesOff() {
-		return "Kundenrechnung: Entwurf aus Harvest (laufender Monat)"
-	}
-	return ScheduledJobs[job].Title
 }
 
 // draftInvoice is the invoice's run with DATEV: the month's draft from Harvest, to be looked at

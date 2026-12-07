@@ -381,12 +381,20 @@ func harvestConfig(cfg *config.Config) harvest.Config {
 // runHarvestInvoice makes the sevDesk draft for the month's hours in Harvest, and their work
 // log; with logOnly just the work log.
 func RunHarvestInvoice(cfg *config.Config, year int, month time.Month, logOnly bool) (*pdfdoc.Document, error) {
-	hc := HarvestConfig(cfg)
-	hc.Month = time.Date(year, month, 1, 0, 0, 0, 0, time.Local)
 	if logOnly {
+		hc := HarvestConfig(cfg)
+		hc.Month = time.Date(year, month, 1, 0, 0, 0, 0, time.Local)
 		return harvest.WorkLogOnly(hc)
 	}
-	doc, err := harvest.Run(hc)
+	doc, _, err := RunHarvestDraft(cfg, year, month)
+	return doc, err
+}
+
+// RunHarvestDraft is the month's draft in sevDesk, saying too whether it is new.
+func RunHarvestDraft(cfg *config.Config, year int, month time.Month) (*pdfdoc.Document, bool, error) {
+	hc := HarvestConfig(cfg)
+	hc.Month = time.Date(year, month, 1, 0, 0, 0, 0, time.Local)
+	doc, created, err := harvest.RunNew(hc)
 	// The draft made, its work log not attached: the draft noted all the same.
 	if err == nil || errors.Is(err, harvest.ErrNotAttached) {
 		name := ""
@@ -402,7 +410,7 @@ func RunHarvestInvoice(cfg *config.Config, year int, month time.Month, logOnly b
 			}
 		}
 	}
-	return doc, err
+	return doc, created, err
 }
 
 // slashMonth reads a month as the command line takes it, "11/2026"; empty is the current one.
