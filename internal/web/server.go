@@ -45,6 +45,7 @@ import (
 	"feed-my-accounting/internal/notify"
 	"feed-my-accounting/internal/paperless"
 	travelexpense "feed-my-accounting/internal/travelexpense"
+	receipt "feed-my-accounting/internal/upload"
 	vodafone "feed-my-accounting/internal/vodafone"
 )
 
@@ -175,6 +176,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("POST /api/proposals/scan", s.scanProposals)
 	mux.HandleFunc("POST /api/mail/view", s.mailReceiptsRun(false))
 	mux.HandleFunc("POST /api/mail/send", s.mailReceiptsRun(true))
+	mux.HandleFunc("POST /api/receipts/upload", s.receiptUpload)
 	mux.HandleFunc("POST /api/rechnungen/view", s.invoicesOn(s.invoiceMailsRun(false)))
 	mux.HandleFunc("POST /api/rechnungen/store", s.invoicesOn(s.invoiceMailsRun(true)))
 	mux.HandleFunc("POST /api/harvest/run", s.invoicesOn(s.harvestRun(false)))
@@ -873,6 +875,39 @@ func uploadError(r *http.Request, err error, missing string) error {
 		return fmt.Errorf(say(r, "zu groß: höchstens %d MB", "too large: %d MB at most"), tooBig.Limit>>20)
 	}
 	return errors.New(missing)
+}
+
+// receiptUpload sends a receipt brought by hand: the file, who issued it, its date (2026-12-14).
+func (s *server) receiptUpload(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, receipt.MaxSize+1<<20)
+	file, _, err := r.FormFile("file")
+	if err != nil {
+		fail(w, http.StatusBadRequest, uploadError(r, err, say(r, "kein Beleg hochgeladen", "no receipt uploaded")))
+		return
+	}
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, receipt.MaxSize))
+	if err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	date, err := time.ParseInLocation("2006-01-02", r.FormValue("date"), time.Local)
+	if err != nil {
+		fail(w, http.StatusBadRequest, errors.New(say(r, "Rechnungsdatum fehlt", "invoice date missing")))
+		return
+	}
+	cfg, err := config.ReadConfig(s.configPath)
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	name, err := receipt.Send(cfg, r.FormValue("issuer"), date, data)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	log.Printf("Receipt uploaded and sent: %s", name)
+	reply(w, map[string]any{"name": name})
 }
 
 // harvestUpload reads an uploaded work log PDF, Harvest's or one from here: its hours and period,

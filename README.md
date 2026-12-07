@@ -96,7 +96,7 @@ A button that sends or transfers something — a mail, the draft to sevDesk, a P
 | **Closing** | The first card, the overview: the month's state at a glance — a green tick when every source is done and the invoice drafted in sevDesk, a road block while it is under way, a red cross while nothing has happened yet — then a month's books, source by source: the receipts sent for it, with when, each with a paper plane that takes it out of the ledger — several at a time, the next run sends them again, until then struck through — and last a red no-entry sign (⃠) that marks it paid privately: never sent again, not in the tax adviser's zip, out of Paperless; *nothing found* where a run looked and found none; *open*, in red, where the schedule runs a source that has neither sent nor looked yet; its last run's error, and its next run. The current month each time the card is opened; ‹ › for others. Beneath, *Inform tax adviser*: the mail to the tax adviser as set, *Belege 11/2026* — with *Attach all receipts as zip* the month's receipts from the storage zipped beside it — and when he was told. See [Never twice, and the month's closing](#never-twice-and-the-months-closing). |
 | **Schedule** | The schedule: each job with its cron expression (`minute hour day month weekday`, as in crontab, with Quartz's forms for days — see below), and beneath it in one line when it last ran — *manuell* or *zeitgesteuert*, the same day as *vor 2 h* — and its next runs, as many as fit; and a switch to turn it off. Runs by hand start on their own cards. Replaces the crontab entries — keep only one of the two, or jobs run twice. |
 | **Travel** | A month calendar: which client gets which day, day trips and overnight trips, holidays, blocked days, and each day's meal allowance and mileage, with the month's totals. *Assignments* gives date ranges to a client explicitly; *Blocked days* blocks vacation and the like, *Weihnachtswoche frei* beneath. Both are edited as drafts — add, *bearbeiten*, remove with × — and saved with the *Save* at the bottom; until then nothing changes. *View PDFs* generates the two PDFs to look at; *Send by mail* sends them to the address under Settings › E-mail — with DATEV, uploads them. Below: the inland rates; the clients themselves are on *Clients*. |
-| **Receipts** | Apple, Amazon and Vodafone invoices on demand, each with its settings: the Apple mail filter, the Amazon and Vodafone logins. Apple with *View PDFs*, fetching them for download, and *Send by mail*, sending them too, after asking; Amazon and Vodafone with *Send by mail* only, as each run is a login, Vodafone's held to one in 28 days: Amazon and Apple by month — `11/2026`, the current one at first — Vodafone the current month's. The schedule sends the current month's. Last, *Further invoices*: the rules for further senders, by month to look at or to send — see [mail-receipts](#module-mail-receipts). |
+| **Receipts** | Apple, Amazon and Vodafone invoices on demand, each with its settings: the Apple mail filter, the Amazon and Vodafone logins. Apple with *View PDFs*, fetching them for download, and *Send by mail*, sending them too, after asking; Amazon and Vodafone with *Send by mail* only, as each run is a login, Vodafone's held to one in 28 days: Amazon and Apple by month — `11/2026`, the current one at first — Vodafone the current month's. The schedule sends the current month's. Last, *Further invoices*: the rules for further senders, by month to look at or to send — see [mail-receipts](#module-mail-receipts). At the foot, *Upload a receipt*: one fetched nowhere — a hotel's invoice, a shop's slip — sent the same ways, see [Uploading a receipt](#uploading-a-receipt). |
 | **Invoice** | *Create from Harvest* runs harvest-invoice for the month given next to it (`11/2026`): the hours come from the Harvest API, and the month's work log PDF comes with the run for download — on iCloud Drive, say. *Work log only* makes only the work log. Fewer hours than the days booked × 8 log a warning with the link to the time entries in Harvest: each day with an entry a workday of 8 hours at least, however many days a week are worked for the client. A project of the work log over its budget in Harvest — hours or money, as Harvest's project budget report has it — logs a warning too, with the link to the project; a monthly budget only for the current month, Harvest reporting only its spending. As a fallback, behind its own flap at the foot of the card, *Manual entry*: *Leistung von*, *Leistung bis* and *Stunden gesamt* typed in — the current month at first — or filled from a work log PDF dropped in, Harvest's or one from here, and correctable either way; then *Create draft in sevDesk* creates the draft invoice for the client, article and reference of the settings beneath — with the same duplicate check. Then *From the mailbox*: the invoices sent, from the copies sevDesk mails, by month to look at (*View PDFs*) or to store (*Store*), with their rules folded away — see [Invoices from the mailbox](#invoices-from-the-mailbox). The client, its article and reference come from *Clients*. **With DATEV** — by e-mail, or the experimental API — the card shows only *Write the invoice*: the invoice written here, as an e-invoice — see [The customer invoice written here](#the-customer-invoice-written-here); sevDesk's ways are not shown. |
 | **Clients** | The clients, for the travel expenses and the customer invoice alike, each a card that folds: *Travel expenses* — number, name, from and to, purpose, distance, country, state, meal rates — and *Customer invoice* — address, VAT ID, where the invoice goes and in copy to whom, buyer reference (Leitweg-ID; sevDesk's client reference), order number, article number, position (sevDesk's product search term) with its text beneath, hourly rate, payment terms, name in Harvest. On top, *The month's invoice from Harvest*: which client it is for, the next invoice number (empty: the highest in the storage's folder for invoices plus one), the Harvest API token, sevDesk's no-duplicates. *Take over from the last invoice* reads the latest invoice in the storage — its XRechnung — for the company's and the client's data: empty fields only, then save. |
 | **Log** | The last 50 runs; a click opens a run's output under it, with the PDFs it made to download. The history is kept in `feed-my-accounting-jobs.json` next to the config; the PDFs until the server restarts, then listed by name only. Web addresses in the output are links. *Delete* at the bottom, after *Sicher?*, empties it. |
@@ -662,6 +662,29 @@ Without a hotel invoice, the employer may pay a flat rate per night instead, tax
 
 ---
 
+## Uploading a receipt
+
+A receipt no module fetches — a hotel's invoice handed over at the desk, a shop's slip, a PDF
+from a portal — is uploaded on *Receipts › Upload a receipt*: a PDF, or a photo (JPEG, PNG), put
+on an A4 page of its own as a PDF; *From*, who issued it; its *Invoice date*. *Send*, after
+*Sure?*, sends it the ways the fetched receipts go:
+
+- to the books — mailed to sevDesk's Autobox or DATEV's address for *Rechnungseingang*, or with
+  DATEV's API uploaded —, in copy to me if ticked;
+- named as the others, by who and when: `12_2026_Rechnung_Hotel-Adler_14122026.pdf`;
+- copied to the storage's folder of its month, and queued for Paperless, if they are on — the
+  storage not to be reached, the copy waits as the others do;
+- noted in the ledger: the closing lists it under its issuer, and the same file never goes twice —
+  a second upload of it is refused.
+
+Without it, a receipt fetched nowhere had to go by hand to each place: put into sevDesk it is in
+the books, but sevDesk gives it to neither the storage nor Paperless; filed in the storage by
+hand it is only seen there — not sent again, but not sent to the books either.
+
+A hotel's invoice for overnight trips: the nights of an assignment with `hotel` ticked count
+without the flat rate for a night (see [Assignments and overnight trips](#assignments-and-overnight-trips));
+the invoice itself is this upload.
+
 ## Module: mail-receipts
 
 <p align="center"><img src="docs/rules.png" alt="The rules on Receipts › Further invoices: Anthropic, Strato, the tax adviser by datev.de, a railway rule switched off — each with its sender domains, the word in the subject and in the PDF's name" width="760"></p>
@@ -942,6 +965,7 @@ feed-my-accounting/
 │   ├── mailreceipts/              # receipts from mail by rules
 │   ├── apple/                     # Apple invoices from mail, HTML to PDF
 │   ├── amazon/                    # Amazon Business invoices, with the live view
+│   ├── upload/                    # a receipt uploaded by hand: a photo made a PDF, sent the receipts' ways
 │   ├── vodafone/                  # MeinVodafone invoices, browser automation
 │   ├── harvest/                   # Harvest hours, the work log PDF, the sevDesk draft
 │   ├── einvoice/                  # the customer invoice: XRechnung (CII), PDF, PDF/A-3 hybrid

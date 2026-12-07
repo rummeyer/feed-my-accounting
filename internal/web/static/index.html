@@ -251,6 +251,20 @@
         <div class="console" data-console="mail-proposals" hidden></div>
       </details>
       <details class="part-box" open><summary><span lang="de">Regeln</span><span lang="en">Rules</span></summary><form class="part" data-part="mailrules"></form></details>
+    
+      <h2><span lang="de">Beleg hochladen</span><span lang="en">Upload a receipt</span></h2>
+      <p class="muted"><span lang="de">Ein Beleg, der nirgends abgeholt wird – eine Hotelrechnung, ein Kassenbon: PDF oder Foto. Er geht die Wege der anderen Belege: an die Buchhaltung, in die Ablage, zu Paperless, in den Monatsabschluss – nie zweimal.</span><span lang="en">A receipt fetched nowhere – a hotel's invoice, a shop's slip: PDF or photo. It goes the other receipts' ways: to the books, the storage, Paperless, the closing – never twice.</span></p>
+      <form id="receipt-drop" class="drop">
+        <input type="file" id="receipt-file" accept="application/pdf,image/jpeg,image/png" aria-label="Beleg (PDF, JPEG, PNG)" data-en-aria-label="Receipt (PDF, JPEG, PNG)">
+        <span id="receipt-drop-text"><span lang="de">PDF oder Foto hierher ziehen oder auswählen</span><span lang="en">Drop a PDF or photo here or choose it</span></span>
+      </form>
+      <form id="receipt-form" class="grid">
+        <label><span lang="de">Von</span><span lang="en">From</span><input type="text" id="receipt-issuer" required autocomplete="off"></label>
+        <label><span lang="de">Rechnungsdatum</span><span lang="en">Invoice date</span><input type="date" id="receipt-date" required></label>
+        <div class="actions span">
+          <button type="submit" class="strong"><span lang="de">Senden</span><span lang="en">Send</span></button>
+        </div>
+      </form>
     </section>
 
     <!-- Protokoll -->

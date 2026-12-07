@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Upload a receipt** (*Receipts*, at the foot): one fetched nowhere — a hotel's invoice, a
+  shop's slip —, a PDF or a photo made a PDF, with who issued it and its date; sent the ways the
+  others go: to the books (Autobox, DATEV's address or API), the storage, Paperless, the ledger
+  and the closing — the same file never twice.
 - **The mails' signature on *Settings › Company*:** a field of its own, with placeholders from the
   company's fields — `{Ansprechpartner}`, `{Telefon}`, `{Mobil}`, `{E-Mail}`, `{Straße}`, … —. Empty,
   sevDesk's as before; *Take the default to edit* puts

@@ -1163,6 +1163,43 @@ $('travel-send').addEventListener('click', async () => {
   start('travel', 'POST', '/api/travel/send', { month: monthKey() });
 });
 
+// ── A receipt brought by hand ──────────────────────────────────────────────
+
+// Uploaded: a PDF or a photo, who issued it and its date; sent the other receipts' ways at Senden.
+let receiptFile = null;
+function takeReceipt(file) {
+  receiptFile = file;
+  $('receipt-drop-text').textContent = file.name;
+}
+dropZone($('receipt-drop'), takeReceipt);
+$('receipt-file').addEventListener('change', () => { if ($('receipt-file').files[0]) takeReceipt($('receipt-file').files[0]); });
+$('receipt-date').value = new Date().toISOString().slice(0, 10);
+$('receipt-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!receiptFile) { tell(T('Erst einen Beleg auswählen', 'Choose a receipt first')); return; }
+  const issuer = $('receipt-issuer').value.trim();
+  if (!(await ask(T(`Beleg von ${issuer} (${dmy($('receipt-date').value)}) senden an ${mailTo()}?`,
+    `Send the receipt from ${issuer} (${dmy($('receipt-date').value)}) to ${mailTo()}?`), { yes: T('Senden', 'Send') }))) return;
+  const form = new FormData();
+  form.append('file', receiptFile);
+  form.append('issuer', issuer);
+  form.append('date', $('receipt-date').value);
+  const button = e.submitter;
+  button.disabled = true;
+  try {
+    const r = await api('POST', '/api/receipts/upload', form);
+    tell(T(`Gesendet: ${r.name}`, `Sent: ${r.name}`));
+    receiptFile = null;
+    $('receipt-file').value = '';
+    $('receipt-issuer').value = '';
+    $('receipt-drop-text').textContent = T('PDF oder Foto hierher ziehen oder auswählen', 'Drop a PDF or photo here or choose it');
+  } catch (err) {
+    tell(err.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
 // ── Customer invoice ───────────────────────────────────────────────────────
 
 // Manuelle Eingabe: the period and the hours typed, or filled from a dropped PDF; the draft is for
