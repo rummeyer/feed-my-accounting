@@ -97,7 +97,7 @@ A button that sends or transfers something — a mail, the draft to sevDesk, a P
 | **Schedule** | The schedule: each job with its cron expression (`minute hour day month weekday`, as in crontab, with Quartz's forms for days — see below), and beneath it in one line when it last ran — *manuell* or *zeitgesteuert*, the same day as *vor 2 h* — and its next runs, as many as fit; and a switch to turn it off. Runs by hand start on their own cards. Replaces the crontab entries — keep only one of the two, or jobs run twice. |
 | **Travel** | A month calendar: which client gets which day, day trips and overnight trips, holidays, blocked days, and each day's meal allowance and mileage, with the month's totals. *Assignments* gives date ranges to a client explicitly; *Blocked days* blocks vacation and the like, *Weihnachtswoche frei* beneath. Both are edited as drafts — add, *bearbeiten*, remove with × — and saved with the *Save* at the bottom; until then nothing changes. *View PDFs* generates the two PDFs to look at; *Send by mail* sends them to the address under Settings › E-mail — with DATEV, uploads them. Below: the inland rates; the clients themselves are on *Clients*. |
 | **Receipts** | Apple, Amazon and Vodafone invoices on demand, each with its settings: the Apple mail filter, the Amazon and Vodafone logins. Apple with *View PDFs*, fetching them for download, and *Send by mail*, sending them too, after asking; Amazon and Vodafone with *Send by mail* only, as each run is a login, Vodafone's held to one in 28 days: Amazon and Apple by month — `11/2026`, the current one at first — Vodafone the current month's. The schedule sends the current month's. Last, *Further invoices*: the rules for further senders, by month to look at or to send — see [mail-receipts](#module-mail-receipts). |
-| **Invoice** | *Create from Harvest* runs harvest-invoice for the month given next to it (`11/2026`): the hours come from the Harvest API, and the month's work log PDF comes with the run for download — on iCloud Drive, say. *Work log only* makes only the work log. Fewer hours than the days booked × 8 log a warning with the link to the time entries in Harvest: each day with an entry a workday of 8 hours at least, however many days a week are worked for the client. A project of the work log over its budget in Harvest — hours or money, as Harvest's project budget report has it — logs a warning too, with the link to the project; a monthly budget only for the current month, Harvest reporting only its spending. As a fallback, behind its own flap at the foot of the card, *Manual entry*: *Leistung von*, *Leistung bis* and *Stunden gesamt* typed in — the current month at first — or filled from a work log PDF dropped in, Harvest's or one from here, and correctable either way; then *Create draft in sevDesk* creates the draft invoice for the client, article and reference of the settings beneath — with the same duplicate check. Then *From the mailbox*: the invoices sent, from the copies sevDesk mails, by month to look at (*View PDFs*) or to store (*Store*), with their rules folded away — see [Invoices from the mailbox](#invoices-from-the-mailbox). The client, its article and reference come from *Clients*. **With DATEV** (experimental) the card shows only *Write the invoice*: the invoice written here, as an e-invoice — see [The customer invoice with DATEV](#the-customer-invoice-with-datev); sevDesk's ways are not shown. |
+| **Invoice** | *Create from Harvest* runs harvest-invoice for the month given next to it (`11/2026`): the hours come from the Harvest API, and the month's work log PDF comes with the run for download — on iCloud Drive, say. *Work log only* makes only the work log. Fewer hours than the days booked × 8 log a warning with the link to the time entries in Harvest: each day with an entry a workday of 8 hours at least, however many days a week are worked for the client. A project of the work log over its budget in Harvest — hours or money, as Harvest's project budget report has it — logs a warning too, with the link to the project; a monthly budget only for the current month, Harvest reporting only its spending. As a fallback, behind its own flap at the foot of the card, *Manual entry*: *Leistung von*, *Leistung bis* and *Stunden gesamt* typed in — the current month at first — or filled from a work log PDF dropped in, Harvest's or one from here, and correctable either way; then *Create draft in sevDesk* creates the draft invoice for the client, article and reference of the settings beneath — with the same duplicate check. Then *From the mailbox*: the invoices sent, from the copies sevDesk mails, by month to look at (*View PDFs*) or to store (*Store*), with their rules folded away — see [Invoices from the mailbox](#invoices-from-the-mailbox). The client, its article and reference come from *Clients*. **With DATEV** — by e-mail, or the experimental API — the card shows only *Write the invoice*: the invoice written here, as an e-invoice — see [The customer invoice written here](#the-customer-invoice-written-here); sevDesk's ways are not shown. |
 | **Clients** | The clients, for the travel expenses and the customer invoice alike, each a card that folds: *Travel expenses* — number, name, from and to, purpose, distance, country, state, meal rates — and *Customer invoice* — address, VAT ID, where the invoice goes and in copy to whom, buyer reference (Leitweg-ID; sevDesk's client reference), order number, article number, position (sevDesk's product search term) with its text beneath, hourly rate, payment terms, name in Harvest. On top, *The month's invoice from Harvest*: which client it is for, the next invoice number (empty: the highest in the storage's folder for invoices plus one), the Harvest API token, sevDesk's no-duplicates. *Take over from the last invoice* reads the latest invoice in the storage — its XRechnung — for the company's and the client's data: empty fields only, then save. |
 | **Log** | The last 50 runs; a click opens a run's output under it, with the PDFs it made to download. The history is kept in `feed-my-accounting-jobs.json` next to the config; the PDFs until the server restarts, then listed by name only. Web addresses in the output are links. *Delete* at the bottom, after *Sicher?*, empties it. |
 | **Settings** | What all of them share: the **company** — its name, address, contact, tax numbers, register and bank, as the invoices written here say them, and its logo (PNG or JPEG, kept beside the configuration as `feed-my-accounting-logo.png`), which the work log shows instead of the name — the **employees** — the one ticked is the Lieferant on the travel expenses and whose hours in Harvest make the work log and the invoice, named as in Harvest; shown at the top right as *Employee* — the mail account and further mailboxes, the storage (*Use rclone*) and **Paperless** (*Use Paperless*, tags for receipts and for invoices) — each for receipts and invoices alike — **Pushover** with *Send test*, the tax adviser's mail, and the web interface's address and password. One part at a time, picked on the left — *Company*, *E-mail*, *Accounting*, *Storage*, *Tax adviser*, *Notifications*, *Access*; on a phone in a row above that scrolls sideways. The part last looked at opens again; *Save* beneath keeps the changes of all of them. |
@@ -389,34 +389,42 @@ naming:
 
 ### Accounting: sevDesk or DATEV
 
-> **Experimental:** DATEV has never been used in production with feed-my-accounting. *DATEV (API)*
-> was built and tried only against DATEV's sandbox (*Testumgebung*) — receipts uploaded, invoices
-> written and validated — never with a real client, as DATEV approves an app for real clients only
-> after its onboarding. *DATEV (E-Mail)* needs no approval, but is new. sevDesk is the way in daily
-> use; take DATEV as an experiment.
+*Settings › Accounting* chooses where the bookkeeping is done: where the receipts go, and who
+writes the customer invoice.
 
-*Settings › Accounting* chooses where the bookkeeping is done, and where the receipts are mailed.
-**sevDesk**: to its Autobox, the address given here; the customer invoice is drafted on
-sevDesk's pages with the login given here, and sevDesk sends it. Copies go to the company's
-e-mail (*Settings › Company*), each by its tick: *Receipts in copy to me*, off by default — the
-receipts go to the books alone —, and with DATEV *Customer invoices in copy to me*, on by
-default. Before 2.0 the receipts' recipient and copy were `mail.to` and `mail.cc`: read once
-into these — the recipient as the Autobox, a copy to the company's e-mail as the receipts' tick;
-a copy elsewhere is dropped.
+| Provider | State | Receipts | Customer invoice |
+|---|---|---|---|
+| **sevDesk** | In daily use | Mailed to sevDesk's Autobox | Drafted in sevDesk from Harvest; sevDesk sends it |
+| **DATEV (E-Mail)** | Ready — new in 2.0, no approval by DATEV needed | Mailed to the client's address for *Rechnungseingang* at Belege online | Written here, mailed to the customer and to the address for *Rechnungsausgang* |
+| **DATEV (API)** | **Experimental** — tried in DATEV's sandbox only, hidden unless switched on | Uploaded by DATEV's API | Written here, uploaded by the API |
+
+Copies go to the company's e-mail (*Settings › Company*), each by its tick: *Receipts in copy to
+me*, off by default — the receipts go to the books alone —, and with DATEV *Customer invoices in
+copy to me*, on by default.
+
+#### sevDesk
+
+The receipts are mailed to the Autobox, the address given here; the customer invoice is drafted on
+sevDesk's pages with the login given here — see [harvest-invoice](#module-harvest-invoice).
+Before 2.0 the receipts' recipient and copy were `mail.to` and `mail.cc`: read once into these —
+the recipient as the Autobox, a copy to the company's e-mail as the receipts' tick; a copy
+elsewhere is dropped.
 
 ```yaml
 accounting:
   provider: sevdesk
   autobox: "autobox@sevdesk.email"
   receiptsCopy: false                # the receipts in copy to company.email; default off
-  invoiceCopy: true                  # with DATEV: the invoice in copy to company.email; default on
 ```
 
-**DATEV (E-Mail)**: Belege online gives each client mail addresses to send documents to, one per
-kind. The receipts are mailed to the one for *Rechnungseingang* instead of the Autobox — the copy
-to me goes along, if ticked — and the customer invoice written here goes to the
-customer and to the one for *Rechnungsausgang*. No API, no approval by DATEV, no sevDesk. DATEV
-takes such mails from the sender addresses allowed for the client only: yours must be one of them.
+#### DATEV (E-Mail)
+
+Belege online gives each client mail addresses to send documents to, one per kind. The receipts
+are mailed to the one for *Rechnungseingang* instead of the Autobox — the copy to me goes along,
+if ticked — and the customer invoice written here (below) goes to the customer and to the one for
+*Rechnungsausgang*. No API, no approval by DATEV, no sevDesk: it works with real clients from
+the start. DATEV takes such mails from the sender addresses allowed for the client only: yours
+must be one of them.
 
 ```yaml
 accounting:
@@ -424,22 +432,15 @@ accounting:
   datevMail:
     incoming: "rechnungseingang@example.com"   # Rechnungseingang
     outgoing: "rechnungsausgang@example.com"   # Rechnungsausgang
-  invoiceCopy: true
+  invoiceCopy: true                            # the invoice in copy to company.email; default on
 ```
 
 <p align="center"><img src="docs/accounting.png" alt="Settings › Accounting with made-up data: the provider DATEV (e-mail), the address for invoices received rechnungseingang@example.com and for invoices sent rechnungsausgang@example.com, Receipts in copy to me unticked, Customer invoices in copy to me ticked, and the note what goes where" width="760"></p>
 
-**DATEV (API, experimental)** — offered only with *Settings › Advanced › Enable experimental features* ticked (`experimental: true`), off by default: by DATEV's APIs, into DATEV Unternehmen online. The
-receipts — Amazon, Apple, Vodafone, Further invoices, the travel expenses — are uploaded to the
-chosen client's *Belege online* (the API *accounting:documents*) as *Rechnungseingang*, each with
-a note of where it came from; no mail goes to sevDesk then, there is no running both. As with
-sevDesk, none goes twice: each is noted as sent once DATEV has taken it, so one failing leaves
-the others done, and it alone goes again at the next run. DATEV has no API to write an invoice:
-with DATEV — either way — feed-my-accounting writes the customer invoice itself — see below.
+### The customer invoice written here
 
-### The customer invoice with DATEV
-
-*Experimental, as all of DATEV here — see above.*
+With either DATEV, feed-my-accounting writes the customer invoice itself — DATEV has no way to
+write one. With sevDesk this card is off, sevDesk drafts it.
 
 <p align="center"><img src="docs/einvoice.png" alt="Write the invoice on the Invoice card, with made-up data: the month 12/2026 and Draft from Harvest; the draft for Acme GmbH, 01.11.2026 – 30.11.2026, 154 hours, 23,100.00 EUR net and 27,489.00 EUR gross, going to rechnung@acme.example, number 0204 when issued; View preview and Issue &amp; send; beneath, invoice 0203 with mail, DATEV and storage ticked; then Mail to the customer opened, its subject and text empty with sevDesk's defaults shown, and the placeholders" width="620"></p>
 
@@ -451,8 +452,8 @@ number yet, no XRechnung: a draft is no invoice. Nothing goes out before **Issue
 that only after *Sure?*: the next number — the one set on *Clients* unless taken, else the one
 after the highest in the storage and of those issued here — checked against the storage; the
 invoice made and kept beside the configuration (`invoices/11_2026_Rechnung_0204.pdf` and its work
-log); then mailed to the client, in copy to the company's address unless unticked (*Customer invoices in copy to me*), with the work log; uploaded
-to DATEV as *Rechnungsausgang*; copied to the storage's folder for invoices and queued for
+log); then mailed to the client, in copy to the company's address unless unticked (*Customer invoices in copy to me*), with the work log; to
+DATEV as *Rechnungsausgang* — mailed to its address, or with the API uploaded; copied to the storage's folder for invoices and queued for
 Paperless. Each way is ticked as it is done; one that failed shows with its error and *Send
 again*, which sends it alone — nothing twice. With DATEV, the schedule's invoice runs of sevDesk
 are skipped, and *Closing* expects no sevDesk draft.
@@ -468,20 +469,6 @@ with made-up data in CI, alone and with its work log behind it:
 the XRechnung by [KoSIT's validator](https://github.com/itplr-kosit/validator) with the official
 XRechnung configuration, the PDF by [veraPDF](https://verapdf.org) as PDF/A-3b — neither needs
 anything on the Pi.
-
-For DATEV, register an app in the [DATEV Developer Portal](https://developer.datev.de) under
-your company's organisation, subscribe it to the APIs, and enter its client ID, secret and
-redirect URI here — the redirect URI exactly as in the portal; `https://<this host>/api/datev/callback`
-finishes the login by itself, any other (`http://localhost:…`) by pasting the address the
-browser ends on after DATEV's login. *Testumgebung* uses the portal's sandbox: real clients only
-once DATEV has approved the app. Then save, and *Bei DATEV anmelden*: the tax adviser with his
-DATEV access, for all his clients. *Mandanten abrufen* lists the clients the login may work for;
-*Wählen* picks the one the receipts go to, kept with *Speichern*. The API asked for is
-`openid profile offline_access accounting:clients:read accounting:documents` unless set otherwise — the app must be
-subscribed to *accounting:documents* in the portal. The token is kept in `feed-my-accounting-datev.json` beside
-the configuration, readable by its owner only, and renewed by itself; *Abmelden* has DATEV
-revoke it.
-
 
 **The signature** — *Settings › Company › Signature*, `company.signature` — is the mails' closing: the invoice mail's `{Signatur}`, and the tax adviser's if put in its text (its default has none). Placeholders from the company's fields: `{Ansprechpartner}`, `{Firma}`, `{Telefon}` (the mail's number, else the phone), `{Mobil}`, `{E-Mail}`, `{Web}`, `{Straße}`, `{PLZ}`, `{Ort}`, `{Registergericht}`, `{USt-IdNr}`, `{Steuernummer}`, `{Geschäftsführer}`, `{Bank}`, `{IBAN}`, `{BIC}`. A line whose placeholders are all empty goes; a paragraph with them, its heading — *Anschrift:* — too; a part in `[brackets]` goes if a placeholder in it is empty. Empty: sevDesk's, line by line; *Take the default to edit* puts it in the field to change.
 
@@ -899,6 +886,35 @@ invoice-mails:
 - Date fields are set via the native date picker components (uib-datepicker and daterangepicker) to ensure Angular model consistency
 
 ---
+
+## DATEV (API, experimental)
+
+> **Experimental:** never used in production. *DATEV (API)* was built and tried only against
+> DATEV's sandbox (*Testumgebung*) — receipts uploaded, invoices written and validated — never
+> with a real client: DATEV approves an app for real clients only after its onboarding, which
+> costs. For DATEV without approval, take *DATEV (E-Mail)* above.
+
+Offered only with *Settings › Advanced › Enable experimental features* ticked
+(`experimental: true`), off by default. It works by DATEV's APIs, into DATEV Unternehmen online. The
+receipts — Amazon, Apple, Vodafone, Further invoices, the travel expenses — are uploaded to the
+chosen client's *Belege online* (the API *accounting:documents*) as *Rechnungseingang*, each with
+a note of where it came from; no mail goes to sevDesk then, there is no running both. As with
+sevDesk, none goes twice: each is noted as sent once DATEV has taken it, so one failing leaves
+the others done, and it alone goes again at the next run. DATEV has no API to write an invoice:
+with DATEV — either way — feed-my-accounting writes the customer invoice itself — see [The customer invoice written here](#the-customer-invoice-written-here).
+
+For the API, register an app in the [DATEV Developer Portal](https://developer.datev.de) under
+your company's organisation, subscribe it to the APIs, and enter its client ID, secret and
+redirect URI here — the redirect URI exactly as in the portal; `https://<this host>/api/datev/callback`
+finishes the login by itself, any other (`http://localhost:…`) by pasting the address the
+browser ends on after DATEV's login. *Testumgebung* uses the portal's sandbox: real clients only
+once DATEV has approved the app. Then save, and *Bei DATEV anmelden*: the tax adviser with his
+DATEV access, for all his clients. *Mandanten abrufen* lists the clients the login may work for;
+*Wählen* picks the one the receipts go to, kept with *Speichern*. The API asked for is
+`openid profile offline_access accounting:clients:read accounting:documents` unless set otherwise — the app must be
+subscribed to *accounting:documents* in the portal. The token is kept in `feed-my-accounting-datev.json` beside
+the configuration, readable by its owner only, and renewed by itself; *Abmelden* has DATEV
+revoke it.
 
 ## Project structure
 
