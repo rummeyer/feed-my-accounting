@@ -466,7 +466,7 @@ the configuration, readable by its owner only, and renewed by itself; *Abmelden*
 revoke it.
 
 
-The mail it goes to the customer with is set beneath, under *Mail to the customer*: subject and text, with `{Nr}` the number, `{Monat}` month and year, `{Betrag}` the gross sum, `{Kunde}`, `{Bestellung}` the order number, `{Firma}`, `{Ansprechpartner}` and `{Signatur}` — contact, phone, mobile, e-mail, address, register, from *Settings › Company*; a part in `[brackets]` goes if a placeholder in it is empty. Empty: sevDesk's mail word for word. Attached as sevDesk sent it: one PDF named by the number — the invoice, the XRechnung inside, with its Zeitnachweis behind it, still a PDF/A-3 — and the Zeitnachweis once more on its own. DATEV's address for *Rechnungsausgang* gets the invoice alone; the storage keeps the two as two files.
+The mail it goes to the customer with is set beneath, under *Mail to the customer*: subject and text, with `{Nr}` the number, `{Monat}` month and year, `{Betrag}` the gross sum, `{Kunde}`, `{Bestellung}` the order number, `{Firma}`, `{Ansprechpartner}` and `{Signatur}` — the mail's closing, put together from *Settings › Company* (there is no field of its own): greeting, contact, phone, mobile, e-mail, address, register court, VAT ID, managing directors; a part in `[brackets]` goes if a placeholder in it is empty. Empty: sevDesk's mail word for word. Attached as sevDesk sent it: one PDF named by the number — the invoice, the XRechnung inside, with its Zeitnachweis behind it, still a PDF/A-3 — and the Zeitnachweis once more on its own. DATEV's address for *Rechnungsausgang* gets the invoice alone; the storage keeps the two as two files.
 
 ```yaml
 invoice-mail:
