@@ -352,6 +352,12 @@ var ScheduledJobs = map[string]scheduledJob{
 // and issued on the Invoice card — nothing issued, nothing sent. Its work log offered, and a push
 // saying it is there.
 func draftInvoice(cfg *config.Config, now time.Time) ([]File, error) {
+	// The month invoiced already: no new draft, nothing to tell — a second invoice for it never
+	// a press away. One by hand, a correction, is drafted on the page.
+	if is, ok := billing.IssuedFor(cfg, now); ok {
+		billing.Log.Printf("%s invoiced already (%s): no new draft", now.Format("01/2006"), is.Number)
+		return nil, nil
+	}
 	d, err := billing.Prepare(cfg, now)
 	if err != nil {
 		return nil, err

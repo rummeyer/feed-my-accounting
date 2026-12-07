@@ -104,6 +104,21 @@ func Client(cfg *config.Config, harvestName string) (config.Client, error) {
 	return config.Client{}, fmt.Errorf("kein Kunde „%s“ unter Kunden – dort anlegen, oder bei ihm „Name in Harvest“ eintragen", harvestName)
 }
 
+// IssuedFor is the invoice issued for a month, if one was: 2026-11.
+func IssuedFor(cfg *config.Config, month time.Time) (Issued, bool) {
+	s, err := Load(cfg)
+	if err != nil {
+		return Issued{}, false
+	}
+	key := month.Format("2006-01")
+	for _, is := range s.Issued {
+		if is.Month == key {
+			return is, true
+		}
+	}
+	return Issued{}, false
+}
+
 // Prepare fetches the month's hours from Harvest and makes their work log: the draft.
 func Prepare(cfg *config.Config, month time.Time) (*Draft, error) {
 	mu.Lock()

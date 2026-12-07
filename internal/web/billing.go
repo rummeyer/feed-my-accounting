@@ -19,7 +19,7 @@ var errNotDatev = errors.New("die eigene Kundenrechnung gibt es nur mit DATEV al
 // withDatev lets the calls through only with DATEV chosen.
 func (s *server) withDatev(next func(http.ResponseWriter, *http.Request, *config.Config)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		cfg, err := config.ReadConfig(s.configPath)
+		cfg, err := s.config()
 		if err != nil {
 			fail(w, http.StatusInternalServerError, err)
 			return

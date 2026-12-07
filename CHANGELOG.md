@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The invoice written here, right after switching to DATEV:** the page showed it as soon as
   DATEV was chosen, before saving — the server, still on sevDesk, answered *only with DATEV*, and
   that stayed after saving. Now it shows as saved, and is loaded again once the provider changed.
+- **The schedule's draft with DATEV leaves an invoiced month alone:** run again after the month
+  was invoiced, it drafted it anew and asked by push to issue it — a second invoice a press away.
+- **The schedule and the provider saved at one press:** sevDesk's mailbox entry, hidden with
+  DATEV, was lost switching back, or doubled switching over. Kept now by the provider the list was
+  loaded under.
+- **sevDesk's contact clicked only if still the one picked:** its suggestions come late; one
+  changed in between is not clicked.
 - **No `dir:` in the configuration:** saving wrote the program's own folder into `config.yaml`;
   harmless, as it is taken from the file's place on reading, but not the file's to say.
 
@@ -31,7 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Upload a receipt** (*Receipts*, at the foot): one fetched nowhere — a hotel's invoice, a
   shop's slip —, a PDF or a photo made a PDF, with who issued it and its date; sent the ways the
   others go: to the books (Autobox, DATEV's address or API), the storage, Paperless, the ledger
-  and the closing — the same file never twice.
+  and the closing — the same file never twice; a second of the same issuer and day gets `_2`.
 - **The mails' signature on *Settings › Company*:** a field of its own, with placeholders from the
   company's fields — `{Ansprechpartner}`, `{Telefon}`, `{Mobil}`, `{E-Mail}`, `{Straße}`, … —. Empty,
   sevDesk's as before; *Take the default to edit* puts
@@ -79,7 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **DATEV (E-Mail)**, a third choice under *Settings › Accounting*: the receipts mailed to the
   client's address for *Rechnungseingang* in Belege online instead of sevDesk's Autobox, the
   customer invoice written here mailed to the customer and to the address for
-  *Rechnungsausgang* — no API, no approval by DATEV, no sevDesk. The APIs' way is now *DATEV (API,
+  *Rechnungsausgang* (both addresses needed) — no API, no approval by DATEV, no sevDesk. The APIs' way is now *DATEV (API,
   experimental)*, offered only with *Settings › Advanced › Enable experimental features* ticked —
   off by default.
 - **The work log is named Zeitnachweis**: `11_2026_Rechnung_0203_Zeitnachweis.pdf` by default;

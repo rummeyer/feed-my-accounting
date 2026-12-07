@@ -297,3 +297,16 @@ mail:
 		t.Errorf("unticked: %q %q", cfg.ReceiptsCopyTo(), cfg.InvoiceCopyTo())
 	}
 }
+
+// The copy kept without a company e-mail: its address becomes the company's.
+func TestReceiptsCopyWithoutCompanyEmail(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	os.WriteFile(path, []byte("mail:\n  to: autobox@sevdesk.email\n  cc: max@example.com\n"), 0o600)
+	cfg, err := ReadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Company.Email != "max@example.com" || cfg.ReceiptsCopyTo() != "max@example.com" {
+		t.Errorf("company %q, copy %q", cfg.Company.Email, cfg.ReceiptsCopyTo())
+	}
+}

@@ -11,6 +11,7 @@ import (
 	_ "image/jpeg" // a photo's size read
 	_ "image/png"
 	"strings"
+	"sync"
 	"time"
 
 	"feed-my-accounting/internal/archive"
@@ -60,9 +61,35 @@ func ToPDF(data []byte) ([]byte, error) {
 // 12_2026_Rechnung_Hotel-Adler_14122026.pdf.
 func Name(issuer string, date time.Time) string { return mailreceipts.FileName(issuer, date) }
 
+// mu lets one upload through at a time: the check for one sent before and the note after it one
+// step — the same file uploaded twice at once goes once.
+var mu sync.Mutex
+
+// freeName is name, or with _2, _3… before .pdf while the ledger has another file of it: two
+// receipts of one issuer on one day — two taxi rides — both kept in the storage.
+func freeName(cfg *config.Config, name, hash string) string {
+	d, err := ledger.LedgerOf(cfg).Data()
+	if err != nil {
+		return name
+	}
+	taken := map[string]bool{}
+	for _, doc := range d.Docs {
+		if doc.Hash != hash {
+			taken[doc.Name] = true
+		}
+	}
+	base := strings.TrimSuffix(name, ".pdf")
+	for n := 2; taken[name]; n++ {
+		name = fmt.Sprintf("%s_%d.pdf", base, n)
+	}
+	return name
+}
+
 // Send sends the receipt from issuer of date: none twice — the same file, by its content, said so
 // and left. The answer says what was done.
 func Send(cfg *config.Config, issuer string, date time.Time, data []byte) (string, error) {
+	mu.Lock()
+	defer mu.Unlock()
 	issuer = strings.TrimSpace(issuer)
 	if issuer == "" {
 		return "", errors.New("von wem? (z. B. der Name des Hotels)")
@@ -71,7 +98,12 @@ func Send(cfg *config.Config, issuer string, date time.Time, data []byte) (strin
 	if err != nil {
 		return "", err
 	}
-	a := email.Attachment{Filename: Name(issuer, date), Data: pdf, Key: "upload-" + ledger.HashOf(pdf)}
+	hash := ledger.HashOf(pdf)
+	name := Name(issuer, date)
+	if cfg.Dir != "" {
+		name = freeName(cfg, name, hash)
+	}
+	a := email.Attachment{Filename: name, Data: pdf, Key: "upload-" + hash}
 	mail := archive.BelegeMail(cfg)
 	if l, ok := mail.Ledger.(interface {
 		Done(string, email.Attachment) (string, bool)

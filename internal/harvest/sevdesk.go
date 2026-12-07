@@ -488,15 +488,18 @@ func selectClient(ctx context.Context, clientName string) error {
 		return err
 	}
 	var result string
+	// Clicked only if it is still the one picked: suggestions come late, the list may have changed.
+	want, _ := json.Marshal(texts[i])
 	chromedp.Run(ctx, chromedp.Evaluate(fmt.Sprintf(`(() => {
 		const li = document.querySelectorAll('li')[%d];
 		if (!li) return 'gone';
+		if (li.innerText !== %s) return 'changed';
 		(li.querySelector('a') || li).click();
 		return 'ok: ' + li.innerText.trim().replace(/\n/g, ' ').substring(0, 80);
-	})()`, i), &result))
+	})()`, i, want), &result))
 	logger.Printf("Client: %s", result)
 	if !strings.HasPrefix(result, "ok") {
-		return fmt.Errorf("client %q: the suggestion went away", clientName)
+		return fmt.Errorf("client %q: the suggestion went away or changed (%s) – nothing clicked", clientName, result)
 	}
 	time.Sleep(3 * time.Second)
 	return nil

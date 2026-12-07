@@ -340,7 +340,7 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 		"next":     jobs.NextRun(cfg, time.Now()),
 		"clients":  clients,
 		"sevdesk":  modules.HarvestConfig(cfg).SevDesk.ClientName,
-		"mail":     map[string]string{"to": cfg.ReceiptsTo(), "cc": cfg.ReceiptsCopyTo()},
+		"mail":     map[string]any{"to": cfg.ReceiptsTo(), "cc": cfg.ReceiptsCopyTo(), "api": cfg.UsesDatev() && !cfg.DatevByMail()},
 		"running":  s.jobs.Running(),
 		"last":     last,
 	})
@@ -391,7 +391,8 @@ func (s *server) getSchedule(w http.ResponseWriter, r *http.Request) {
 			js[name] = jobs.ScheduledJobs[name].Title
 		}
 	}
-	reply(w, map[string]any{"entries": entries, "jobs": js})
+	// The provider the list was made for: the page sends it back with its save.
+	reply(w, map[string]any{"entries": entries, "jobs": js, "provider": cfg.Accounting.Provider})
 }
 
 // putSchedule saves the schedule's entries, each cron expression checked first.
@@ -411,9 +412,19 @@ func (s *server) putSchedule(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	done(w, s.change(func(cfg *config.Config) error {
-		// The entries not shown — sevDesk's alone, with DATEV — kept as they were.
+		// The entries not shown — sevDesk's alone, with DATEV — kept as they were: hidden as the
+		// list was loaded, under the provider the page names, not the one saved since — the
+		// provider and the schedule saved at one press. One the page sent along is not doubled.
+		shown := *cfg
+		if p := r.URL.Query().Get("provider"); r.URL.Query().Has("provider") {
+			shown.Accounting.Provider = p
+		}
+		sent := map[string]bool{}
+		for _, e := range in {
+			sent[e.Job] = true
+		}
 		for _, e := range cfg.Schedule {
-			if jobs.Hidden(cfg, e.Job) {
+			if jobs.Hidden(&shown, e.Job) && !sent[e.Job] {
 				in = append(in, e)
 			}
 		}
@@ -886,9 +897,13 @@ func (s *server) receiptUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, receipt.MaxSize))
+	data, err := io.ReadAll(io.LimitReader(file, receipt.MaxSize+1))
 	if err != nil {
 		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	if len(data) > receipt.MaxSize {
+		fail(w, http.StatusBadRequest, fmt.Errorf(say(r, "zu groß: höchstens %d MB", "too large: %d MB at most"), receipt.MaxSize>>20))
 		return
 	}
 	date, err := time.ParseInLocation("2006-01-02", r.FormValue("date"), time.Local)
@@ -896,7 +911,7 @@ func (s *server) receiptUpload(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, errors.New(say(r, "Rechnungsdatum fehlt", "invoice date missing")))
 		return
 	}
-	cfg, err := config.ReadConfig(s.configPath)
+	cfg, err := s.config()
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err)
 		return
@@ -1199,6 +1214,9 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request) {
 			dm.Incoming, dm.Outgoing = strings.TrimSpace(dm.Incoming), strings.TrimSpace(dm.Outgoing)
 			if dm.Incoming == "" {
 				return errors.New(say(r, "DATEV (E-Mail): die Adresse für Rechnungseingang fehlt", "DATEV (e-mail): the address for invoices received is missing"))
+			}
+			if dm.Outgoing == "" {
+				return errors.New(say(r, "DATEV (E-Mail): die Adresse für Rechnungsausgang fehlt", "DATEV (e-mail): the address for invoices issued is missing"))
 			}
 			for _, a := range []string{dm.Incoming, dm.Outgoing} {
 				if p, err := mail.ParseAddress(a); a != "" && (err != nil || p.Address != a) {

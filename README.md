@@ -422,7 +422,7 @@ accounting:
 Belege online gives each client mail addresses to send documents to, one per kind. The receipts
 are mailed to the one for *Rechnungseingang* instead of the Autobox — the copy to me goes along,
 if ticked — and the customer invoice written here (below) goes to the customer and to the one for
-*Rechnungsausgang*. No API, no approval by DATEV, no sevDesk: it works with real clients from
+*Rechnungsausgang* — both addresses needed. No API, no approval by DATEV, no sevDesk: it works with real clients from
 the start. DATEV takes such mails from the sender addresses allowed for the client only: yours
 must be one of them.
 
@@ -458,7 +458,7 @@ Paperless. Each way is ticked as it is done; one that failed shows with its erro
 again*, which sends it alone — nothing twice. With DATEV, the schedule shows no *Store invoices
 from the mailbox* (sevDesk's copies; its entries are kept for sevDesk), and its invoice run —
 *Invoice: draft from Harvest*, as with sevDesk — makes the month's draft here, with a push that it
-is there (with sevDesk too, for a new draft there; *Settings › Notifications*, `harvest-invoice.draftPush`, shown with Pushover on); nothing is issued or sent by the schedule. *Closing* expects no sevDesk draft.
+is there (with sevDesk too, for a new draft there; *Settings › Notifications*, `harvest-invoice.draftPush`, shown with Pushover on); nothing is issued or sent by the schedule, and a month already invoiced gets no new draft from it — a second invoice for it never a press away. *Closing* expects no sevDesk draft.
 
 <p align="center"><img src="docs/einvoice-pdf.png" alt="The invoice written here, a draft with made-up data: the logo at the top right, the sender's line, the address of Acme GmbH, the facts on the right — Rechnungs-Nr. ENTWURF, date, reference, period, the client's VAT ID, the contact — the position Beratung, 154 hours at 150 EUR, the sums with 19 % VAT, the terms, and the company in four columns at the foot" width="420"></p>
 
@@ -676,6 +676,7 @@ on an A4 page of its own as a PDF; *From*, who issued it; its *Invoice date*. *S
   storage not to be reached, the copy waits as the others do;
 - noted in the ledger: the closing lists it under its issuer, and the same file never goes twice —
   a second upload of it is refused.
+  Another receipt of the same issuer and day — two taxi rides — gets `_2` and so on in its name.
 
 Without it, a receipt fetched nowhere had to go by hand to each place: put into sevDesk it is in
 the books, but sevDesk gives it to neither the storage nor Paperless; filed in the storage by

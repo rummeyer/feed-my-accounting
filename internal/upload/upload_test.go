@@ -132,6 +132,10 @@ func TestSend(t *testing.T) {
 	if _, err := Send(cfg, "Hotel Adler", day, pdf); err == nil || len(f.mails) != 1 {
 		t.Errorf("twice: %v, %d mails", err, len(f.mails))
 	}
+	// Another receipt of the same issuer and day: its own name.
+	if name, err := Send(cfg, "Hotel Adler", day, []byte("%PDF-1.4 the second night")); err != nil || name != "12_2026_Rechnung_Hotel-Adler_14122026_2.pdf" {
+		t.Errorf("second: %q %v", name, err)
+	}
 	if _, err := Send(cfg, " ", day, pdf); err == nil {
 		t.Error("no issuer: sent")
 	}

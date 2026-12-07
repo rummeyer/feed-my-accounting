@@ -218,19 +218,25 @@ func receiptsAddresses(cfg *Config) {
 	if to := strings.TrimSpace(cfg.Mail.To); to != "" && cfg.Accounting.Autobox == "" {
 		cfg.Accounting.Autobox = to
 	}
-	if cc := strings.TrimSpace(cfg.Mail.CC); cc != "" && strings.EqualFold(cc, strings.TrimSpace(cfg.Company.Email)) {
-		cfg.Accounting.ReceiptsCopy = true
+	// The copy to me: to the company's e-mail. One not set yet takes the copy's address.
+	if cc := strings.TrimSpace(cfg.Mail.CC); cc != "" {
+		if strings.TrimSpace(cfg.Company.Email) == "" {
+			cfg.Company.Email = cc
+		}
+		if strings.EqualFold(cc, strings.TrimSpace(cfg.Company.Email)) {
+			cfg.Accounting.ReceiptsCopy = true
+		}
 	}
 	cfg.Mail.To, cfg.Mail.CC = "", ""
 }
 
-// InvoicesOff says sevDesk's customer invoices are switched off — from Harvest, by hand, from
-// the mailbox: with DATEV, the invoice is written here instead.
 // DraftPush says whether a new draft made by the schedule is told by a push.
 func (c *Config) DraftPush() bool {
 	return c.HarvestInvoice.DraftPush == nil || *c.HarvestInvoice.DraftPush
 }
 
+// InvoicesOff says sevDesk's customer invoices are switched off — from Harvest, by hand, from
+// the mailbox: with DATEV, the invoice is written here instead.
 func (c *Config) InvoicesOff() bool { return c.UsesDatev() }
 
 // ErrInvoicesOff is a customer invoice asked for with DATEV chosen.

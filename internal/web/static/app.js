@@ -337,6 +337,8 @@ function nextText(next) {
 /** Where the receipts go: Settings › Accounting, the Autobox or DATEV's address, and any copy. */
 function mailTo() {
   const m = overview?.mail;
+  // DATEV by its API: uploaded, not mailed.
+  if (m?.api) return m.cc ? `DATEV (API) (${T('Kopie', 'copy')} ${m.cc})` : 'DATEV (API)';
   if (!m?.to) return T('die Adresse aus Einstellungen › Buchhaltung (noch keine eingetragen)', 'the address from Settings › Accounting (none entered yet)');
   return m.cc ? `${m.to} (${T('Kopie', 'copy')} ${m.cc})` : m.to;
 }
@@ -1173,7 +1175,7 @@ function takeReceipt(file) {
 }
 dropZone($('receipt-drop'), takeReceipt);
 $('receipt-file').addEventListener('change', () => { if ($('receipt-file').files[0]) takeReceipt($('receipt-file').files[0]); });
-$('receipt-date').value = new Date().toISOString().slice(0, 10);
+$('receipt-date').value = isoDay(new Date());
 $('receipt-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!receiptFile) { tell(T('Erst einen Beleg auswählen', 'Choose a receipt first')); return; }
@@ -1192,6 +1194,7 @@ $('receipt-form').addEventListener('submit', async (e) => {
     receiptFile = null;
     $('receipt-file').value = '';
     $('receipt-issuer').value = '';
+    $('receipt-date').value = isoDay(new Date());
     $('receipt-drop-text').textContent = T('PDF oder Foto hierher ziehen oder auswählen', 'Drop a PDF or photo here or choose it');
   } catch (err) {
     tell(err.message);
@@ -1956,6 +1959,7 @@ function renderNeeds() {
   $('invoice-off').hidden = true; // with DATEV, sevDesk's ways are not shown: nothing to say of them
   $('billing').hidden = !invoicesOff;
   if (invoicesOff && billingLoaded !== provider) { billingLoaded = provider; loadBilling(); }
+  if (!invoicesOff) billingLoaded = '';
   const token = set[3];
   const sevdesk = has(cfg.HarvestInvoice?.SevDesk?.Username) && set[2];
   const noToken = T('Harvest-API-Token fehlt (Kunden › Monatsrechnung aus Harvest)', "No Harvest API token (Clients › The month's invoice from Harvest)");
@@ -2051,7 +2055,9 @@ $('save-all').addEventListener('click', async () => {
   try {
     // The settings first: an assignment may name a client added just now.
     if (parts.includes('settings')) await api('PUT', '/api/settings', settings.config);
-    if (parts.includes('schedule')) await api('PUT', '/api/schedule', JSON.parse(scheduleJSON()));
+    // With the provider the list was loaded under: its hidden entries kept by that, not the one
+    // saved a moment before.
+    if (parts.includes('schedule')) await api('PUT', `/api/schedule?provider=${encodeURIComponent(schedule?.provider ?? '')}`, JSON.parse(scheduleJSON()));
     if (parts.includes('logo')) {
       if (logoDraft) {
         const form = new FormData();
