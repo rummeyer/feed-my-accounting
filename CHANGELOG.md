@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.38.1] - 2026-12-07
+
+### Fixed
+
+- **The storage down no longer stops the receipts**: with iCloud wanting a new login, a run
+  refused to send at all ("not sent, so that none goes twice"). Now it warns and sends what the
+  ledger has not seen sent; the copies for the storage wait beside the configuration, as the
+  ones for Paperless do, and go with the next run or the hourly try once the storage answers.
+- **README**: DATEV marked as experimental — never used in production.
+
 ## [1.38.0] - 2026-12-05
 
 ### Added

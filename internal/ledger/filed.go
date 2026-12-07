@@ -1,7 +1,6 @@
 package ledger
 
 import (
-	"fmt"
 	"regexp"
 	"strings"
 	"time"
@@ -28,7 +27,8 @@ type FiledLedger struct {
 }
 
 // Sent says whether a receipt went to the books: in the ledger, or filed by hand in the storage —
-// then noted in the ledger, too. A storage that cannot be read stops the run: nothing twice.
+// then noted in the ledger, too. A storage that cannot be read is passed by, warned of: the
+// ledger still keeps what went from going twice.
 func (f *FiledLedger) Sent(source string, a email.Attachment) (string, bool, error) {
 	if how, sent, err := f.Ledger.Sent(source, a); sent || err != nil {
 		return how, sent, err
@@ -48,7 +48,10 @@ func (f *FiledLedger) Sent(source string, a email.Attachment) (string, bool, err
 	if !ok {
 		var err error
 		if files, err = MonthReceipts(f.Archive, month); err != nil {
-			return "", false, fmt.Errorf("the storage, for receipts filed by hand: %w", err)
+			// Not to be read — a login run out, as a rule: the ledger alone says what went, and
+			// what is filed by hand only is not seen. Said once a month a run, and on with it.
+			ArchiveLog.Printf("WARNING: the storage not to be read, receipts filed by hand there not looked for: %v", err)
+			files = nil
 		}
 		f.months[key] = files
 	}

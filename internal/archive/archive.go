@@ -41,10 +41,18 @@ func BelegeMail(cfg *config.Config) email.MailConfig {
 			if !ac.Enabled {
 				return nil
 			}
-			err := copyToArchive(ac, files)
-			if err != nil {
-				// A login the storage wants anew, as a rule — Apple's code, a token run out: what
-				// to do, in the log and with the run.
+			// Into the queue, and the queue to the storage: what waited from before goes along.
+			// The storage not to be reached — a login it wants anew, as a rule — the copies wait
+			// for the next run; the receipts went all the same.
+			if cfg.Dir != "" {
+				if err := queueForArchive(cfg.Dir, files); err == nil {
+					if err := FlushArchive(cfg); err != nil {
+						ledger.ArchiveLog.Printf("If it wants a new login, run on the Pi: rclone config reconnect %s:", ac.Remote)
+					}
+					return nil
+				}
+			}
+			if err := copyToArchive(ac, files); err != nil {
 				ledger.ArchiveLog.Printf("Copy failed: %v", err)
 				ledger.ArchiveLog.Printf("If it wants a new login, run on the Pi: rclone config reconnect %s:", ac.Remote)
 				return fmt.Errorf("%w (if it wants a new login: rclone config reconnect %s:)", err, ac.Remote)
@@ -90,6 +98,12 @@ func ArchiveInvoice(ac config.ArchiveConfig, name string, data []byte) error {
 // a name taken gets " (1)", " (2)" before its extension, as the Finder does. One rclone copy per
 // folder.
 func copyToArchive(ac config.ArchiveConfig, files []email.Attachment) error {
+	return copyFiles(ac, files, false)
+}
+
+// copyFiles is copyToArchive; with skipTaken, a file whose name the folder has already is left
+// out instead — a copy that waited, filed by hand meanwhile or copied before.
+func copyFiles(ac config.ArchiveConfig, files []email.Attachment, skipTaken bool) error {
 	if ac.Remote == "" {
 		return errors.New("no rclone remote set")
 	}
@@ -112,9 +126,16 @@ func copyToArchive(ac config.ArchiveConfig, files []email.Attachment) error {
 		// Under the names they get there: none over one there, nor over each other.
 		var named []email.Attachment
 		for _, f := range byFolder[folder] {
+			if skipTaken && taken[filepath.Base(f.Filename)] {
+				ledger.ArchiveLog.Printf("%s is in \"%s\" already: left as it is", filepath.Base(f.Filename), folder)
+				continue
+			}
 			name := freeName(filepath.Base(f.Filename), taken)
 			taken[name] = true
 			named = append(named, email.Attachment{Filename: name, Data: f.Data})
+		}
+		if len(named) == 0 {
+			continue
 		}
 		if err := rcloneCopy(ac, folder, named); err != nil {
 			return err

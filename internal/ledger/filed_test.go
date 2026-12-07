@@ -83,3 +83,19 @@ func TestTravelFiledByHandIsDone(t *testing.T) {
 		t.Error("another month: done")
 	}
 }
+
+// A storage not to be read stops nothing: the ledger alone keeps what went from going twice.
+func TestStorageDownStillSends(t *testing.T) {
+	cfg := &config.Config{Dir: t.TempDir()}
+	f := &FiledLedger{Ledger: LedgerOf(cfg), Archive: config.ArchiveConfig{}} // no remote: not to be read
+	a := email.Attachment{Filename: "12_2026_Rechnung_Apple_MX9.pdf", Data: []byte("apple")}
+	if _, sent, err := f.Sent("Apple", a); err != nil || sent {
+		t.Fatalf("storage down: sent %v, err %v — want on, not sent before", sent, err)
+	}
+	if err := f.Record("Apple", []email.Attachment{a}); err != nil {
+		t.Fatal(err)
+	}
+	if _, sent, err := f.Sent("Apple", a); err != nil || !sent {
+		t.Errorf("mailed once: not again, storage down or not (sent %v, err %v)", sent, err)
+	}
+}
