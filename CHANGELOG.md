@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Times in the server's zone**: on a phone abroad the page showed the schedule's times in the
+  phone's zone — 01:00 in Miami for 7:00 at home. Now always as the server means them.
+- **A fault in the page shown**: a script error stopped the page half drawn, the closing empty,
+  without a word; now a red line at the top says what failed and where.
 - **A phone's photo on its side**: an uploaded photo is turned the way it was held, by its Exif
   orientation, and made smaller when larger than 2400 pixels.
 

@@ -188,6 +188,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("POST /api/harvest/upload", s.invoicesOn(s.harvestUpload))
 	mux.HandleFunc("POST /api/harvest/draft", s.invoicesOn(s.harvestDraft))
 	mux.HandleFunc("GET /api/closing", s.getClosing)
+	mux.HandleFunc("GET /zone.js", zoneScript)
 	mux.HandleFunc("DELETE /api/sent", s.forgetSent)
 	mux.HandleFunc("POST /api/sent/private", s.privateSent)
 	mux.HandleFunc("POST /api/notify/test", s.testNotify)
@@ -1590,4 +1591,29 @@ func (s *server) scanProposals(w http.ResponseWriter, r *http.Request) {
 		_, err := modules.ScanProposals(cfg)
 		return nil, err
 	})
+}
+
+// zoneScript tells the page the server's time zone, so that it shows times as the schedule
+// means them — 7:00 on a phone abroad too. A script of its own, as the page allows no inline one.
+func zoneScript(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	zone, _ := json.Marshal(zoneName())
+	fmt.Fprintf(w, "window.ZONE = %s;\n", zone)
+}
+
+// zoneName is the server's time zone as IANA names it, Europe/Berlin: from TZ, else from where
+// /etc/localtime points; empty if neither says.
+func zoneName() string {
+	if tz := os.Getenv("TZ"); tz != "" && !strings.HasPrefix(tz, ":") {
+		return tz
+	}
+	target, err := os.Readlink("/etc/localtime")
+	if err != nil {
+		return ""
+	}
+	if _, after, ok := strings.Cut(target, "zoneinfo/"); ok {
+		return after
+	}
+	return ""
 }

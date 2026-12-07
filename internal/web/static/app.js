@@ -1,5 +1,29 @@
 'use strict';
 
+// A fault in this script shown on the page, not only in a console a phone does not have: else
+// the page stops half drawn — the closing empty — and says nothing.
+function showFault(text) {
+  let bar = document.getElementById('fault');
+  if (!bar) {
+    bar = document.createElement('p');
+    bar.id = 'fault';
+    bar.className = 'fault';
+    document.body.prepend(bar);
+  }
+  bar.textContent = `${document.documentElement.dataset.lang === 'en' ? 'Fault in the page' : 'Fehler in der Seite'}: ${text}`;
+}
+window.addEventListener('error', (e) => showFault(`${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno}:${e.colno})`));
+window.addEventListener('unhandledrejection', (e) => showFault(String(e.reason?.stack || e.reason)));
+
+// Times in the server's zone, the schedule's — 7:00 stays 7:00 on a phone abroad. zone.js says
+// which; without it, the browser's own.
+if (window.ZONE) {
+  for (const name of ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString']) {
+    const own = Date.prototype[name];
+    Date.prototype[name] = function (locale, opts) { return own.call(this, locale, { timeZone: window.ZONE, ...opts }); };
+  }
+}
+
 const $ = (id) => document.getElementById(id);
 
 // The language lang.js chose, German or English: T(de, en) is the text in it. The page's own
