@@ -6,6 +6,7 @@ import (
 	"embed"
 	"encoding/json"
 	"errors"
+	"feed-my-accounting/internal/jsonfile"
 	"fmt"
 	"image"
 	_ "image/jpeg" // logos
@@ -1490,9 +1491,7 @@ func (s *server) proposals(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var p modules.Proposed
-	if data, err := os.ReadFile(filepath.Join(filepath.Dir(s.configPath), modules.ProposalsFile)); err == nil {
-		_ = json.Unmarshal(data, &p)
-	}
+	_ = jsonfile.Read(filepath.Join(filepath.Dir(s.configPath), modules.ProposalsFile), &p)
 	rules := append(append([]mailreceipts.Rule{}, cfg.MailReceipts.Rules...), cfg.InvoiceMails.Rules...)
 	open := []mailreceipts.Proposal{}
 	for _, pr := range p.Proposals {

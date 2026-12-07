@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"feed-my-accounting/internal/jsonfile"
 	"fmt"
 	"io"
 	"os"
@@ -208,11 +209,8 @@ func (j *Jobs) Running() *Job {
 // save writes the runs to their file; a failure is only logged.
 func (j *Jobs) save() {
 	j.mu.Lock()
-	data, err := json.MarshalIndent(j.jobs, "", "  ")
-	j.mu.Unlock()
-	if err == nil {
-		_ = os.WriteFile(j.path, data, 0o600)
-	}
+	defer j.mu.Unlock()
+	_ = jsonfile.Write(j.path, j.jobs)
 }
 
 // newJobID is a run's id: ten random hex digits.

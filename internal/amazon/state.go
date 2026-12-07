@@ -2,7 +2,7 @@ package amazon
 
 import (
 	"bytes"
-	"encoding/json"
+	"feed-my-accounting/internal/jsonfile"
 	"os"
 	"path/filepath"
 	"time"
@@ -39,18 +39,12 @@ func noteLogin(profile string, ok bool, asked string, signedIn bool) {
 	if signedIn {
 		st.SignIn = st.Checked
 	}
-	data, _ := json.Marshal(st)
-	tmp := path + ".tmp"
-	if os.WriteFile(tmp, data, 0o600) == nil {
-		os.Rename(tmp, path)
-	}
+	_ = jsonfile.Write(path, st)
 }
 
 func readState(path string) LoginState {
 	var st LoginState
-	if data, err := os.ReadFile(path); err == nil {
-		json.Unmarshal(data, &st)
-	}
+	_ = jsonfile.Read(path, &st)
 	return st
 }
 

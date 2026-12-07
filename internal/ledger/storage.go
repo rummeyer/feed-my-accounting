@@ -2,9 +2,8 @@ package ledger
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"os"
+	"feed-my-accounting/internal/jsonfile"
 	"os/exec"
 	"path/filepath"
 	"sync"
@@ -37,13 +36,9 @@ func NoteStorage(dir string, err error) {
 	if err != nil {
 		st.Error = err.Error()
 	}
-	data, _ := json.Marshal(st)
 	storageMu.Lock()
 	defer storageMu.Unlock()
-	tmp := filepath.Join(dir, storageFile+".tmp")
-	if os.WriteFile(tmp, data, 0o600) == nil {
-		os.Rename(tmp, filepath.Join(dir, storageFile))
-	}
+	_ = jsonfile.Write(filepath.Join(dir, storageFile), st)
 }
 
 // Storage is what the last try of the storage found; the zero state if none was made yet.
@@ -51,9 +46,7 @@ func Storage(dir string) StorageState {
 	var st StorageState
 	storageMu.Lock()
 	defer storageMu.Unlock()
-	if data, err := os.ReadFile(filepath.Join(dir, storageFile)); err == nil {
-		json.Unmarshal(data, &st)
-	}
+	_ = jsonfile.Read(filepath.Join(dir, storageFile), &st)
 	return st
 }
 

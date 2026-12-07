@@ -3,11 +3,10 @@ package ledger
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
+	"feed-my-accounting/internal/jsonfile"
 	"feed-my-accounting/internal/naming"
 	"fmt"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -76,28 +75,11 @@ func LedgerOf(cfg *config.Config) *Ledger {
 // read is the ledger as saved; empty if there is none yet.
 func (l *Ledger) read() (LedgerData, error) {
 	var d LedgerData
-	raw, err := os.ReadFile(l.path)
-	if errors.Is(err, os.ErrNotExist) {
-		return d, nil
-	}
-	if err != nil {
-		return d, err
-	}
-	return d, json.Unmarshal(raw, &d)
+	return d, jsonfile.Read(l.path, &d)
 }
 
-// write saves the ledger, by a file beside it renamed over it: never half written.
-func (l *Ledger) write(d LedgerData) error {
-	raw, err := json.MarshalIndent(d, "", "  ")
-	if err != nil {
-		return err
-	}
-	tmp := l.path + ".tmp"
-	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, l.path)
-}
+// write saves the ledger: never half written.
+func (l *Ledger) write(d LedgerData) error { return jsonfile.Write(l.path, d) }
 
 // change reads the ledger, changes it and writes it back.
 func (l *Ledger) change(f func(*LedgerData)) error {

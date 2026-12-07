@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"feed-my-accounting/internal/jsonfile"
 	"fmt"
 	"io"
 	"net/http"
@@ -87,12 +88,8 @@ const PendingFile = "feed-my-accounting-datev-pending.json"
 
 // loadPending reads the logins started that are not too old yet; none without the file.
 func (c *Connection) loadPending() {
-	raw, err := os.ReadFile(filepath.Join(c.dir, PendingFile))
-	if err != nil {
-		return
-	}
 	var all map[string]pending
-	if json.Unmarshal(raw, &all) != nil {
+	if jsonfile.Read(filepath.Join(c.dir, PendingFile), &all) != nil {
 		return
 	}
 	now := time.Now()
@@ -109,19 +106,12 @@ func (c *Connection) savePending() {
 	if c.dir == "" {
 		return
 	}
-	raw, err := json.Marshal(c.pending)
-	if err != nil {
-		return
-	}
 	path := filepath.Join(c.dir, PendingFile)
 	if len(c.pending) == 0 {
 		os.Remove(path)
 		return
 	}
-	tmp := path + ".tmp"
-	if os.WriteFile(tmp, raw, 0o600) == nil {
-		os.Rename(tmp, path)
-	}
+	_ = jsonfile.Write(path, c.pending)
 }
 
 // Connection is the way to DATEV: logins started, the token kept and renewed.
@@ -333,25 +323,13 @@ func (c *Connection) token(cfg config.DatevConfig, form url.Values) (Token, erro
 
 // save keeps the token, readable by this program's user only.
 func (c *Connection) save(t Token) error {
-	raw, err := json.MarshalIndent(t, "", "  ")
-	if err != nil {
-		return err
-	}
-	tmp := c.tokenPath() + ".tmp"
-	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, c.tokenPath())
+	return jsonfile.Write(c.tokenPath(), t)
 }
 
 // Saved is the token kept; ok false without one.
 func (c *Connection) Saved() (Token, bool) {
-	raw, err := os.ReadFile(c.tokenPath())
-	if err != nil {
-		return Token{}, false
-	}
 	var t Token
-	if json.Unmarshal(raw, &t) != nil || t.Access == "" {
+	if jsonfile.Read(c.tokenPath(), &t) != nil || t.Access == "" {
 		return Token{}, false
 	}
 	return t, true

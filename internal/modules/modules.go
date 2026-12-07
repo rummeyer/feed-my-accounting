@@ -20,8 +20,8 @@ package modules
 
 import (
 	"bufio"
-	"encoding/json"
 	"errors"
+	"feed-my-accounting/internal/jsonfile"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -244,11 +244,7 @@ func ScanProposals(cfg *config.Config) (Proposed, error) {
 	}
 	p := Proposed{At: time.Now(), Proposals: mailreceipts.Propose(mails, rules, cfg.MailReceipts.Ignored, own)}
 	if cfg.Dir != "" {
-		data, err := json.MarshalIndent(p, "", "  ")
-		if err == nil {
-			err = os.WriteFile(filepath.Join(cfg.Dir, ProposalsFile), data, 0o600)
-		}
-		if err != nil {
+		if err := jsonfile.Write(filepath.Join(cfg.Dir, ProposalsFile), p); err != nil {
 			return p, err
 		}
 	}

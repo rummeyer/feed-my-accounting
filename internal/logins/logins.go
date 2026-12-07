@@ -1,11 +1,10 @@
 package logins
 
 import (
-	"encoding/json"
 	"errors"
+	"feed-my-accounting/internal/jsonfile"
 	"fmt"
 	"log"
-	"os"
 	"path/filepath"
 	"sync"
 	"time"
@@ -74,9 +73,7 @@ func loginsPath(cfg *config.Config) string {
 func ReadLogins(cfg *config.Config) map[string][]time.Time {
 	lg := map[string][]time.Time{}
 	if path := loginsPath(cfg); path != "" {
-		if data, err := os.ReadFile(path); err == nil {
-			_ = json.Unmarshal(data, &lg)
-		}
+		_ = jsonfile.Read(path, &lg)
 	}
 	return lg
 }
@@ -147,9 +144,7 @@ func dropLogin(cfg *config.Config, site string, at time.Time) {
 	} else {
 		lg[site] = times
 	}
-	if data, err := json.MarshalIndent(lg, "", "  "); err == nil {
-		_ = os.WriteFile(path, data, 0o600)
-	}
+	_ = jsonfile.Write(path, lg)
 }
 
 // recordLogin notes a login to site at at, the last twelve kept.
@@ -166,7 +161,5 @@ func RecordLogin(cfg *config.Config, site string, at time.Time) {
 		times = times[len(times)-12:]
 	}
 	lg[site] = times
-	if data, err := json.MarshalIndent(lg, "", "  "); err == nil {
-		_ = os.WriteFile(path, data, 0o600)
-	}
+	_ = jsonfile.Write(path, lg)
 }

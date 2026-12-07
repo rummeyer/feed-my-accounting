@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"feed-my-accounting/internal/jsonfile"
 	"feed-my-accounting/internal/naming"
 	"fmt"
 	"io"
@@ -89,15 +90,11 @@ func QueueKeyedForPaperless(dir string, w PaperlessWaiting, data []byte, id stri
 	if uploadedBefore(queue, id) {
 		return nil
 	}
-	meta, err := json.Marshal(w)
-	if err != nil {
-		return err
-	}
 	// The PDF first: a meta file is only ever beside a whole one.
 	if err := os.WriteFile(filepath.Join(queue, id+".pdf"), data, 0o600); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(queue, id+".json"), meta, 0o600)
+	return jsonfile.Write(filepath.Join(queue, id+".json"), w)
 }
 
 // dropFromPaperless takes a receipt out of the queue by its SHA-256, if it still waits there;

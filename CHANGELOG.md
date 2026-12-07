@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   DATEV's address for *Rechnungsausgang* gets the invoice alone; the storage keeps the two apart.
 - **The XRechnung names the buyer's contact** by the customer's name, as sevDesk's did.
 - **Invalid file-name templates are said in the log**, once, the defaults used instead.
+- **The state files are written one way**: jobs, logins, sessions, the ledger, DATEV's token, the
+  storage's and Amazon's state, Paperless's queue — by a file beside renamed over it, never half
+  written (jobs, logins and sessions were written in place before).
 - **The Zeitnachweis has its font embedded**: Liberation Sans, Helvetica's measures (SIL OFL) — it
   looks as before, and the PDF/A behind the invoice wants every font inside.
 - **DATEV (E-Mail)**, a third choice under *Settings › Accounting*: the receipts mailed to the

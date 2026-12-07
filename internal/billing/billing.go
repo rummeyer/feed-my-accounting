@@ -5,8 +5,8 @@
 package billing
 
 import (
-	"encoding/json"
 	"errors"
+	"feed-my-accounting/internal/jsonfile"
 	"feed-my-accounting/internal/naming"
 	"fmt"
 	"log"
@@ -81,27 +81,10 @@ func statePath(cfg *config.Config) string { return filepath.Join(cfg.Dir, StateF
 // Load is the state as kept; empty without one.
 func Load(cfg *config.Config) (State, error) {
 	var s State
-	raw, err := os.ReadFile(statePath(cfg))
-	if errors.Is(err, os.ErrNotExist) {
-		return s, nil
-	}
-	if err != nil {
-		return s, err
-	}
-	return s, json.Unmarshal(raw, &s)
+	return s, jsonfile.Read(statePath(cfg), &s)
 }
 
-func save(cfg *config.Config, s State) error {
-	raw, err := json.MarshalIndent(s, "", "  ")
-	if err != nil {
-		return err
-	}
-	tmp := statePath(cfg) + ".tmp"
-	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, statePath(cfg))
-}
+func save(cfg *config.Config, s State) error { return jsonfile.Write(statePath(cfg), s) }
 
 // folder is where the invoices issued are kept here, beside the configuration.
 func folder(cfg *config.Config) string { return filepath.Join(cfg.Dir, "invoices") }

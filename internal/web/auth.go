@@ -9,10 +9,10 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"feed-my-accounting/internal/jsonfile"
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -64,9 +64,7 @@ type session struct {
 // restart logs no one out.
 func newSessions(path string, life time.Duration) *sessions {
 	s := &sessions{path: path, life: life, m: map[string]session{}}
-	if data, err := os.ReadFile(path); err == nil {
-		_ = json.Unmarshal(data, &s.m)
-	}
+	_ = jsonfile.Read(path, &s.m)
 	// None lasts longer than life from now: those of the 30 days sessions had before.
 	for h, got := range s.m {
 		if limit := time.Now().Add(s.life); got.Expires.After(limit) {
@@ -148,11 +146,7 @@ func (s *sessions) save() error {
 			delete(s.m, h)
 		}
 	}
-	data, err := json.Marshal(s.m)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(s.path, data, 0o600)
+	return jsonfile.Write(s.path, s.m)
 }
 
 // failures counts failed logins by address, so that passwords cannot be tried one after another,
