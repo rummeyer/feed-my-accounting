@@ -20,7 +20,7 @@ func testConfig(t *testing.T) *config.Config {
 		IBAN: "DE02120300000000202051", BIC: "BYLADEM1001", BankName: "Musterbank"}
 	cfg.TravelExpense.Clients = []config.Client{{ID: "1", Name: "Acme GmbH", Harvest: "ACME", Street: "Hauptstraße 5", Zip: "54321", City: "Beispielstadt",
 		Email: "rechnung@acme.example", VATID: "DE987654321", OrderRef: "4500012345", ArticleNo: "0102", Item: "Beratung",
-		ItemText: "Software-Architektur\nAbrechnung in Stunden gemäß Zeitnachweis", Rate: 150, PaymentDays: 30}}
+		ItemText: "Software-Architektur\nAbrechnung in Stunden gemäß Zeitnachweis", Rate: 250, PaymentDays: 30}}
 	return cfg
 }
 
@@ -28,7 +28,7 @@ func draft(t *testing.T, cfg *config.Config) *Draft {
 	os.MkdirAll(folder(cfg), 0o700)
 	wl := filepath.Join(folder(cfg), "draft_WorkLog.pdf")
 	os.WriteFile(wl, []byte("%PDF-1.4 work log"), 0o600)
-	d := &Draft{Month: "2026-11", Client: "Acme GmbH", Hours: 154, From: time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local),
+	d := &Draft{Month: "2026-11", Client: "Acme GmbH", Hours: 80, From: time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local),
 		To: time.Date(2026, 11, 30, 0, 0, 0, 0, time.Local), WorkLog: wl}
 	if err := save(cfg, State{Draft: d}); err != nil {
 		t.Fatal(err)
@@ -53,11 +53,11 @@ func TestBuild(t *testing.T) {
 	if err := inv.Check(); err != nil {
 		t.Fatal(err)
 	}
-	if inv.Gross() != 2748900 || inv.Due.Format("02.01.2006") != "01.01.2027" || inv.BuyerRef != "4500012345" || len(inv.Attachments) != 1 ||
+	if inv.Gross() != 2380000 || inv.Due.Format("02.01.2006") != "01.01.2027" || inv.BuyerRef != "4500012345" || len(inv.Attachments) != 1 ||
 		inv.Attachments[0].Name != "0204_Zeitnachweis.pdf" || !strings.Contains(strings.Join(inv.Texts, "|"), "Bestellung Nr. 4500012345") {
 		t.Fatalf("invoice: %+v", inv)
 	}
-	if einvoice.Euro(inv.Net()) != "23.100,00 EUR" {
+	if einvoice.Euro(inv.Net()) != "20.000,00 EUR" {
 		t.Fatal(einvoice.Euro(inv.Net()))
 	}
 }
@@ -117,7 +117,7 @@ func TestInvoiceMail(t *testing.T) {
 	cfg := &config.Config{}
 	cfg.Company = config.CompanyConfig{Name: "Muster Consulting GmbH", Contact: "Max Mustermann", Street: "Musterweg 1", Zip: "12345", City: "Musterstadt",
 		Phone: "+49 30 1234567", Mobile: "+49 170 1234567", Email: "max@example.com", Register: "Amtsgericht Musterstadt, HRB 12345", VATID: "DE123456789", Managers: "Max Mustermann"}
-	is := Issued{Number: "0204", Month: "2026-11", Client: "Acme GmbH", Gross: 2748900}
+	is := Issued{Number: "0204", Month: "2026-11", Client: "Acme GmbH", Gross: 2380000}
 	c := config.Client{Name: "Acme GmbH", OrderRef: "4500012345"}
 	if got := mailSubject(cfg, c, is); got != "Rechnung Nr. 0204 von Muster Consulting GmbH zur Bestellung Nr. 4500012345" {
 		t.Errorf("subject: %q", got)
@@ -139,7 +139,7 @@ func TestInvoiceMail(t *testing.T) {
 	if got := mailSubject(cfg, c, is); got != "Acme GmbH: Rechnung 0204" {
 		t.Errorf("own subject: %q", got)
 	}
-	if got := mailText(cfg, c, is); got != "Hallo Acme GmbH, 27.489,00 EUR für November 2026." {
+	if got := mailText(cfg, c, is); got != "Hallo Acme GmbH, 23.800,00 EUR für November 2026." {
 		t.Errorf("own text: %q", got)
 	}
 	// A part in brackets: with its placeholder set, kept; empty, left out.

@@ -40,7 +40,7 @@ type Line struct {
 	ArticleNo   string
 	Name        string
 	Description string // more lines, beneath the name
-	Quantity    int64  // in hundredths: 154,00 Std is 15400
+	Quantity    int64  // in hundredths: 80,00 Std is 8000
 	Unit        string // UN/ECE rec. 20: HUR hours, DAY days, C62 pieces
 	Price       int64  // net per unit, in cents
 }
@@ -136,10 +136,10 @@ func roundDiv(a, b int64) int64 {
 	return int64(math.Round(float64(a) / float64(b)))
 }
 
-// Euro is cents as German money: 23.100,00 EUR.
+// Euro is cents as German money: 20.000,00 EUR.
 func Euro(cents int64) string { return German(cents, 2) + " EUR" }
 
-// German is a fixed-point number of so many decimals the German way: 23.100,00.
+// German is a fixed-point number of so many decimals the German way: 20.000,00.
 func German(v int64, decimals int) string {
 	neg := v < 0
 	if neg {
@@ -165,7 +165,7 @@ func German(v int64, decimals int) string {
 	return out
 }
 
-// dec is a fixed-point number as XML has it: 23100.00.
+// dec is a fixed-point number as XML has it: 20000.00.
 func dec(v int64, decimals int) string {
 	neg := v < 0
 	if neg {
