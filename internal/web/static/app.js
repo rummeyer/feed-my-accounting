@@ -1318,6 +1318,14 @@ const SIGNATURE = T('Signatur', 'Signature');
 
 // The settings as the config file has them, each where it is used: per part of the page, its
 // sections with field path, label, type. Only what all of them share is under Einstellungen.
+/** Fields shown only while the tick at path is on: a storage's, Paperless's, Pushover's own. */
+function onlyIf(path, fields) {
+  return fields.map((f) => {
+    const [p, label, type, extra, opts = {}] = f;
+    return [p, label, type, extra, { ...opts, onlyIf: path }];
+  });
+}
+
 const PARTS = {
   company: [[T('Firma', 'Company'), [['Company.Name', T('Firmenname', 'Company name')],
     // What the customer invoices say of the company: letterhead, footer, XRechnung.
@@ -1367,19 +1375,23 @@ const PARTS = {
   ]]],
   // Receipts mailed, copied to a storage too, by rclone set up on the Pi: iCloud Drive, Google Drive, …
   archive: [[T('Ablage (rclone)', 'Storage (rclone)'), [
-    ['Archive.Enabled', T('rclone benutzen', 'Use rclone'), 'bool', false],
-    ['Archive.Remote', T('rclone-Remote', 'rclone remote')],
-    ['Archive.Folder', T('Ordner für Belege', 'Folder for receipts'), 'text', 'Belege/{YYYY}/{MM}'],
-    ['Archive.InvoiceFolder', T('Ordner für Rechnungen', 'Folder for invoices'), 'text', T('keiner', 'none')],
+    ['Archive.Enabled', T('rclone benutzen', 'Use rclone'), 'bool', false, { rerender: true }],
+    ...onlyIf('Archive.Enabled', [
+      ['Archive.Remote', T('rclone-Remote', 'rclone remote')],
+      ['Archive.Folder', T('Ordner für Belege', 'Folder for receipts'), 'text', 'Belege/{YYYY}/{MM}'],
+      ['Archive.InvoiceFolder', T('Ordner für Rechnungen', 'Folder for invoices'), 'text', T('keiner', 'none')],
+    ]),
   ]]],
   // Receipts mailed and customers' invoices, uploaded to Paperless-ngx too — waiting on the Pi while it is off.
   paperless: [['Paperless', [
-    ['Paperless.Enabled', T('Paperless benutzen', 'Use Paperless'), 'bool', false],
-    ['Paperless.URL', T('Adresse', 'Address')],
-    ['Paperless.Token', T('API-Token', 'API token'), 'secret', 8],
-    BREAK,
-    ['Paperless.Tags', T('Tags für Belege', 'Tags for receipts'), 'list', T('keine', 'none')],
-    ['Paperless.InvoiceTags', T('Tags für Rechnungen', 'Tags for invoices'), 'list', T('keine', 'none')],
+    ['Paperless.Enabled', T('Paperless benutzen', 'Use Paperless'), 'bool', false, { rerender: true }],
+    ...onlyIf('Paperless.Enabled', [
+      ['Paperless.URL', T('Adresse', 'Address')],
+      ['Paperless.Token', T('API-Token', 'API token'), 'secret', 8],
+      BREAK,
+      ['Paperless.Tags', T('Tags für Belege', 'Tags for receipts'), 'list', T('keine', 'none')],
+      ['Paperless.InvoiceTags', T('Tags für Rechnungen', 'Tags for invoices'), 'list', T('keine', 'none')],
+    ]),
   ]]],
   web: [[T('Oberfläche', 'Web interface'), [
     ['Web.Listen', T('Adresse (Neustart nötig)', 'Address (needs a restart)'), 'text', T('localhost:8595, auch im Netz (:8595)', 'localhost:8595, on the network too (:8595)')],
@@ -1444,13 +1456,16 @@ const PARTS = {
     ['InvoiceMails.Folders', FOLDERS, 'list', 'INBOX'],
   ]]],
   notify: [[T('Benachrichtigung (Pushover)', 'Notifications (Pushover)'), [
-    ['Notify.Pushover.Enabled', T('Per Pushover benachrichtigen', 'Notify by Pushover'), 'bool', false],
-    ['Notify.Pushover.Token', T('API-Token der Anwendung', "The application's API token"), 'secret', 6],
-    ['Notify.Pushover.User', T('User-Key', 'User key'), 'secret', 7],
-    ['Notify.Pushover.Device', T('Gerät', 'Device'), 'text', T('alle', 'all')],
-    BREAK,
-    ['Notify.Closing', T('Monatsabschluss: melden, was im Vormonat fehlt', 'Closing: tell what last month is missing'), 'bool', true],
-    ['Notify.ClosingDay', T('Am Tag des Monats (9:00)', 'On the day of the month (9:00)'), 'number', 5],
+    ['Notify.Pushover.Enabled', T('Per Pushover benachrichtigen', 'Notify by Pushover'), 'bool', false, { rerender: true }],
+    ...onlyIf('Notify.Pushover.Enabled', [
+      ['Notify.Pushover.Token', T('API-Token der Anwendung', "The application's API token"), 'secret', 6],
+      ['Notify.Pushover.User', T('User-Key', 'User key'), 'secret', 7],
+      ['Notify.Pushover.Device', T('Gerät', 'Device'), 'text', T('alle', 'all')],
+      BREAK,
+      // The month's closing is told by a push alone.
+      ['Notify.Closing', T('Monatsabschluss: melden, was im Vormonat fehlt', 'Closing: tell what last month is missing'), 'bool', true],
+      ['Notify.ClosingDay', T('Am Tag des Monats (9:00)', 'On the day of the month (9:00)'), 'number', 5],
+    ]),
   ]]],
   vodafone: [['', [
     ['VodafoneInvoice.Username', T('Benutzer', 'User')], ['VodafoneInvoice.Password', T('Passwort', 'Password'), 'secret', 1],
@@ -1482,6 +1497,7 @@ function setPath(obj, path, value) {
 function field(obj, [path, label, type, extra, opts = {}]) {
   // A default the server knows, not the page: taken from the settings it sent.
   if (opts.defaultFrom) extra = (typeof opts.defaultFrom === 'function' ? opts.defaultFrom(settings) : settings?.[opts.defaultFrom]) ?? extra;
+  if (opts.onlyIf && !getPath(obj, opts.onlyIf)) return null;
   if (type === 'break') return el('div', 'break');
   const value = getPath(obj, path);
   let input;
@@ -1668,7 +1684,7 @@ function renderSettings() {
       // Accounting: the provider's own fields, not the other's.
       if (part === 'accounting' && title in NOTES.accounting) {
         if (title === (cfg.Accounting?.Provider || 'sevdesk')) {
-          children.push(el('fieldset', 'grid', ...fields.map((f) => field(cfg, f))));
+          children.push(el('fieldset', 'grid', ...fields.map((f) => field(cfg, f)).filter(Boolean)));
           if (title === 'datev') children.push(renderDatev());
         }
         continue;
@@ -1681,7 +1697,7 @@ function renderSettings() {
       if (title === CLIENTS) children.push(renderClients(cfg));
       if (title === INLAND) children.unshift(el('p', 'muted', T('Die Kunden pflegst du unter Kunden; hier werden sie den Tagen zugeordnet.', 'The clients are kept under Clients; here they are assigned to the days.')));
       if (part === 'staff') children.push(renderStaff(cfg));
-      if (fields.length) children.push(el('fieldset', 'grid', ...fields.map((f) => field(cfg, f))));
+      if (fields.length) children.push(el('fieldset', 'grid', ...fields.map((f) => field(cfg, f)).filter(Boolean)));
       if (part === 'company' && title !== SIGNATURE) children.push(renderLogo());
       if (part === 'company' && title === SIGNATURE) children.push(renderSignatureNote(cfg));
       if (part === 'naming') children.push(renderNamingPreview(cfg));
@@ -1704,7 +1720,7 @@ function renderSettings() {
         }
       });
       test.id = 'notify-test';
-      children.push(el('div', 'actions', test, el('span', 'muted gate-note', '')));
+      if (cfg.Notify?.Pushover?.Enabled) children.push(el('div', 'actions', test, el('span', 'muted gate-note', '')));
     }
     form.replaceChildren(...children);
     form.onsubmit = (e) => e.preventDefault(); // saved with the button at the bottom
