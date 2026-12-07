@@ -59,8 +59,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is neither shown nor offered (its entries kept, back with sevDesk). The invoice's run is named
   *Invoice: draft from Harvest* with either, for a draft is what it makes: in sevDesk, finished
   there; with DATEV the one written here, issued by a press on the Invoice card. Either way a
-  push says a new draft is there — a tick under *Invoice settings*, on by default, shown with
-  Pushover set up only.
+  push says a new draft is there — a tick under *Settings › Notifications*, on by default, shown with
+  Pushover on.
 - **Settings shown when they count**: Storage, Paperless and Pushover show only their switch
   while off — their fields, and with Pushover the month's closing and *Send test*, once it is
   on. What is kept stays kept.
