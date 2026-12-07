@@ -53,8 +53,8 @@ func (s *server) scheduler() {
 				continue
 			}
 			if spec.Matches(now) {
-				// The customer invoices off — DATEV chosen: skipped, said so, no failure pushed.
-				if jobs.InvoiceJobs[entry.Job] && cfg.InvoicesOff() {
+				// sevDesk's alone, DATEV chosen: skipped, said so, no failure pushed.
+				if jobs.Hidden(cfg, entry.Job) {
 					log.Printf("schedule: %s skipped: %v", entry.Job, config.ErrInvoicesOff)
 					continue
 				}
@@ -79,14 +79,15 @@ func (s *server) scheduler() {
 				delete(pending, job)
 				continue
 			}
+			name := jobs.Title(cfg, job)
 			run := func() ([]jobs.File, error) {
 				files, err := sj.Run(cfg)
 				if err != nil {
-					notify.PushLogged(cfg, sj.Title+" fehlgeschlagen", err.Error())
+					notify.PushLogged(cfg, name+" fehlgeschlagen", err.Error())
 				}
 				return files, err
 			}
-			if _, err := s.jobs.Start(job, sj.Title+" · Zeitplan", run); err == nil {
+			if _, err := s.jobs.Start(job, name+" · Zeitplan", run); err == nil {
 				delete(pending, job)
 			}
 		}

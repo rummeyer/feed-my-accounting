@@ -366,6 +366,7 @@ const TITLES = [
   [/^Weitere Absender (\S+) ansehen/, 'Further senders $1, view'],
   [/^Weitere Absender (\S+) senden/, 'Further senders $1, send'],
   [/^Kundenrechnung aus Harvest \(laufender Monat\)/, 'Invoice from Harvest (current month)'],
+  [/^Kundenrechnung: Entwurf aus Harvest \(laufender Monat\)/, 'Invoice: draft from Harvest (current month)'],
   [/^Kundenrechnungen aus dem Postfach ablegen/, 'Store invoices from the mailbox'],
   [/^Kundenrechnungen (\S+) ansehen/, 'Invoices $1, view'],
   [/^Kundenrechnungen (\S+) ablegen/, 'Invoices $1, store'],
@@ -447,11 +448,10 @@ function renderSchedule() {
     on.addEventListener('change', () => { e.enabled = on.checked; });
     // One line: when it ran last and how, then the next runs, as many as fit.
     const last = el('span', 'muted', `${T('zuletzt', 'last')}: ${e.last ? lastRun(e.last) : T('noch nie', 'never')}`);
-    const next = e.off ? el('span', 'muted', T(e.off, 'off with DATEV – the invoice is written here'))
-      : e.error ? el('span', 'badge failed', e.error)
+    const next = e.error ? el('span', 'badge failed', e.error)
       : el('span', `runs${e.enabled ? '' : ' muted'}`, e.enabled ? T('nächste: ', 'next: ') : T('aus — nächste wären: ', 'off — next would be: '),
         ...(e.next.length ? e.next.map((at, k) => el('span', 'run', `${k ? ' · ' : ''}${when(at)}`)) : ['—']));
-    return el('div', `entry ${e.enabled && !e.off ? '' : 'off'}`,
+    return el('div', `entry ${e.enabled ? '' : 'off'}`,
       el('div', 'entry-head',
         el('label', 'check', on, T('an', 'on')), job, cron,
         removeX(T('Zeitplan entfernen', 'Remove schedule'), () => { schedule.entries.splice(i, 1); renderSchedule(); refreshSave(); })),

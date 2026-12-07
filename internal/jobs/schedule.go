@@ -1,6 +1,11 @@
 package jobs
 
 import (
+	"feed-my-accounting/internal/billing"
+	"feed-my-accounting/internal/naming"
+	"feed-my-accounting/internal/notify"
+	"os"
+
 	"fmt"
 	"strconv"
 	"strings"
@@ -327,8 +332,37 @@ var ScheduledJobs = map[string]scheduledJob{
 	"invoice-mails":    {"Kundenrechnungen aus dem Postfach ablegen", noFiles(invoices.RunInvoiceMails)},
 	"harvest-invoice": {"Kundenrechnung aus Harvest (laufender Monat)", func(cfg *config.Config) ([]File, error) {
 		now := time.Now()
+		if cfg.InvoicesOff() {
+			return draftInvoice(cfg, now)
+		}
 		return WithFile(modules.RunHarvestInvoice(cfg, now.Year(), now.Month(), false))
 	}},
+}
+
+// Title is a scheduled job's name as the provider chosen has it: with DATEV the invoice's run
+// makes the draft written here, nothing sent.
+func Title(cfg *config.Config, job string) string {
+	if job == "harvest-invoice" && cfg.InvoicesOff() {
+		return "Kundenrechnung: Entwurf aus Harvest (laufender Monat)"
+	}
+	return ScheduledJobs[job].Title
+}
+
+// draftInvoice is the invoice's run with DATEV: the month's draft from Harvest, to be looked at
+// and issued on the Invoice card — nothing issued, nothing sent. Its work log offered, and a push
+// saying it is there.
+func draftInvoice(cfg *config.Config, now time.Time) ([]File, error) {
+	d, err := billing.Prepare(cfg, now)
+	if err != nil {
+		return nil, err
+	}
+	notify.PushLogged(cfg, "Rechnungsentwurf "+now.Format("01/2006"),
+		fmt.Sprintf("%s: %.2f h aus Harvest – unter Kundenrechnung prüfen und ausstellen.", d.Client, d.Hours))
+	data, err := os.ReadFile(d.WorkLog)
+	if err != nil {
+		return nil, nil
+	}
+	return []File{{Name: naming.WorkLog(int(now.Month()), now.Year(), ""), Size: len(data), Data: data}}, nil
 }
 
 // withFile is a run's document as the file it offers for download, if it made one.
@@ -344,8 +378,12 @@ func noFiles(run func(*config.Config) error) func(*config.Config) ([]File, error
 	return func(cfg *config.Config) ([]File, error) { return nil, run(cfg) }
 }
 
-// InvoiceJobs are the scheduled jobs of the customer invoices: skipped while they are off.
-var InvoiceJobs = map[string]bool{"harvest-invoice": true, "invoice-mails": true}
+// SevDeskOnly are the scheduled jobs of no use with DATEV — sevDesk's invoice copies taken from the
+// mailbox: skipped, and left off the schedule's page, while DATEV is chosen.
+var SevDeskOnly = map[string]bool{"invoice-mails": true}
+
+// Hidden says whether a scheduled job is of no use with the provider chosen.
+func Hidden(cfg *config.Config, job string) bool { return SevDeskOnly[job] && cfg.InvoicesOff() }
 
 // gatedJobs are the scheduled jobs that log in to a site the login gate holds, by that site.
 var GatedJobs = map[string]string{"amazon-invoice": "amazon", "vodafone-invoice": "vodafone"}

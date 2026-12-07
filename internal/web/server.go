@@ -362,18 +362,18 @@ func (s *server) getSchedule(w http.ResponseWriter, r *http.Request) {
 		Next  []string  `json:"next"`
 		Error string    `json:"error,omitempty"`
 		Last  *jobs.Job `json:"last,omitempty"`
-		// Off is why it does not run whatever its switch says: a customer invoice's, with DATEV.
-		Off string `json:"off,omitempty"`
 	}
 	entries := []entry{}
 	for _, e := range cfg.Schedule {
-		out := entry{ScheduleEntry: e, Title: jobs.ScheduledJobs[e.Job].Title, Next: []string{}}
+		// sevDesk's alone, DATEV chosen: not shown — kept, and back once sevDesk is.
+		if jobs.Hidden(cfg, e.Job) {
+			continue
+		}
+		out := entry{ScheduleEntry: e, Title: jobs.Title(cfg, e.Job), Next: []string{}}
 		if job, ok := last[e.Job]; ok {
 			out.Last = &job
 		}
-		if jobs.InvoiceJobs[e.Job] && cfg.InvoicesOff() {
-			out.Off = "mit DATEV aus – die Rechnung entsteht hier"
-		} else if spec, err := jobs.ScheduleSpec(cfg, e.Cron); err != nil {
+		if spec, err := jobs.ScheduleSpec(cfg, e.Cron); err != nil {
 			out.Error = err.Error()
 		} else {
 			// As many as the page has room for, it shows; those the login gate holds back left out.
@@ -384,8 +384,10 @@ func (s *server) getSchedule(w http.ResponseWriter, r *http.Request) {
 		entries = append(entries, out)
 	}
 	js := map[string]string{}
-	for name, j := range jobs.ScheduledJobs {
-		js[name] = j.Title
+	for name := range jobs.ScheduledJobs {
+		if !jobs.Hidden(cfg, name) {
+			js[name] = jobs.Title(cfg, name)
+		}
 	}
 	reply(w, map[string]any{"entries": entries, "jobs": js})
 }
@@ -407,6 +409,12 @@ func (s *server) putSchedule(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	done(w, s.change(func(cfg *config.Config) error {
+		// The entries not shown — sevDesk's alone, with DATEV — kept as they were.
+		for _, e := range cfg.Schedule {
+			if jobs.Hidden(cfg, e.Job) {
+				in = append(in, e)
+			}
+		}
 		cfg.Schedule = in
 		return nil
 	}))
