@@ -450,7 +450,7 @@ type Config struct {
 	// in config.yaml, switched off again after the test: Vodafone blocks logins too often.
 	LoginTest bool `yaml:"loginTest,omitempty"`
 
-	Dir string // the folder the configuration is in, where the logo is kept beside it
+	Dir string `yaml:"-"` // the folder the configuration is in, where the logo is kept beside it: never saved
 }
 
 // logoBase is the logo's file name beside the configuration, without its extension.

@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The invoice written here, right after switching to DATEV:** the page showed it as soon as
   DATEV was chosen, before saving — the server, still on sevDesk, answered *only with DATEV*, and
   that stayed after saving. Now it shows as saved, and is loaded again once the provider changed.
+- **No `dir:` in the configuration:** saving wrote the program's own folder into `config.yaml`;
+  harmless, as it is taken from the file's place on reading, but not the file's to say.
 - **{Signatur} explained:** the invoice mail's note said it came from *Settings › Company*, where
   no such field is — it is put together from the company's fields; the note now says which.
 
