@@ -1,5 +1,7 @@
 company:
   name: "Muster GmbH"            # the work log's head, unless there is a logo
+  # street, zip, city, contact, phone, mobile, email, web, vatId, taxNo, register, managers,
+  # bankName, iban, bic: for the invoices written here and the invoice mail's signature
 
 staff:                           # who works with the tool
   names: ["Max Mustermann"]
@@ -13,8 +15,8 @@ mail:
   username: "user@example.com"
   password: "your-password"
   from: "user@example.com"       # optional, falls back to username
-  to: "recipient@example.com"
-  cc: "autobox@sevdesk.email"    # optional
+  to: "autobox@sevdesk.email"    # Belege: sevDesk's Autobox (with DATEV (E-Mail): unused)
+  cc: "you@example.com"          # optional: a copy
 
 archive:                         # optional: receipts mailed and invoices are copied to a storage too, by rclone
   enabled: false
@@ -83,3 +85,20 @@ invoice-mails:                     # optional: the customers' invoices from sevD
     - name: "Acme GmbH"            # the customer: Paperless's correspondent
       from: "sevdesk.de"
       subject: "Kopie von Rechnung"
+
+# --- optional ---
+
+accounting:
+  provider: sevdesk                # sevdesk, datev-mail, or datev (experimental: needs experimental: true)
+  datevMail:                       # with datev-mail: the client's addresses at Belege online
+    incoming: "rechnungseingang@example.com"
+    outgoing: "rechnungsausgang@example.com"
+
+naming:                            # empty: the defaults; {MM} and {YYYY} always needed
+  receipt: "{MM}_{YYYY}_Rechnung_{Quelle}_{Nr}"
+  invoice: "{MM}_{YYYY}_Rechnung_{Nr}"
+
+invoice-mail:                      # the mail with an invoice written here; empty: sevDesk's wording
+  subject: "Rechnung Nr. {Nr} von {Firma}[ zur Bestellung Nr. {Bestellung}]"
+
+experimental: false                # Settings › Advanced: offers DATEV (API)

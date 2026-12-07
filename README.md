@@ -154,6 +154,8 @@ Every employee can have a **password** (Settings › Company › Employees, at l
 
 As long as no employee has a password, the page answers the home network only, whatever `web.homeOnly` says. A session ends after 24 hours without a request — the page's own polling does not count, so an open tab logs out too and shows the login — and each request renews it; it is in a cookie the page's scripts cannot read, sent over HTTPS only when the browser talks HTTPS, and only from this site's pages; the Pi keeps the sessions' hashes, not their tokens, in `feed-my-accounting-sessions.json`, so a restart logs no one out. A new password ends the employee's other sessions. Five failed logins from one address lock it for 15 minutes, and each lockout after doubles the one before — 30 minutes, an hour … up to 24 hours — until it has been quiet for a day or logged in; twenty from any addresses within 15 minutes, as a botnet would try, lock all logins from outside for 15 minutes — at home no password is asked, so it still lets in. Uploads are capped: the logo at 2 MB, a work log at 10 MB. Calls that change something are taken only from the page itself, and the page loads only its own scripts and cannot be framed.
 
+**Password forgotten:** on the Pi, `feed-my-accounting --set-password "Max Mustermann"` sets a new one, typed twice in the terminal.
+
 **Two-factor login (2FA):** under *Settings › Company › Employees*, *Set up 2FA* beside an employee with a password opens a dialog over the page: a QR code for Google Authenticator, or any other TOTP app, the setup key to type instead, and the app's code to confirm it — saved at once; *Abbrechen* keeps the one of before. From outside, the login asks for email and password first; then, on a screen of its own, the app's code — once per browser every 30 days, a cookie (`fma_trusted`, sent to the login only) remembering it; at home never. A code counts once; a wrong one counts as a failed login. Set up, the button turns into *Remove 2FA*: back to the password alone, every browser forgotten — for a new phone, remove and set up anew. The secrets are kept in `config.yaml` (`staff.totp`), never sent to the page; the trusted browsers' hashes in `feed-my-accounting-trusted.json`.
 
 <img src="docs/totp.png" alt="The 2FA setup dialog: the QR code, the setup key and the code to confirm" width="440">
@@ -350,7 +352,7 @@ archive:
   invoiceFolder: "Rechnungen/{YYYY}"   # optional: the invoices and work logs, by number
 ```
 
-With *Folder for invoices* set, the invoice run puts the work log there too, named after its invoice — `11_2026_Rechnung_0203_WorkLog.pdf` in `Rechnungen/2026` — and once sent, the invoice follows from sevDesk's copy by mail, `11_2026_Rechnung_0203.pdf`: see [Invoices from the mailbox](#invoices-from-the-mailbox). Once: one of that name there already stays as it is, as the one attached to the draft in sevDesk does. Without the invoice's number found, it is not kept.
+With *Folder for invoices* set, the invoice run puts the work log there too, named after its invoice — `11_2026_Rechnung_0203_Zeitnachweis.pdf` in `Rechnungen/2026` — and once sent, the invoice follows from sevDesk's copy by mail, `11_2026_Rechnung_0203.pdf`: see [Invoices from the mailbox](#invoices-from-the-mailbox). Once: one of that name there already stays as it is, as the one attached to the draft in sevDesk does. Without the invoice's number found, it is not kept.
 
 Set the remote up once on the machine, as the user the service runs as, and check it:
 
@@ -797,7 +799,7 @@ Reads a month's hours of a client from the Harvest API and creates a draft invoi
 
 The Harvest API needs a personal access token from [id.getharvest.com/developers](https://id.getharvest.com/developers) — on every plan, the free one too. sevDesk is used through its web interface with headless Chrome — no sevDesk API token needed.
 
-The work log is made before the sevDesk check, so it comes even when the draft exists already. It is named after the invoice it goes with, `10_2026_Rechnung_0202_WorkLog.pdf`, its number read off sevDesk's Rechnungen list — the existing invoice's, or the new draft's once saved; without one found, and with *Work log only*, `10_2026_Rechnung_WorkLog.pdf`. Uploaded again, it is read like Harvest's own report.
+The work log is made before the sevDesk check, so it comes even when the draft exists already. It is named after the invoice it goes with, `10_2026_Rechnung_0202_Zeitnachweis.pdf`, its number read off sevDesk's Rechnungen list — the existing invoice's, or the new draft's once saved; without one found, and with *Work log only*, `10_2026_Rechnung_Zeitnachweis.pdf`. Uploaded again, it is read like Harvest's own report.
 
 **Attached to the draft**: the draft there already gets the work log too, if it does not have one of that name — run again, it is left as it is; an invoice no longer a draft (*Offen*, *Bezahlt*) is not changed. Attaching failing — sevDesk's page changed, say — the draft stays and is noted, the run says *the draft is there, the work log not attached*: attach it by hand, or run again.
 
@@ -821,7 +823,7 @@ On the web interface, *Manual entry* creates the draft without the API: *Leistun
 
 With a client chosen (`clientId`), the `sevdesk.clientName`, `productName`, `productNum`, `referenceNum` and `harvest.client` of before are no longer read: they were taken into that client's fields once, empty ones only.
 
-### Safe for cron: duplicate prevention
+### Safe to run again: duplicate prevention
 
 harvest-invoice can run repeatedly without creating duplicate invoices: with **`skipExisting`** (default: `true`), before opening the invoice form, the module logs into sevDesk via headless Chrome, navigates to the Rechnungen list, and checks if any invoice for the same client has a Rechnungsdatum within the month. This covers all statuses (Entwurf, Offen, Bezahlt). If a match is found, the run is skipped: the first successful run creates the invoice, all later ones are no-ops. Note that a draft made mid-month keeps the hours of that day — delete it, or correct the Menge, at the end of the month.
 
@@ -862,6 +864,8 @@ feed-my-accounting/
 ├── main.go                        # the web interface; --set-password
 ├── internal/
 │   ├── config/                    # config.yaml: company, staff, mail, archive, modules, schedule
+│   ├── jsonfile/                  # state files written whole: temp file, then renamed
+│   ├── naming/                    # the file names' templates, read back the same way
 │   ├── ledger/                    # every receipt sent or filed, once; a month's receipts
 │   ├── logins/                    # the login gate: Amazon and Vodafone not too often
 │   ├── notify/                    # Pushover
@@ -880,7 +884,7 @@ feed-my-accounting/
 │   ├── vodafone/                  # MeinVodafone invoices, browser automation
 │   ├── harvest/                   # Harvest hours, the work log PDF, the sevDesk draft
 │   ├── einvoice/                  # the customer invoice: XRechnung (CII), PDF, PDF/A-3 hybrid
-│   ├── billing/                   # with DATEV: the invoice drafted, issued and sent its ways
+│   ├── billing/                   # with DATEV: the invoice drafted, issued and sent its ways (mail, API)
 │   ├── datev/                     # DATEV's login (OIDC + PKCE), clients, Belege online upload
 │   ├── browser/                   # headless Chrome, typing as a person, the live view, handover
 │   ├── email/                     # SMTP sending, IMAP fetching

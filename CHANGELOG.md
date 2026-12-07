@@ -5,7 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-07
+
+### Fixed
+
+- **The invoice written here, right after switching to DATEV:** the page showed it as soon as
+  DATEV was chosen, before saving — the server, still on sevDesk, answered *only with DATEV*, and
+  that stayed after saving. Now it shows as saved, and is loaded again once the provider changed.
 
 ### Removed
 

@@ -1866,13 +1866,15 @@ function renderNeeds() {
     const note = document.querySelector(`[data-need="${name}"]`);
     if (note) note.textContent = buttons.map(missing).find(Boolean) || '';
   };
-  // With DATEV the customer invoices are off, all of them: the tab greyed, its buttons too.
-  const invoicesOff = (cfg.Accounting?.Provider || '').startsWith('datev');
+  // With DATEV the customer invoices are off, all of them: the tab greyed, its buttons too. As
+  // saved, not as chosen: the server goes by the file — asked before saving, it says no.
+  const provider = JSON.parse(settings.saved || '{}').Accounting?.Provider || '';
+  const invoicesOff = provider.startsWith('datev');
   const offNote = T('Mit DATEV aus – die Rechnung entsteht hier', 'Off with DATEV – the invoice is written here');
   $('tab-invoice').classList.toggle('invoices-off', invoicesOff);
   $('invoice-off').hidden = true; // with DATEV, sevDesk's ways are not shown: nothing to say of them
   $('billing').hidden = !invoicesOff;
-  if (invoicesOff && !billingLoaded) { billingLoaded = true; loadBilling(); }
+  if (invoicesOff && billingLoaded !== provider) { billingLoaded = provider; loadBilling(); }
   const token = set[3];
   const sevdesk = has(cfg.HarvestInvoice?.SevDesk?.Username) && set[2];
   const noToken = T('Harvest-API-Token fehlt (Kunden › Monatsrechnung aus Harvest)', "No Harvest API token (Clients › The month's invoice from Harvest)");
@@ -2709,7 +2711,7 @@ setInterval(loadOverview, 10_000);
 
 // ── The invoice written here (DATEV) ────────────────────────────────────────
 
-let billingLoaded = false;
+let billingLoaded = ''; // the provider the invoice's state was loaded for
 {
   const now = new Date();
   $('billing-month').value = `${now.getMonth() + 1}/${now.getFullYear()}`;
