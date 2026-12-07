@@ -238,7 +238,7 @@
           <h4><span lang="de">Der Monatsabschluss</span><span lang="en">The month's closing</span></h4>
           <p><span lang="de">Jede Quelle, jeder Beleg, wann er ging – und was noch offen ist. Ein Klick informiert den Steuerberater.</span><span lang="en">Every source, every receipt, when it went – and what is still open. One click tells your tax adviser.</span></p>
         </div>
-        <div class="frame"><img src="closing.png" width="1180" height="1562" loading="lazy" alt="Monatsabschluss mit Quellen und Belegen" data-en-alt="The closing with sources and receipts"></div>
+        <div class="frame"><img src="closing-de.png" data-de-src="closing-de.png" data-en-src="closing.png" width="1180" height="1527" loading="lazy" alt="Monatsabschluss mit Quellen und Belegen" data-en-alt="The closing with sources and receipts"></div>
       </div>
 
       <div class="show flip">
@@ -259,7 +259,7 @@
           <h4><span lang="de">Belege auf Knopfdruck – oder nach Plan</span><span lang="en">Receipts at a press – or on schedule</span></h4>
           <p><span lang="de">Ansehen, bevor etwas rausgeht, oder direkt senden. Amazon und Vodafone melden sich über eine Live-Ansicht, wenn sie einen Code wollen.</span><span lang="en">Look before anything goes, or send right away. Amazon and Vodafone ask through a live view when they want a code.</span></p>
         </div>
-        <div class="frame"><img src="receipts.png" width="812" height="605" loading="lazy" alt="Belege-Seite" data-en-alt="The receipts page"></div>
+        <div class="frame"><img src="receipts-de.png" data-de-src="receipts-de.png" data-en-src="receipts.png" width="812" height="614" loading="lazy" alt="Belege-Seite" data-en-alt="The receipts page"></div>
       </div>
 
       <div class="show flip">
@@ -267,14 +267,14 @@
           <h4><span lang="de">Reisekosten aus dem Kalender</span><span lang="en">Travel expenses from a calendar</span></h4>
           <p><span lang="de">Einsätze eintragen, Urlaub sperren, Hotelnächte markieren. Daraus entstehen Kilometergelderstattung, Verpflegungsmehraufwand und Übernachtungspauschale.</span><span lang="en">Enter assignments, block holidays, mark hotel nights. Out come mileage, meal allowance and lodging allowance.</span></p>
         </div>
-        <div class="frame"><img src="travel.png" width="1180" height="2187" loading="lazy" alt="Reisekosten-Kalender" data-en-alt="The travel expense calendar"></div>
+        <div class="frame"><img src="travel-de.png" data-de-src="travel-de.png" data-en-src="travel.png" width="1180" height="2246" loading="lazy" alt="Reisekosten-Kalender" data-en-alt="The travel expense calendar"></div>
       </div>
     </section>
 
     <section id="flow" class="flow">
       <h2><span lang="de">So hängt alles zusammen</span><span lang="en">How it fits together</span></h2>
       <h3 class="big"><span lang="de">Ein Programm, eine Konfiguration.</span><span lang="en">One program, one configuration.</span></h3>
-      <img src="architecture.svg" width="1200" height="820" loading="lazy" alt="Quellen links, feed-my-accounting in der Mitte, Buchhaltung, Ablage und Steuerberater rechts" data-en-alt="Sources on the left, feed-my-accounting in the middle, accounting, storage and tax adviser on the right">
+      <img src="architecture.svg" width="1200" height="920" loading="lazy" alt="Quellen links, feed-my-accounting in der Mitte, Buchhaltung, Ablage und Steuerberater rechts" data-en-alt="Sources on the left, feed-my-accounting in the middle, accounting, storage and tax adviser on the right">
     </section>
 
     <section id="selfhosted">
@@ -348,6 +348,7 @@ sudo systemctl enable --now feed-my-accounting</pre>
     root.lang = lang;
     document.querySelectorAll('.langs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === lang)));
     for (const [img, de] of alts) img.alt = lang === 'en' ? img.dataset.enAlt : de;
+    for (const img of document.querySelectorAll('img[data-en-src]')) img.src = lang === 'en' ? img.dataset.enSrc : img.dataset.deSrc;
     document.title = lang === 'en' ? 'feed-my-accounting – your accounting feeds itself' : 'feed-my-accounting – die Buchhaltung füttert sich selbst';
   }
   let saved = null;
