@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **A warning while the storage does not answer**: tried once a day at 06:45 and by every run
-  that uses it; while it fails, a red ⚠ beside Apple's receipts and Apple's schedule entry, the
+  that uses it; while it fails, a red ⚠ "Verbindung abgelaufen" beneath Apple's buttons and a ⚠ at
+  Apple's schedule entry, the
   error and `rclone config reconnect …` on hovering it, a click to try again.
 
 ## [1.38.1] - 2026-12-07
