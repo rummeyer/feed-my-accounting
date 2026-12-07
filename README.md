@@ -11,7 +11,7 @@
   <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/rummeyer/feed-my-accounting" alt="Go version"></a>
   <img src="https://img.shields.io/badge/runs%20on-Raspberry%20Pi%20%C2%B7%20Linux-c51a4a" alt="Runs on Raspberry Pi and Linux">
   <a href="https://sevdesk.de"><img src="https://img.shields.io/badge/accounting-sevDesk-orange" alt="For sevDesk"></a>
-  <a href="#datev-e-mail"><img src="https://img.shields.io/badge/accounting-DATEV-2c8a3b" alt="For DATEV"></a>
+  <a href="https://www.datev.de"><img src="https://img.shields.io/badge/accounting-DATEV-2c8a3b" alt="For DATEV"></a>
 </p>
 
 <p align="center"><b><a href="https://rummeyer.github.io/feed-my-accounting/">rummeyer.github.io/feed-my-accounting</a></b></p>
