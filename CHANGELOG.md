@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that uses it; while it fails, a red ⚠ "Verbindung abgelaufen" beneath Apple's buttons and a ⚠ at
   Apple's schedule entry, the
   error and `rclone config reconnect …` on hovering it, a click to try again.
+- **Amazon's login at a glance**, without logging in: beneath Amazon's buttons the day of the
+  last sign-in, and a red ⚠ while the last run stopped at the code, a captcha or a refusal, or
+  the profile has lost the login's cookie — why and what to do on hovering it; at Amazon's
+  schedule entry too.
 
 ## [1.38.1] - 2026-12-07
 

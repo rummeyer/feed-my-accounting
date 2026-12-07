@@ -150,8 +150,11 @@ func fileName(o order, used map[string]bool) string {
 // login logs in on the sign-in page the browser is on: email, password, and "Angemeldet
 // bleiben"; a one-time code, a captcha or a question it does not know, for someone in the
 // live view, with "don't ask on this device again" ticked first.
-func login(ctx context.Context, cfg Config) error {
+func login(ctx context.Context, cfg Config) (err error) {
 	sent := map[string]bool{}
+	// What the sign-in asked beyond email and password, kept for the page: a code, a captcha.
+	asked := ""
+	defer func() { noteLogin(cfg.Profile, err == nil, asked, err == nil) }()
 	for step := 0; step < 6; step++ {
 		var url, text, field string
 		if err := chromedp.Run(ctx, chromedp.Location(&url), chromedp.Text(`body`, &text, chromedp.ByQuery), chromedp.Evaluate(fieldJS, &field)); err != nil {
@@ -164,11 +167,20 @@ func login(ctx context.Context, cfg Config) error {
 			var alert string
 			chromedp.Run(ctx, chromedp.Evaluate(alertJS, &alert))
 			logger.Printf("Asked for the %s again: %q", now, alert)
+			asked = "asks"
 			dump(ctx, cfg, "login")
 			return byHand(ctx, cfg.Live, "amazon-asks")
 		}
 		if now == "email" || now == "password" {
 			sent[now] = true
+		} else if now != "in" {
+			asked = now
+			if asked == "" {
+				asked = "asks"
+			}
+		}
+		if (now == "email" || now == "password") && cfg.Password == "" {
+			asked = "no-password"
 		}
 		switch now {
 		case "in":
@@ -503,6 +515,7 @@ func ordersOf(ctx context.Context, cfg Config, first, last time.Time) ([]order, 
 			time.Sleep(2 * time.Second)
 		} else if start == 0 {
 			logger.Println("Still logged in")
+			noteLogin(cfg.Profile, true, "", false)
 		}
 		var cards []card
 		if err := chromedp.Run(ctx, chromedp.Evaluate(cardsJS, &cards)); err != nil {

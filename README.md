@@ -696,6 +696,8 @@ Logs into an Amazon Business account on amazon.de via headless Chrome, downloads
 4. Fetches each order's invoice PDFs from its invoice popover, as the page, with its cookies; an order with no invoice yet — a seller who has not uploaded one — is logged and skipped
 5. Sends them in one email (*Amazon*), named `11_2026_Rechnung_Amazon_17112026.pdf` — the month, then the order's day — numbered `_2`, `_3` for more of the same day
 
+Whether the next run will want someone is told without logging in — a login only to look would count against the account. Beneath Amazon's buttons on *Receipts*: *angemeldet* and the day of the last sign-in; and a red ⚠ while the last run stopped at the sign-in (*Code nötig.*, *Captcha nötig.*, *Anmeldung abgelehnt.*, …) or the profile holds the login's cookie no more (*Anmeldung abgelaufen.*) — what to do on hovering it, the ⚠ at Amazon's schedule entry too. What the last run met is kept in `feed-my-accounting-amazon-login.json`. The cookie's own expiry tells nothing: Amazon sets it a year ahead on every visit, and asks for a code again as it sees fit.
+
 ```yaml
 amazon-invoice:
   username: "your-amazon-business-email@example.com"

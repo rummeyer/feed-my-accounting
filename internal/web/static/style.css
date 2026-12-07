@@ -108,7 +108,9 @@ main {
 button.storage-warn { all: unset; cursor: help; color: var(--bad); font-size: 20px; line-height: 1; padding: 0 4px; }
 .entry-line button.storage-warn { font-size: 14px; }
 button.storage-line { display: block; width: fit-content; margin: 14px 0 18px; font-size: 14px; padding: 0; }
-button.storage-warn[hidden] { display: none; }
+button.storage-warn[hidden], span.storage-warn[hidden] { display: none; }
+span.storage-warn { color: var(--bad); cursor: help; }
+.login-line { margin: 14px 0 18px; font-size: 14px; }
 button.storage-warn:disabled { opacity: 0.4; cursor: wait; }
 .status.busy::before { content: '■ '; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }

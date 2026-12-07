@@ -316,7 +316,20 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 		storage = map[string]any{"ok": st.OK || st.Checked.IsZero(), "checked": st.Checked, "error": st.Error,
 			"remote": cfg.Archive.Remote, "waiting": archive.Waiting(cfg.Dir)}
 	}
+	// Amazon's login: what the last run met, whether the profile holds its cookie — not asked of
+	// Amazon, a login only to look counting against the account.
+	var amazonLogin map[string]any
+	if cfg.AmazonInvoice.Username != "" && cfg.Dir != "" {
+		st, cookie := amazon.LoginStatus(filepath.Join(cfg.Dir, modules.AmazonBrowser))
+		signIn := st.SignIn
+		if signIn.IsZero() {
+			signIn, _ = logins.LastLogin(cfg, "amazon")
+		}
+		amazonLogin = map[string]any{"ok": cookie && (st.Checked.IsZero() || st.OK), "cookie": cookie,
+			"asked": st.Asked, "checked": st.Checked, "signIn": signIn}
+	}
 	reply(w, map[string]any{
+		"amazon":   amazonLogin,
 		"storage":  storage,
 		"gates":    gates,
 		"version":  config.Version,

@@ -240,6 +240,51 @@ async function loadOverview() {
 
   for (const span of document.querySelectorAll('[data-mail-to]')) span.textContent = mailTo();
   showStorage(overview.storage);
+  showAmazon(overview.amazon);
+}
+
+/** What Amazon's next login will want, as far as it can be told without one: the warning and
+ *  why on hovering it, beneath its buttons and at its schedule entry; the last sign-in beside. */
+const AMAZON_ASKED = {
+  otp: ['Code nötig.', 'Code needed.', 'Der letzte Lauf blieb beim Einmal-Code stehen. Den nächsten Lauf selbst starten und den Code in der Live-Ansicht eingeben – „In diesem Browser kein Code erforderlich“ wird dabei angehakt.', 'The last run stopped at the one-time code. Start the next run yourself and type the code in the live view – "no code required in this browser" gets ticked.'],
+  captcha: ['Captcha nötig.', 'Captcha needed.', 'Der letzte Lauf blieb bei einem Captcha stehen. Den nächsten Lauf selbst starten und es in der Live-Ansicht lösen.', 'The last run stopped at a captcha. Start the next run yourself and solve it in the live view.'],
+  refused: ['Anmeldung abgelehnt.', 'Login refused.', 'Amazon hat die letzte Anmeldung abgelehnt. Passwort unter Einstellungen Amazon prüfen – nicht mehrfach probieren, sonst sperrt Amazon.', 'Amazon refused the last login. Check the password under Amazon settings – do not try repeatedly, or Amazon blocks it.'],
+  'no-password': ['Passwort fehlt.', 'Password missing.', 'Amazon wollte das Passwort, es ist keins gespeichert: unter Einstellungen Amazon eintragen.', 'Amazon wanted the password and none is stored: enter it under Amazon settings.'],
+  asks: ['Anmeldung hängt.', 'Login stuck.', 'Der letzte Lauf kam bei der Anmeldung nicht weiter (unbekannte Seite). Den nächsten Lauf selbst starten und in der Live-Ansicht weitermachen.', 'The last run got stuck at the login (an unknown page). Start the next run yourself and go on in the live view.'],
+};
+
+function amazonWarning(a = overview?.amazon) {
+  if (!a || a.ok) return null;
+  const at = (t) => new Date(t).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  if (!a.cookie) {
+    return [T('Anmeldung abgelaufen.', 'Login expired.'),
+      T('Im Browser-Profil ist keine Amazon-Anmeldung mehr gespeichert: der nächste Lauf meldet sich neu an, mit Passwort und vielleicht einem Code. Am besten den Lauf selbst starten und in der Live-Ansicht dabei sein.',
+        'The browser profile holds no Amazon login any more: the next run signs in anew, with the password and perhaps a code. Best start the run yourself and be there in the live view.')];
+  }
+  const [de, en, whyDe, whyEn] = AMAZON_ASKED[a.asked] || AMAZON_ASKED.asks;
+  const when = a.checked ? T(` (Lauf vom ${at(a.checked)})`, ` (run of ${at(a.checked)})`) : '';
+  return [T(de, en), T(whyDe, whyEn) + when];
+}
+
+function showAmazon(a) {
+  const line = document.querySelector('[data-amazon-line]');
+  line.hidden = !a;
+  if (!a) return;
+  const warn = line.querySelector('[data-amazon-warn]');
+  const w = amazonWarning(a);
+  warn.hidden = !w;
+  if (w) {
+    warn.textContent = `⚠ ${w[0]}`;
+    warn.title = w[1];
+  }
+  const signIn = line.querySelector('[data-amazon-signin]');
+  const day = a.signIn && !a.signIn.startsWith('0001') ? new Date(a.signIn).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+  signIn.textContent = day ? `${w ? ' · ' : ''}${T('angemeldet', 'signed in')} ${day}` : '';
+  line.hidden = !w && !day;
+  for (const s of document.querySelectorAll('[data-amazon-cron]')) {
+    s.hidden = !w;
+    s.title = w ? `${w[0]} ${w[1]}` : '';
+  }
 }
 
 /** The triangles while the storage did not answer at its last try — beside Apple's receipts and
@@ -378,6 +423,16 @@ function scheduleWarn() {
   return storageWarn(warn);
 }
 
+/** Amazon's triangle for its schedule entry: shown while its next login looks to want someone. */
+function amazonCronWarn() {
+  const warn = el('span', 'storage-warn', '⚠');
+  warn.dataset.amazonCron = '';
+  const w = amazonWarning();
+  warn.hidden = !w;
+  warn.title = w ? `${w[0]} ${w[1]}` : '';
+  return warn;
+}
+
 function renderSchedule() {
   const rows = schedule.entries.map((e, i) => {
     const job = el('select');
@@ -406,7 +461,7 @@ function renderSchedule() {
       el('div', 'entry-head',
         el('label', 'check', on, T('an', 'on')), job, cron,
         removeX(T('Zeitplan entfernen', 'Remove schedule'), () => { schedule.entries.splice(i, 1); renderSchedule(); refreshSave(); })),
-      el('div', 'entry-line small', last, ' – ', next, ...(e.job === 'apple-invoice' ? [' ', scheduleWarn()] : [])));
+      el('div', 'entry-line small', last, ' – ', next, ...(e.job === 'apple-invoice' ? [' ', scheduleWarn()] : e.job === 'amazon-invoice' ? [' ', amazonCronWarn()] : [])));
   });
   const output = el('div', 'console');
   output.dataset.console = 'cron';
