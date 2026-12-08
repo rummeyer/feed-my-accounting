@@ -6,9 +6,11 @@ The licensor is **Rummeyer Consulting GmbH**, which holds the rights to it.
 | Use | License | Cost |
 |---|---|---|
 | Private, non-commercial — trying it out, a hobby, a charity, a school, research | [PolyForm Noncommercial 1.0.0](LICENSE) | free |
-| For a business — a freelancer's, a company's books, a tax adviser's office | Commercial license | 149 € once per company, plus VAT; introductory offer 99 € while version 2 is current |
+| For a business — a freelancer's, a company's books, a tax adviser's office | Commercial license | 149 € once per installation, plus VAT; introductory offer 99 € while version 2 is current |
 
-A commercial license covers every 2.x version; version 3.0 and later need a new one.
+A commercial license is for one installation — one running feed-my-accounting with its
+`config.yaml`. As an installation serves one company, a tax adviser's office runs, and licenses,
+one per client. It covers every 2.x version; version 3.0 and later need a new one.
 
 Feeding a business's accounting is commercial use, even by a freelancer for their own books: it
 needs a commercial license. To ask for one, mail
