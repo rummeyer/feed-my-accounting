@@ -2032,7 +2032,7 @@ function renderNeeds() {
   const items = $('invoice-items');
   items.hidden = timesheet;
   if (invoicesOff) $('billing').insertBefore(items, $('billing').querySelector('details.part-box'));
-  else document.querySelector('[data-console="harvest"]').after(items);
+  else $('upload-form').closest('details').after(items); // after the manual entry
   // From Zeiten no Harvest token wanted.
   const token = set[3] || cfg.HarvestInvoice?.Source === 'timesheet';
   const sevdesk = has(cfg.HarvestInvoice?.SevDesk?.Username) && set[2];
