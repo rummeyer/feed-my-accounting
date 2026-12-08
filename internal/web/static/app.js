@@ -1441,7 +1441,7 @@ const PARTS = {
   ]]],
   // Receipts mailed, copied to a storage too, by rclone set up on the Pi: iCloud Drive, Google Drive, …
   archive: [[T('Ablage (rclone)', 'Storage (rclone)'), [
-    ['Archive.Enabled', T('rclone benutzen', 'Use rclone'), 'bool', false, { rerender: true }],
+    ['Archive.Enabled', T('rclone aktiviert', 'rclone enabled'), 'bool', false, { rerender: true }],
     ...onlyIf('Archive.Enabled', [
       ['Archive.Remote', T('rclone-Remote', 'rclone remote')],
       ['Archive.Folder', T('Ordner für Belege', 'Folder for receipts'), 'text', 'Belege/{YYYY}/{MM}'],
@@ -1450,7 +1450,7 @@ const PARTS = {
   ]]],
   // Receipts mailed and customers' invoices, uploaded to Paperless-ngx too — waiting on the Pi while it is off.
   paperless: [['Paperless', [
-    ['Paperless.Enabled', T('Paperless benutzen', 'Use Paperless'), 'bool', false, { rerender: true }],
+    ['Paperless.Enabled', T('Paperless aktiviert', 'Paperless enabled'), 'bool', false, { rerender: true }],
     ...onlyIf('Paperless.Enabled', [
       ['Paperless.URL', T('Adresse', 'Address')],
       ['Paperless.Token', T('API-Token', 'API token'), 'secret', 8],
@@ -1518,7 +1518,7 @@ const PARTS = {
     ['InvoiceMails.Folders', FOLDERS, 'list', 'INBOX'],
   ]]],
   notify: [[T('Benachrichtigung (Pushover)', 'Notifications (Pushover)'), [
-    ['Notify.Pushover.Enabled', T('Per Pushover benachrichtigen', 'Notify by Pushover'), 'bool', false, { rerender: true }],
+    ['Notify.Pushover.Enabled', T('Pushover aktiviert', 'Pushover enabled'), 'bool', false, { rerender: true }],
     ...onlyIf('Notify.Pushover.Enabled', [
       ['Notify.Pushover.Token', T('API-Token der Anwendung', "The application's API token"), 'secret', 6],
       ['Notify.Pushover.User', T('User-Key', 'User key'), 'secret', 7],

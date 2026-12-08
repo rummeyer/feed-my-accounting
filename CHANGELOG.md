@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Switches say aktiviert**: *rclone aktiviert*, *Paperless aktiviert*, *Pushover aktiviert* —
+  as the new ticks on *Receipts* (before: *… benutzen*, *Per Pushover benachrichtigen*).
 - **Closing without the sources not used**: a source the schedule does not run and with nothing
   for the month is no longer listed as *no schedule* — it is left out.
 
