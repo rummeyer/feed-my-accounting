@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **"Fehler in der Seite: loadOverview" on a phone**: an answer cut off by a dropping connection
   was taken as an empty one, and the page tripped over it. It is an error now: the status says
   *nicht erreichbar* until the next answer comes whole.
+- **On a phone the page ran over the screen's edge**: the note beside Speichern was pushed out
+  past the panel's left edge when long, and the iPhone zoomed in on a tapped field written
+  smaller than 16px and stayed so. The note wraps above the buttons now, and fields on touch
+  screens are 16px.
 
 ## [2.1.2] - 2026-12-08
 

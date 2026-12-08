@@ -367,7 +367,13 @@ button.link.cancel { font-size: 11px; }
 .savebar {
   position: sticky; bottom: 0; display: flex; justify-content: flex-end; align-items: center; gap: 14px;
   background: var(--panel); border-top: 2px dotted var(--rule); padding: 14px 0; margin-top: 32px;
+  flex-wrap: wrap;
 }
+/* The note takes the room left of the buttons and wraps in it; long, it pushes the buttons onto a
+   line of their own rather than itself out over the panel's edge. */
+.savebar > span { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.savebar > button { flex: none; }
+@media (max-width: 600px) { .savebar > span:not(:empty) { flex-basis: 100%; } }
 button.save { background: var(--bad); color: #fff; border-color: var(--bad); box-shadow: 2px 2px 0 var(--rule); padding: 12px 22px; }
 button.save:hover { color: #fff; filter: brightness(1.1); }
 /* Asking "Sicher?": red and grey by turns — the button stays — until it is clicked again, or
@@ -681,3 +687,9 @@ svg.budget-chart .spent-dot { fill: var(--c1-edge); stroke: var(--panel); stroke
 svg.budget-chart .week-bar { fill: var(--c1-edge); }
 svg.budget-chart .week-bar.on { fill: var(--headline); }
 .chart-pick { margin-top: 6px; }
+
+/* A phone zooms in on a field written smaller than 16px when it is tapped, and stays zoomed: the
+   page then runs over the screen's edge. 16px on touch screens keeps it as it is. */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px; }
+}
