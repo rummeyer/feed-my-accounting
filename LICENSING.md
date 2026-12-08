@@ -6,7 +6,7 @@ The licensor is **Rummeyer Consulting GmbH**, which holds the rights to it.
 | Use | License | Cost |
 |---|---|---|
 | Private, non-commercial — trying it out, a hobby, a charity, a school, research | [PolyForm Noncommercial 1.0.0](LICENSE) | free |
-| For a business — a freelancer's, a company's books, a tax adviser's office | Commercial license | on request |
+| For a business — a freelancer's, a company's books, a tax adviser's office | Commercial license | 149 € once per company, plus VAT |
 
 Feeding a business's accounting is commercial use, even by a freelancer for their own books: it
 needs a commercial license. To ask for one, mail
