@@ -72,26 +72,7 @@ There are no commands since 2.0: every module runs on the web interface — by h
 feed-my-accounting          # http://<host>:8595
 ```
 
-<p align="center">
-  <img src="docs/closing.png" alt="The Closing card for November 2026 with made-up receipts: a road block, the month under way, still open the customer invoice and the tax adviser's invoice; source by source the receipts sent — travel expenses, Amazon filed by hand, Apple, Vodafone, an Anthropic receipt marked private, Strato — each with when, a paper plane and a no-entry sign; beneath, Inform tax adviser" width="760">
-</p>
-
-<p align="center"><img src="docs/projects.png" alt="A project opened under Time tracking › Projects, with made-up data: Acme GmbH, [0042] Plattform-Migration - 2026, 1 Sept to 31 Dec 2026 with 4 weeks left, order number 4500012345; total hours 570 of a 600-hour budget, invoiced 88,375 €, uninvoiced 54,125 €; the budget progress as a line rising week by week toward the dashed budget line; Tasks and Team, All time" width="760"></p>
-
-<p align="center"><img src="docs/weeks.png" alt="The same project with Hours per week chosen instead of Budget progress, with made-up data: a bar for each week from September to December 2026, most between 35 and 40 hours" width="620"></p>
-
-<p align="center"><img src="docs/times.png" alt="The timesheet under Time tracking, with made-up data: week 50 of 2026, the days Monday to Sunday with their hours, today picked; its bookings with Edit; over them the dialog New booking for Tuesday, 8 December — project [0042] Plattform-Migration, task Analyse, a note, 15:00 to 16:30 = 1:30, Cancel and Save" width="760"></p>
-
-<p align="center">
-  <img src="docs/travel.png" alt="The Travel card for December 2026 with fictional companies: each client in its own colour — an overnight trip to Miami for Globex Inc. from the 3rd to the 9th with a moon on each day, day trips to Acme GmbH and Initech GmbH, blocked vacation days and the Christmas week — the month's sums beneath, View PDFs and Send by mail, then the assignments" width="760">
-</p>
-
-<p align="center">
-  <img src="docs/cron.png" alt="The Schedule card: seven jobs in the order they run next, each with its cron expression, its last run and the next ones — Fetch Apple invoices, Fetch Vodafone invoices, Invoice: draft from Harvest, Fetch Amazon invoices, Fetch further invoices, Store invoices from the mailbox, Send travel expenses" width="380">
-  <img src="docs/log.png" alt="The Log card: a run's live output and the three PDFs it made" width="380">
-</p>
-
-<p align="center"><sub>Screenshots with made-up customers, people, data and logo. The page speaks German or English — the browser's language at first, then *DE | EN* at the top right; the PDFs and mails stay German, for the German books. Dark mode follows the system, or the switch beside it — sun, moon, half disc, as on rummeyer.com: <a href="docs/travel-dark.png">Travel in dark</a>, <a href="docs/settings.png">Clients</a>, <a href="docs/company.png">Company and employees</a>, <a href="docs/einvoice-pdf.png">an invoice written here (draft)</a>, <a href="docs/worklog.png">a work log (Zeitnachweis)</a>, <a href="docs/login.png">the login</a>.</sub></p>
+<p align="center"><sub>All screenshots here are with made-up customers, people, data and logo. The page speaks German or English — the browser's language at first, then *DE | EN* at the top right; the PDFs and mails stay German, for the German books. Dark mode follows the system, or the switch beside it — sun, moon, half disc, as on rummeyer.com: <a href="docs/travel-dark.png">Travel in dark</a>, <a href="docs/settings.png">Clients</a>, <a href="docs/company.png">Company and employees</a>, <a href="docs/einvoice-pdf.png">an invoice written here (draft)</a>, <a href="docs/worklog.png">a work log (Zeitnachweis)</a>, <a href="docs/login.png">the login</a>.</sub></p>
 
 The program is a small web server — one Go binary, the page embedded — with a register card per area of work. It reads `config.yaml` afresh on every request, so edits by hand count at once.
 
@@ -128,6 +109,11 @@ journalctl -u feed-my-accounting -f
 ### Cron expressions
 
 Five fields, `minute hour day month weekday`, as in crontab — `*`, numbers, ranges `1-5`, lists `1,15` and steps `*/15` — a day matching when its day of month or its weekday does, both being restricted. Beyond that, what Quartz has for days:
+
+<p align="center">
+  <img src="docs/cron.png" alt="The Schedule card: seven jobs in the order they run next, each with its cron expression, its last run and the next ones — Fetch Apple invoices, Fetch Vodafone invoices, Invoice: draft from Harvest, Fetch Amazon invoices, Fetch further invoices, Store invoices from the mailbox, Send travel expenses" width="380">
+  <img src="docs/log.png" alt="The Log card: a run's live output and the three PDFs it made" width="380">
+</p>
 
 | Form | Field | Means | Example |
 |------|-------|-------|---------|
@@ -515,6 +501,10 @@ Paperless on a NAS that is off most of the time is fine: each receipt waits in `
 
 What goes to sevDesk's Autobox is booked — twice if it comes twice. So every receipt mailed is noted in `feed-my-accounting-sent.json` beside the configuration: its name, its SHA-256, and what it is — the Amazon order and its invoice, the Apple order, the mail and attachment of a rule's receipt — Anthropic's, say. A run, scheduled or by hand, leaves out what was sent before, the same file or the same receipt fetched anew, and says so: *sent on 12.11.2026 11:37 already — not again*. Nothing new: no mail. The travel expenses, made anew each time, are left alone by the schedule once sent, filed by hand in the storage under their name, or marked private; sent by a press on *Travel* they go again — a correction — with a warning in the log. A receipt that should go again: the paper plane beside it on *Closing*, and the next run sends it.
 
+<p align="center">
+  <img src="docs/closing.png" alt="The Closing card for November 2026 with made-up receipts: a road block, the month under way, still open the customer invoice and the tax adviser's invoice; source by source the receipts sent — travel expenses, Amazon filed by hand, Apple, Vodafone, an Anthropic receipt marked private, Strato — each with when, a paper plane and a no-entry sign; beneath, Inform tax adviser" width="760">
+</p>
+
 **Paid privately**: a receipt the company is not to book — an Anthropic invoice paid privately, found by the rule all the same — the red no-entry sign (⃠), last beside it on *Closing* marks it *privat*. It stays in the ledger, struck through as *privat – nicht gebucht*, so no run ever sends it again, from the mail or found in the storage, and its paper plane is gone until the mark is taken off — the sign is a green tick then, a click on it takes the mark off. It is left out of the tax adviser's zip, by its file or its name; a receipt still waiting for Paperless is taken out of the queue, one Paperless took already is moved to its trash — at once, or once the NAS answers. What went to sevDesk before is deleted there by hand, and the file in the storage too, if wanted.
 
 **Filed by hand**: a receipt downloaded and booked by hand — an Amazon invoice fetched while there was time — and put in the storage as the others are, is not sent by the run either. Before sending, a run fetches the month's receipts from the storage and leaves out the same file, whatever its name; Apple's and Vodafone's also by their name, as their files differ each time they are made — Apple's carries the order's number, Vodafone's the month and contract. Amazon's not by name: the orders of a day are numbered as found. What it finds is noted in the ledger, on *Closing* as *von Hand abgelegt*; the paper plane sends it all the same. A storage that cannot be read — iCloud wanting a new code — stops nothing: the run warns that it could not look there and sends what the ledger has not seen sent, so nothing goes twice by the run itself; only a receipt filed by hand alone, never sent, could.
@@ -538,6 +528,10 @@ Generates up to three PDF documents per month for German business travel expense
 - **Kilometergelderstattung** — mileage reimbursement (distance × €0.30/km, one-way)
 - **Verpflegungsmehraufwand** — meal allowance (€14.00 for trips 8h–24h)
 - **Übernachtungspauschale** — the flat rate for each night of an overnight trip without a hotel invoice, see below
+
+<p align="center">
+  <img src="docs/travel.png" alt="The Travel card for December 2026 with fictional companies: each client in its own colour — an overnight trip to Miami for Globex Inc. from the 3rd to the 9th with a moon on each day, day trips to Acme GmbH and Initech GmbH, blocked vacation days and the Christmas week — the month's sums beneath, View PDFs and Send by mail, then the assignments" width="760">
+</p>
 
 ### How it works
 
@@ -856,6 +850,12 @@ the hours on *Time tracking* instead and choose *Hours from: Time tracking* on *
 date, from and to, client, `[number] project`, task, employee, note, hours. No Harvest token is
 needed. Once the invoice is issued (or the draft made in sevDesk), the month's bookings are marked
 invoiced and locked. A month without bookings counts as *no hours*, as with Harvest.
+
+<p align="center"><img src="docs/times.png" alt="The timesheet under Time tracking, with made-up data: week 50 of 2026, the days Monday to Sunday with their hours, today picked; its bookings with Edit; over them the dialog New booking for Tuesday, 8 December — project [0042] Plattform-Migration, task Analyse, a note, 15:00 to 16:30 = 1:30, Cancel and Save" width="760"></p>
+
+<p align="center"><img src="docs/projects.png" alt="A project opened under Time tracking › Projects, with made-up data: Acme GmbH, [0042] Plattform-Migration - 2026, 1 Sept to 31 Dec 2026 with 4 weeks left, order number 4500012345; total hours 570 of a 600-hour budget, invoiced 88,375 €, uninvoiced 54,125 €; the budget progress as a line rising week by week toward the dashed budget line; Tasks and Team, All time" width="760"></p>
+
+<p align="center"><img src="docs/weeks.png" alt="The same project with Hours per week chosen instead of Budget progress, with made-up data: a bar for each week from September to December 2026, most between 35 and 40 hours" width="620"></p>
 
 Getting started:
 
