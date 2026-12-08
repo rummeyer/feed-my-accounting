@@ -22,9 +22,14 @@ func (s *server) getTimes(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusInternalServerError, err)
 		return
 	}
+	// The week asked for, or the one of a day given — today without either.
 	week := r.URL.Query().Get("week")
 	if week == "" {
-		week = timesheet.Week(time.Now())
+		day, err := time.ParseInLocation(time.DateOnly, r.URL.Query().Get("day"), time.Local)
+		if err != nil {
+			day = time.Now()
+		}
+		week = timesheet.Week(day)
 	}
 	monday, err := timesheet.Monday(week)
 	if err != nil {
@@ -312,9 +317,10 @@ func (s *server) getProject(w http.ResponseWriter, r *http.Request) {
 	// The weeks from the first booked, or the project's start, to the last, or today: each with
 	// the hours up to its end.
 	type week struct {
-		Week  string  `json:"week"`
-		Hours float64 `json:"hours"`
-		Total float64 `json:"total"`
+		Week     string  `json:"week"`
+		Thursday string  `json:"thursday"` // the day that says the week's month, as ISO weeks go
+		Hours    float64 `json:"hours"`
+		Total    float64 `json:"total"`
 	}
 	weeks := []week{}
 	if len(weekly) > 0 {
@@ -333,7 +339,7 @@ func (s *server) getProject(w http.ResponseWriter, r *http.Request) {
 		for m := start; !m.After(end) && len(weeks) < 260; m = m.AddDate(0, 0, 7) {
 			k := timesheet.Week(m)
 			total += weekly[k]
-			weeks = append(weeks, week{k, weekly[k], total})
+			weeks = append(weeks, week{k, m.AddDate(0, 0, 3).Format(time.DateOnly), weekly[k], total})
 		}
 	}
 	c, _ := cfg.ClientByID(p.Client)

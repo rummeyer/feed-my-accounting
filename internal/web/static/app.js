@@ -125,7 +125,9 @@ const tell = (text) => ask(text, { no: null });
 /** An amount in euros as German write it: 14,00 €. */
 /** The invoice's hours come from Zeiterfassung, not from Harvest. */
 const fromTimesheet = (cfg) => cfg?.HarvestInvoice?.Source === 'timesheet';
-const euro = (v) => `${(v ?? 0).toFixed(2).replace('.', ',')} €`;
+/** An amount in euro, as the page's language writes it: 88.375,00 € — €88,375.00 in English. */
+const EURO = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR' });
+const euro = (v) => EURO.format(v ?? 0);
 /** Hours as the page writes them: 41,25 in German, 41.25 in English. */
 const hoursText = (h) => T(String(h).replace('.', ','), String(h));
 
@@ -1780,9 +1782,24 @@ function renderModules(cfg) {
 
 function renderSettings() {
   if (!settings) return;
+  renderModules(settings.config);
+  for (const form of document.querySelectorAll('form.part')) renderPart(form);
+  renderNeeds();
+  renderProposals();
+  showNextInvoiceHint();
+}
+
+/** Draws only the parts named, as after a change in them: not the whole of the settings. */
+function renderParts(...names) {
+  if (!settings) return;
+  for (const name of names) for (const form of document.querySelectorAll(`form.part[data-part="${name}"]`)) renderPart(form);
+  renderNeeds();
+}
+
+/** Draws one part of the settings: its fields and what goes with them. */
+function renderPart(form) {
   const cfg = settings.config;
-  renderModules(cfg);
-  for (const form of document.querySelectorAll('form.part')) {
+  {
     const part = form.dataset.part;
     const children = [];
     for (const [title, fields] of PARTS[part]) {
@@ -1832,9 +1849,6 @@ function renderSettings() {
     form.replaceChildren(...children);
     form.onsubmit = (e) => e.preventDefault(); // saved with the button at the bottom
   }
-  renderNeeds();
-  renderProposals();
-  showNextInvoiceHint();
 }
 
 /** How a template names a file, as the server does: an empty value goes with the separator
@@ -2906,37 +2920,21 @@ $('advisor-send').addEventListener('click', async () => {
 
 // ── Zeiten: the time booked, a week at a time ──────────────────────────────
 
-// The week shown, by its Monday; the day picked in it; what the server said of it.
-let timesMonday = null;
+// The day picked — its week the one shown, as the server works it out; what it said of it.
 let timesDay = '';
 let times = null;
 
-/** The Monday of the week a day is in. */
-function mondayOf(d) {
-  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
-  return m;
-}
-
-/** The ISO week of a Monday: 2026-W49. */
-function isoWeek(monday) {
-  const th = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 3);
-  const jan4 = new Date(th.getFullYear(), 0, 4);
-  const week = 1 + Math.round(((th - mondayOf(jan4)) / 86400000 - 3) / 7);
-  return `${th.getFullYear()}-W${String(week).padStart(2, '0')}`;
-}
+/** A day n days on from an ISO day. */
+const dayPlus = (day, n) => { const d = new Date(`${day}T12:00`); d.setDate(d.getDate() + n); return isoDay(d); };
 
 /** Hours with two places, as the work log has them: 8,50. */
 const hoursFixed = (h) => h.toFixed(2).replace('.', LANG === 'en' ? '.' : ',');
 
 async function loadTimes() {
-  if (!timesMonday) {
-    timesMonday = mondayOf(new Date());
-    timesDay = isoDay(new Date());
-  }
+  timesDay ||= isoDay(new Date());
   const person = $('times-person').value || '';
   try {
-    times = await api('GET', `/api/times?week=${isoWeek(timesMonday)}&person=${encodeURIComponent(person)}`);
+    times = await api('GET', `/api/times?day=${timesDay}&person=${encodeURIComponent(person)}`);
   } catch (err) {
     $('times-note').textContent = err.message;
     return;
@@ -2946,7 +2944,7 @@ async function loadTimes() {
 loaders.times = () => { loadSettings(); loadTimes(); };
 
 function timesWeekDays() {
-  return Array.from({ length: 7 }, (_, i) => new Date(timesMonday.getFullYear(), timesMonday.getMonth(), timesMonday.getDate() + i));
+  return Array.from({ length: 7 }, (_, i) => new Date(`${dayPlus(times.monday, i)}T00:00`));
 }
 
 function renderTimes() {
@@ -3124,14 +3122,12 @@ function renderTimesGrid(days) {
 
 /** Another week: back or forth by n. */
 function timesGo(n) {
-  timesMonday = new Date(timesMonday.getFullYear(), timesMonday.getMonth(), timesMonday.getDate() + 7 * n);
-  const wd = (new Date(`${timesDay}T12:00`).getDay() + 6) % 7;
-  timesDay = isoDay(new Date(timesMonday.getFullYear(), timesMonday.getMonth(), timesMonday.getDate() + wd));
+  timesDay = dayPlus(timesDay, 7 * n); // the same weekday, n weeks on
   loadTimes();
 }
 $('times-prev').addEventListener('click', () => timesGo(-1));
 $('times-next').addEventListener('click', () => timesGo(1));
-$('times-today').addEventListener('click', () => { timesMonday = mondayOf(new Date()); timesDay = isoDay(new Date()); loadTimes(); });
+$('times-today').addEventListener('click', () => { timesDay = isoDay(new Date()); loadTimes(); });
 $('times-person').addEventListener('change', loadTimes);
 
 // The weeks gone through sideways: a swipe on the phone, the arrow keys outside a field.
@@ -3187,7 +3183,7 @@ $('times-nav').addEventListener('click', (e) => {
 function showTimesView(view) {
   for (const b of $('times-nav').querySelectorAll('button')) b.classList.toggle('on', b.dataset.tview === view);
   for (const d of document.querySelectorAll('[data-times-view]')) d.hidden = d.dataset.timesView !== view;
-  if (view === 'projects') { projectOpen = -1; renderSettings(); loadProjectList(); }
+  if (view === 'projects') { projectOpen = -1; renderParts('projects'); loadProjectList(); }
   if (view === 'sheet') loadTimes();
 }
 
@@ -3195,7 +3191,6 @@ const clientName = (cfg, id) => (cfg.TravelExpense?.Clients || []).find((c) => c
 const projectName = (p) => p.Name ? (p.Code ? `[${p.Code}] ${p.Name}` : p.Name) : T('Neues Projekt', 'New project');
 
 /** Euros with thousands: 88.375,00 €. */
-const money = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR' });
 
 /** A bar of hours against a budget: filled up to what is spent, red past it. */
 function budgetBar(hours, budget) {
@@ -3250,11 +3245,11 @@ async function loadProjectList() {
 async function openProject(i) {
   projectOpen = i;
   $('project-list').hidden = true;
-  renderSettings();
+  renderParts('projects');
   const p = settings.config.Projects[i];
   const page = $('project-page');
   page.hidden = false;
-  const back = button(`‹ ${T('Alle Projekte', 'All projects')}`, 'link', () => { projectOpen = -1; renderSettings(); loadProjectList(); });
+  const back = button(`‹ ${T('Alle Projekte', 'All projects')}`, 'link', () => { projectOpen = -1; renderParts('projects'); loadProjectList(); });
   let r = null;
   if (p.ID) {
     try { r = await api('GET', `/api/projects/${encodeURIComponent(p.ID)}?range=${projectRange}`); } catch { /* not saved yet */ }
@@ -3274,13 +3269,12 @@ async function openProject(i) {
     }
   }
   const tile = (label, value, extra) => el('div', 'stat', el('span', 'muted', label), el('b', '', value), extra);
-  const spentAll = r.all;
   const tiles = el('div', 'stats',
-    tile(T('Stunden gesamt', 'Total hours'), hoursFixed(spentAll), r.budget ? el('div', '', budgetBar(spentAll, r.budget),
+    tile(T('Stunden gesamt', 'Total hours'), hoursFixed(r.all), r.budget ? el('div', '', budgetBar(r.all, r.budget),
       el('span', 'muted small', T(`von ${hoursFixed(r.budget)} Budget`, `of ${hoursFixed(r.budget)} budget`))) : ''),
-    r.budget ? tile(T('Budget übrig', 'Budget left'), `${hoursFixed(r.budget - spentAll)} (${Math.round(((r.budget - spentAll) / r.budget) * 100)} %)`) : '',
-    tile(T('Abgerechnet', 'Invoiced'), money.format(r.invoiced)),
-    tile(T('Nicht abgerechnet', 'Uninvoiced'), money.format(r.uninvoiced)));
+    r.budget ? tile(T('Budget übrig', 'Budget left'), `${hoursFixed(r.budget - r.all)} (${Math.round(((r.budget - r.all) / r.budget) * 100)} %)`) : '',
+    tile(T('Abgerechnet', 'Invoiced'), euro(r.invoiced)),
+    tile(T('Nicht abgerechnet', 'Uninvoiced'), euro(r.uninvoiced)));
   const ranges = el('select');
   for (const [v, t] of [['all', T('Gesamt', 'All time')], ['year', T('Dieses Jahr', 'This year')], ['month', T('Dieser Monat', 'This month')], ['lastmonth', T('Letzter Monat', 'Last month')]]) {
     const o = el('option', '', t); o.value = v; ranges.append(o);
@@ -3288,8 +3282,8 @@ async function openProject(i) {
   ranges.value = projectRange;
   ranges.addEventListener('change', () => { projectRange = ranges.value; openProject(i); });
   // Hours, and what they are worth at the project's rate: all, invoiced, not yet.
-  const row = (cls, name, h, b) => el('tr', cls, el('td', '', name), el('td', '', hoursFixed(h)), el('td', '', money.format(h * r.rate)),
-    el('td', '', money.format(b * r.rate)), el('td', '', money.format((h - b) * r.rate)));
+  const row = (cls, name, h, b) => el('tr', cls, el('td', '', name), el('td', '', hoursFixed(h)), el('td', '', euro(h * r.rate)),
+    el('td', '', euro(b * r.rate)), el('td', '', euro((h - b) * r.rate)));
   const table = (title, parts) => el('div', 'table-scroll', el('table', 'times-grid',
     el('thead', '', el('tr', '', el('th', '', title), el('th', '', T('Stunden', 'Hours')), el('th', '', T('Betrag', 'Amount')),
       el('th', '', T('Abgerechnet', 'Invoiced')), el('th', '', T('Offen', 'Uninvoiced')))),
@@ -3373,9 +3367,7 @@ function chartFrame(label, max) {
 function monthTicks(f, weeks, x) {
   let last = '';
   weeks.forEach((w, i) => {
-    // The week's Thursday says its month, as ISO weeks go.
-    const m = new Date(`${mondayDate(w.week)}T12:00`);
-    m.setDate(m.getDate() + 3);
+    const m = new Date(`${w.thursday}T12:00`); // its month the week's, as the server says
     const key = `${m.getFullYear()}-${m.getMonth()}`;
     if (key !== last) {
       last = key;
@@ -3425,15 +3417,6 @@ function budgetChart(r) {
   return f.box;
 }
 
-/** The Monday of an ISO week "2026-W49", as a day: 2026-11-30. */
-function mondayDate(week) {
-  const [y, w] = week.split('-W').map(Number);
-  const jan4 = new Date(y, 0, 4);
-  const m = mondayOf(jan4);
-  m.setDate(m.getDate() + (w - 1) * 7);
-  return isoDay(m);
-}
-
 /** The open project's settings, saved with the bar beneath; nothing on the list. */
 function renderProjects(cfg) {
   cfg.Projects ??= [];
@@ -3457,7 +3440,7 @@ function renderProjects(cfg) {
     cfg.Projects.splice(projectOpen, 1);
     projectOpen = -1;
     refreshSave();
-    renderSettings();
+    renderParts('projects');
     loadProjectList();
   });
   return el('div', '',
@@ -3478,7 +3461,7 @@ function renderTaskList(cfg) {
       removeX(T('Tätigkeit entfernen', 'Remove task'), () => {
         cfg.Tasks.splice(i, 1);
         for (const p of cfg.Projects || []) p.Tasks = (p.Tasks || []).filter((x) => x !== t);
-        renderSettings();
+        renderParts('tasks', 'projects');
         refreshSave();
       })));
   });
@@ -3488,7 +3471,7 @@ function renderTaskList(cfg) {
     const t = input.value.trim();
     if (!t || cfg.Tasks.includes(t)) return;
     cfg.Tasks.push(t);
-    renderSettings();
+    renderParts('tasks', 'projects');
     refreshSave();
   };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });

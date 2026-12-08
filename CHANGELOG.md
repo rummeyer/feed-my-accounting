@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Amounts written alike everywhere**, with thousands separators: 88.375,00 € (in English
+  €88,375.00) — before, most of the page wrote 88375,00 €.
+- Code tidied: the month's report from Harvest and from Zeiterfassung made by one function; the
+  week of a day worked out only on the server (the page asks for a day); the project page and the
+  task list draw only their own part of the settings, not all of them.
+
 ## [2.1.0] - 2026-12-08
 
 ### Added
