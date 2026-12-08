@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The send buttons say where it goes**: *An sevDesk senden* or *An DATEV senden* (*Send to
+  sevDesk*, *Send to DATEV*) by Settings › Accounting, instead of *Per Mail senden* — on
+  Receipts, the receipt brought by hand and Travel.
+
 ### Fixed
 
 - **Blue frame on the progress window**: the browser's focus ring showed while it ran. Dialogs

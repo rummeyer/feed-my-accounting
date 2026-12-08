@@ -272,6 +272,9 @@ async function loadOverview() {
   }
 
   for (const span of document.querySelectorAll('[data-mail-to]')) span.textContent = mailTo();
+  // The send buttons by whose books it is: "An sevDesk senden", "An DATEV senden".
+  const books = overview.mail?.books;
+  if (books) for (const span of document.querySelectorAll('[data-send-to]')) span.textContent = span.dataset.sendTo === 'en' ? `Send to ${books}` : `An ${books} senden`;
   showStorage(overview.storage);
   showAmazon(overview.amazon);
 }

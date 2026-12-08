@@ -340,6 +340,11 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 		amazonLogin = map[string]any{"ok": cookie && (st.Checked.IsZero() || st.OK), "cookie": cookie,
 			"asked": st.Asked, "checked": st.Checked, "signIn": signIn}
 	}
+	// Whose books the receipts go to, for the send buttons: "An sevDesk senden", "An DATEV senden".
+	books := "sevDesk"
+	if cfg.UsesDatev() {
+		books = "DATEV"
+	}
 	reply(w, map[string]any{
 		"amazon":   amazonLogin,
 		"storage":  storage,
@@ -349,7 +354,7 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 		"next":     jobs.NextRun(cfg, time.Now()),
 		"clients":  clients,
 		"sevdesk":  modules.HarvestConfig(cfg).SevDesk.ClientName,
-		"mail":     map[string]any{"to": cfg.ReceiptsTo(), "cc": cfg.ReceiptsCopyTo(), "api": cfg.UsesDatev() && !cfg.DatevByMail()},
+		"mail":     map[string]any{"to": cfg.ReceiptsTo(), "cc": cfg.ReceiptsCopyTo(), "api": cfg.UsesDatev() && !cfg.DatevByMail(), "books": books},
 		"running":  s.jobs.Running(),
 		"last":     last,
 	})
