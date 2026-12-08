@@ -570,7 +570,7 @@ Generates up to three PDF documents per month for German business travel expense
 - **Übernachtungspauschale** — the flat rate for each night of an overnight trip without a hotel invoice, see below
 
 <p align="center">
-  <img src="docs/travel.png" alt="The Travel card for December 2026 with fictional companies: each client in its own colour — an overnight trip to Miami for Globex Inc. from the 3rd to the 9th with a moon on each day, day trips to Acme GmbH and Initech GmbH, blocked vacation days and the Christmas week — the month's sums beneath, View PDFs and Send by mail, then the assignments" width="760">
+  <img src="docs/travel.png" alt="The Travel card for December 2026 with fictional companies: each client in its own colour — an overnight trip to Miami for Globex Inc. from the 3rd to the 9th with a moon on each day, day trips to Acme GmbH and Initech GmbH, blocked vacation days and the Christmas week — the month's sums beneath, View PDFs and Send to sevDesk, then the assignments" width="760">
 </p>
 
 ### How it works
@@ -769,7 +769,7 @@ PDFs only: a sender whose invoice is the mail itself, as Apple's, needs a module
 
 Fetches Apple invoice emails from an IMAP inbox, converts their HTML body to PDF using headless Chrome, and sends all PDFs as attachments in a single email.
 
-<p align="center"><img src="docs/receipts.png" alt="The Receipts card with made-up data, each source with its enabled tick: Apple with the month, View PDFs and Send by mail; Amazon with Send by mail, beneath it ⚠ Code needed. · signed in 31/10/2026; Vodafone with Send by mail only" width="760"></p>
+<p align="center"><img src="docs/receipts.png" alt="The Receipts card with made-up data, each source with its enabled tick: Apple with the month, View PDFs and Send to sevDesk; Amazon with Send to sevDesk, beneath it ⚠ Code needed. · signed in 31/10/2026; Vodafone with Send to sevDesk only" width="760"></p>
 
 ### How it works
 
