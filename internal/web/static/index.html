@@ -106,15 +106,8 @@
         <label id="times-person-label" hidden><span lang="de">Mitarbeiter</span><span lang="en">Employee</span> <select id="times-person"></select></label>
       </div>
       <div class="week-strip" id="times-week"></div>
-      <form id="times-add" class="times-row" autocomplete="off">
-        <label><span lang="de">Von</span><span lang="en">From</span><input id="t-start" inputmode="numeric" placeholder="7:00"></label>
-        <label><span lang="de">Bis</span><span lang="en">To</span><input id="t-end" inputmode="numeric" placeholder="13:00"></label>
-        <label class="t-project"><span lang="de">Projekt</span><span lang="en">Project</span><select id="t-project"></select></label>
-        <label><span lang="de">Tätigkeit</span><span lang="en">Task</span><input id="t-task" list="t-tasks"></label>
-        <label class="t-notes"><span lang="de">Notiz</span><span lang="en">Note</span><input id="t-notes"></label>
-        <button type="submit" class="strong"><span lang="de">Buchen</span><span lang="en">Book</span></button>
-      </form>
-      <datalist id="t-tasks"></datalist>
+      <h3 class="times-day-title" id="times-day-title"></h3>
+      <button type="button" class="strong times-track" id="times-track">+ <span lang="de">Zeit erfassen</span><span lang="en">Track time</span></button>
       <p class="muted small" id="times-note"></p>
       <ul class="rows times-day" id="times-day"></ul>
       <div class="actions"><button type="button" id="times-lock"></button><span class="muted" id="times-lock-note"></span></div>
@@ -395,6 +388,29 @@
   <!-- A run hands a page over for a moment — Vodafone's login with a captcha: the page as it is,
        clicks and typing passed on; the run goes on by itself once it is through. -->
   <!-- The page's own question or notice, in its look rather than the browser's: ask() and tell(). -->
+  <!-- Zeiten: a booking, new or changed — project and task, note, from and to. -->
+  <dialog id="times-dialog" class="ask times-dialog">
+    <form id="times-form" method="dialog" autocomplete="off">
+      <h3 id="times-dialog-title"></h3>
+      <label><span lang="de">Projekt / Tätigkeit</span><span lang="en">Project / task</span><select id="t-project"></select></label>
+      <select id="t-task-pick"></select>
+      <input id="t-task" placeholder="Tätigkeit" data-en-placeholder="Task">
+      <textarea id="t-notes" rows="3" placeholder="Notiz (optional)" data-en-placeholder="Note (optional)"></textarea>
+      <div class="times-span">
+        <input id="t-start" inputmode="numeric" placeholder="Von" data-en-placeholder="From" aria-label="Von" data-en-aria-label="From">
+        <span lang="de">bis</span><span lang="en">to</span>
+        <input id="t-end" inputmode="numeric" placeholder="Bis" data-en-placeholder="To" aria-label="Bis" data-en-aria-label="To">
+        <span>=</span><output id="t-hours">0:00</output>
+      </div>
+      <p class="muted small" id="t-error"></p>
+      <div class="live-row end">
+        <button type="button" class="link danger" id="t-delete" hidden><span lang="de">Löschen</span><span lang="en">Delete</span></button>
+        <button type="button" id="t-cancel"><span lang="de">Abbrechen</span><span lang="en">Cancel</span></button>
+        <button type="submit" class="strong" id="t-save"><span lang="de">Speichern</span><span lang="en">Save</span></button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="ask" class="ask">
     <p id="ask-text" class="ask-text"></p>
     <div class="live-row end">

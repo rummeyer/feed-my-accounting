@@ -2871,7 +2871,6 @@ $('advisor-send').addEventListener('click', async () => {
 let timesMonday = null;
 let timesDay = '';
 let times = null;
-let timesEditing = '';
 
 /** The Monday of the week a day is in. */
 function mondayOf(d) {
@@ -2928,32 +2927,20 @@ function renderTimes() {
   const today = isoDay(new Date());
   $('times-week').replaceChildren(...days.map((d, i) => {
     const date = isoDay(d);
-    const b = button('', `${date === timesDay ? 'on' : ''} ${date === today ? 'today' : ''}`.trim(), () => { timesDay = date; timesEditing = ''; renderTimes(); });
+    const b = button('', `${date === timesDay ? 'on' : ''} ${date === today ? 'today' : ''}`.trim(), () => { timesDay = date; renderTimes(); });
     b.append(el('span', '', `${names[i]} ${d.getDate()}.`), el('b', '', hoursFixed(total(date))));
     return b;
   }), el('div', 'week-total', T('Woche', 'Week'), el('b', '', hoursFixed(times.entries.reduce((s, e) => s + e.hours, 0)))));
 
-  // The projects to book on: not archived.
-  const open = times.projects.filter((p) => !p.archived);
-  const proj = $('t-project');
-  const chosen = proj.value;
-  proj.replaceChildren(...open.map((p) => { const o = el('option', '', p.client ? `${p.title} · ${p.client}` : p.title); o.value = p.id; return o; }));
-  if (open.some((p) => p.id === chosen)) proj.value = chosen;
-  timesTasks();
-
   const locked = times.locked;
+  const open = times.projects.filter((p) => !p.archived);
   const day = times.entries.filter((e) => e.date === timesDay);
-  // From where the day's last booking ends.
-  if (!$('t-start').value || $('t-start').dataset.auto) {
-    const last = day.at(-1)?.end ?? '';
-    $('t-start').value = last.replace(/^0/, '');
-    $('t-start').dataset.auto = '1';
-  }
-  for (const c of $('times-add').elements) c.disabled = locked || !open.length;
-  const dayName = new Date(`${timesDay}T12:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+  const dayDate = new Date(`${timesDay}T12:00`);
+  const dayName = dayDate.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+  $('times-day-title').textContent = timesDay === today ? T(`Heute: ${dayName}`, `Today: ${dayName}`) : dayName;
+  $('times-track').disabled = locked || !open.length;
   $('times-note').textContent = !open.length ? T('Erst unten ein Projekt anlegen und speichern.', 'Add a project below and save first.')
-    : locked ? T('Woche abgeschlossen – zum Ändern wieder öffnen.', 'Week locked – open it again to change it.')
-      : T(`Für ${dayName}. Von beginnt, wo die letzte Buchung des Tages endet.`, `For ${dayName}. From starts where the day's last booking ends.`);
+    : locked ? T('Woche abgeschlossen – zum Ändern wieder öffnen.', 'Week locked – open it again to change it.') : '';
 
   $('times-day').replaceChildren(...(day.length ? day.map((e) => timesRow(e, locked)) : [el('li', 'muted', T('Keine Buchungen an dem Tag.', 'No bookings that day.'))]));
 
@@ -2964,62 +2951,113 @@ function renderTimes() {
   renderTimesGrid(days);
 }
 
-/** The tasks offered for the project chosen: its own. */
-function timesTasks() {
-  const p = times?.projects.find((x) => x.id === $('t-project').value);
-  $('t-tasks').replaceChildren(...(p?.tasks ?? []).map((t) => { const o = el('option'); o.value = t; return o; }));
-}
-$('t-project').addEventListener('change', timesTasks);
-
 function projectTitle(id) {
   const p = times.projects.find((x) => x.id === id);
   return p ? (p.client ? `${p.title} (${p.client})` : p.title) : id;
 }
 
-/** A booking of the day: shown, or as a form while edited. */
+/** A booking of the day: a click on it opens it, unless locked. */
 function timesRow(e, locked) {
-  if (timesEditing === e.id) return timesEditRow(e);
   const what = el('div', 'grow', el('strong', '', times.projects.find((x) => x.id === e.project)?.title ?? e.project), e.task ? ` · ${e.task}` : '', e.notes && el('div', 'muted', e.notes));
   const tail = e.billed ? el('span', 'badge ok', T(`abgerechnet (${e.billed})`, `invoiced (${e.billed})`))
-    : !locked && button(T('Bearbeiten', 'Edit'), 'link', () => { timesEditing = e.id; renderTimes(); });
+    : !locked && button(T('Bearbeiten', 'Edit'), 'link', () => openBooking(e));
   return el('li', '', el('span', 'when', `${e.start.replace(/^0/, '')} – ${e.end.replace(/^0/, '')}`), what, el('span', 'hours', hoursFixed(e.hours)), tail);
 }
 
-function timesEditRow(e) {
-  const input = (v, cls = '') => { const i = el('input', cls); i.value = v; return i; };
-  const start = input(e.start.replace(/^0/, '')), end = input(e.end.replace(/^0/, ''));
-  const proj = el('select');
-  proj.append(...times.projects.filter((p) => !p.archived || p.id === e.project).map((p) => { const o = el('option', '', projectTitle(p.id)); o.value = p.id; return o; }));
-  proj.value = e.project;
-  const task = input(e.task || '');
-  task.setAttribute('list', 't-tasks');
-  const notes = input(e.notes || '', 'grow');
-  const save = button(T('Speichern', 'Save'), 'strong', async () => {
-    try {
-      await api('PUT', `/api/times/${e.id}`, { ...e, start: start.value, end: end.value, project: proj.value, task: task.value, notes: notes.value });
-      timesEditing = '';
-      loadTimes();
-    } catch (err) {
-      tell(err.message);
-    }
-  });
-  const cancel = button(T('Abbrechen', 'Cancel'), '', () => { timesEditing = ''; renderTimes(); });
-  const del = button(T('Löschen', 'Delete'), 'link danger', async () => {
-    if (!(await ask(T('Buchung löschen?', 'Delete the booking?'), { yes: T('Löschen', 'Delete') }))) return;
-    try {
-      await api('DELETE', `/api/times/${e.id}`);
-      timesEditing = '';
-      loadTimes();
-    } catch (err) {
-      tell(err.message);
-    }
-  });
-  const form = el('form', 'times-row editing', start, end, proj, task, notes, save, cancel, del);
-  form.addEventListener('submit', (ev) => { ev.preventDefault(); save.click(); });
-  for (const i of [start, end, task, notes]) i.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cancel.click(); });
-  setTimeout(() => end.focus(), 0);
-  return el('li', 'edit', form);
+// The booking open in the dialog: null for a new one.
+let booking = null;
+
+/** Minutes after midnight of "7", "730", "7:30", "7.30"; NaN if none. */
+function clockMinutes(v) {
+  const s = String(v || '').trim().replace('.', ':');
+  let m = /^(\d{1,2}):(\d{2})$/.exec(s) || /^(\d{1,2})(\d{2})$/.exec(s) || /^(\d{1,2})()$/.exec(s);
+  if (!m) return NaN;
+  const h = Number(m[1]), min = Number(m[2] || 0);
+  return h > 24 || min > 59 || (h === 24 && min) ? NaN : h * 60 + min;
 }
+
+/** The hours between from and to, as Harvest shows them: 1:30. */
+function showSpan() {
+  const d = clockMinutes($('t-end').value) - clockMinutes($('t-start').value);
+  $('t-hours').textContent = d > 0 ? `${Math.floor(d / 60)}:${String(d % 60).padStart(2, '0')}` : '0:00';
+}
+$('t-start').addEventListener('input', showSpan);
+$('t-end').addEventListener('input', showSpan);
+
+/** The tasks of the project chosen: a choice of them, or a field when it has none. */
+function timesTasks(value = '') {
+  const p = times?.projects.find((x) => x.id === $('t-project').value);
+  const tasks = p?.tasks ?? [];
+  const pick = $('t-task-pick');
+  pick.hidden = !tasks.length;
+  $('t-task').hidden = !!tasks.length;
+  pick.replaceChildren(...tasks.map((t) => el('option', '', t)));
+  if (value && tasks.length && !tasks.includes(value)) pick.append(el('option', '', value));
+  if (tasks.length) pick.value = value || tasks[0];
+  else $('t-task').value = value;
+}
+$('t-project').addEventListener('change', () => timesTasks());
+
+/** Opens the dialog: for a booking to change, or for a new one on the day picked. */
+function openBooking(e = null) {
+  booking = e;
+  const day = new Date(`${e?.date ?? timesDay}T12:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+  $('times-dialog-title').textContent = e ? T(`Buchung am ${day}`, `Booking on ${day}`) : T(`Neue Buchung für ${day}`, `New booking for ${day}`);
+  // The projects by client; one archived only for a booking already on it.
+  const proj = $('t-project');
+  const shown = times.projects.filter((p) => !p.archived || p.id === e?.project);
+  const groups = new Map();
+  for (const p of shown) {
+    if (!groups.has(p.client)) groups.set(p.client, []);
+    const o = el('option', '', p.title);
+    o.value = p.id;
+    groups.get(p.client).push(o);
+  }
+  proj.replaceChildren(...[...groups].map(([client, opts]) => { const g = el('optgroup'); g.label = client || T('ohne Kunde', 'no client'); g.append(...opts); return g; }));
+  // A new one as the day's last was: its project and task, from where it ended.
+  const last = times.entries.filter((x) => x.date === timesDay).at(-1);
+  const like = e ?? last;
+  if (like && shown.some((p) => p.id === like.project)) proj.value = like.project;
+  timesTasks(like?.task ?? '');
+  $('t-notes').value = e?.notes ?? '';
+  $('t-start').value = (e ? e.start : last?.end ?? '').replace(/^0/, '');
+  $('t-end').value = (e?.end ?? '').replace(/^0/, '');
+  $('t-delete').hidden = !e;
+  $('t-error').textContent = '';
+  showSpan();
+  $('times-dialog').showModal();
+  ($('t-start').value ? $('t-end') : $('t-start')).focus();
+}
+$('times-track').addEventListener('click', () => openBooking());
+$('t-cancel').addEventListener('click', () => $('times-dialog').close());
+
+$('times-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const body = {
+    ...(booking ?? { date: timesDay, person: times.person }),
+    start: $('t-start').value, end: $('t-end').value, project: $('t-project').value,
+    task: $('t-task-pick').hidden ? $('t-task').value : $('t-task-pick').value, notes: $('t-notes').value,
+  };
+  try {
+    await (booking ? api('PUT', `/api/times/${booking.id}`, body) : api('POST', '/api/times', body));
+    $('times-dialog').close();
+    loadTimes();
+  } catch (err) {
+    $('t-error').textContent = err.message;
+  }
+});
+
+$('t-delete').addEventListener('click', async () => {
+  if (!booking) return;
+  $('times-dialog').close();
+  if (!(await ask(T('Buchung löschen?', 'Delete the booking?'), { yes: T('Löschen', 'Delete') }))) return;
+  try {
+    await api('DELETE', `/api/times/${booking.id}`);
+    loadTimes();
+  } catch (err) {
+    tell(err.message);
+  }
+});
 
 /** The week by project and task: the hours of each day, as Harvest's week shows them. */
 function renderTimesGrid(days) {
@@ -3045,37 +3083,17 @@ function renderTimesGrid(days) {
   $('times-grid').replaceChildren(el('div', 'table-scroll', el('table', 'times-grid', el('thead', '', head), el('tbody', '', ...body, foot))));
 }
 
-$('times-add').addEventListener('submit', async (ev) => {
-  ev.preventDefault();
-  const body = { date: timesDay, start: $('t-start').value, end: $('t-end').value, project: $('t-project').value, task: $('t-task').value, notes: $('t-notes').value, person: times?.person };
-  try {
-    const e = await api('POST', '/api/times', body);
-    // The next one from where this one ends; the project and task kept.
-    $('t-start').value = e.end.replace(/^0/, '');
-    $('t-start').dataset.auto = '1';
-    $('t-end').value = '';
-    $('t-notes').value = '';
-    await loadTimes();
-    $('t-end').focus();
-  } catch (err) {
-    tell(err.message);
-  }
-});
-$('t-start').addEventListener('input', () => { delete $('t-start').dataset.auto; });
-
 /** Another week: back or forth by n. */
 function timesGo(n) {
   timesMonday = new Date(timesMonday.getFullYear(), timesMonday.getMonth(), timesMonday.getDate() + 7 * n);
   const wd = (new Date(`${timesDay}T12:00`).getDay() + 6) % 7;
   timesDay = isoDay(new Date(timesMonday.getFullYear(), timesMonday.getMonth(), timesMonday.getDate() + wd));
-  timesEditing = '';
-  $('t-start').value = '';
   loadTimes();
 }
 $('times-prev').addEventListener('click', () => timesGo(-1));
 $('times-next').addEventListener('click', () => timesGo(1));
-$('times-today').addEventListener('click', () => { timesMonday = mondayOf(new Date()); timesDay = isoDay(new Date()); timesEditing = ''; $('t-start').value = ''; loadTimes(); });
-$('times-person').addEventListener('change', () => { timesEditing = ''; $('t-start').value = ''; loadTimes(); });
+$('times-today').addEventListener('click', () => { timesMonday = mondayOf(new Date()); timesDay = isoDay(new Date()); loadTimes(); });
+$('times-person').addEventListener('change', loadTimes);
 
 // The weeks gone through sideways: a swipe on the phone, the arrow keys outside a field.
 {
