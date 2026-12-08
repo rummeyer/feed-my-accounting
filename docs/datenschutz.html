@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="de" data-lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datenschutz – feed-my-accounting</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="logo.png">
+<style>
+  :root {
+    --paper: #fafaf8; --page: #ededeb; --ink: #1b1b1b; --soft: #5f6368; --line: #d9d9d4;
+    --red: #c4302b; --navy: #26324a; --green: #2f7d4f; --card: #ffffff;
+    --mono: ui-monospace, 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.6 var(--sans); }
+  html[data-lang="de"] [lang="en"], html[data-lang="en"] [lang="de"] { display: none !important; }
+  a { color: inherit; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  .sheet { background: var(--paper); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+  /* Header */
+  header.top { position: sticky; top: 0; z-index: 10; background: rgba(250,250,248,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  header.top .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+  .brand { font: 600 14px var(--mono); letter-spacing: .12em; text-transform: uppercase; text-decoration: none; }
+  nav.links { display: flex; gap: 22px; margin-left: auto; }
+  nav.links a { font: 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; text-decoration: none; color: var(--soft); }
+  nav.links a:hover { color: var(--ink); }
+  .langs { font: 12px var(--mono); letter-spacing: .12em; color: var(--soft); }
+  .langs button { background: none; border: 0; font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; padding: 4px; }
+  .langs button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+
+  /* Hero */
+  .hero { text-align: center; padding: 56px 0 64px; }
+  .hero img { width: min(720px, 100%); height: auto; }
+  .kicker { font: 12px var(--mono); letter-spacing: .32em; text-transform: uppercase; color: var(--soft); margin: 18px 0 8px; }
+  h1 { font-size: clamp(34px, 5.2vw, 56px); line-height: 1.08; letter-spacing: -.02em; margin: 6px auto 18px; max-width: 16ch; }
+  .lead { font-size: clamp(17px, 2vw, 20px); color: #3a3d42; max-width: 46rem; margin: 0 auto 30px; }
+  .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-block; font: 600 13px var(--mono); letter-spacing: .14em; text-transform: uppercase; text-decoration: none; padding: 14px 22px; border: 1px solid var(--ink); }
+  .btn.dark { background: var(--ink); color: #fff; box-shadow: 3px 3px 0 #9a9a96; }
+  .btn.dark:hover { transform: translate(1px,1px); box-shadow: 2px 2px 0 #9a9a96; }
+  .btn.light { background: transparent; }
+  .btn.light:hover { background: #fff; }
+  .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 28px; }
+  .chip { font: 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 5px 10px; border: 1px dashed #b9b9b3; color: var(--soft); }
+
+  section { padding: 76px 0; }
+  section + section { border-top: 1px dotted var(--line); }
+  h2 { font: 600 13px var(--mono); letter-spacing: .3em; text-transform: uppercase; color: var(--soft); margin: 0 0 10px; }
+  h3.big { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.18; letter-spacing: -.01em; margin: 0 0 18px; max-width: 24ch; }
+  p.intro { color: #3a3d42; max-width: 44rem; margin: 0 0 34px; }
+
+  /* Ritual */
+  .ritual { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .ritual div { background: var(--card); border: 1px solid var(--line); padding: 18px 18px 16px; }
+  .ritual s { color: var(--soft); text-decoration-color: var(--red); text-decoration-thickness: 2px; }
+  .ritual b { display: block; margin-top: 6px; color: var(--green); font-weight: 600; }
+
+  /* Features */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  .feature { background: var(--card); border: 1px solid var(--line); padding: 22px 22px 20px; position: relative; }
+  .feature::before { content: ""; position: absolute; left: -1px; top: -1px; width: 38px; height: 3px; background: var(--red); }
+  .feature h4 { margin: 0 0 8px; font-size: 18px; }
+  .feature p { margin: 0; color: #3a3d42; font-size: 15.5px; }
+  .feature .tag { font: 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); display: block; margin-bottom: 8px; }
+
+  /* Showcase */
+  .show { display: grid; grid-template-columns: 1fr 1.25fr; gap: 44px; align-items: center; margin: 0 0 70px; }
+  .show:last-child { margin-bottom: 0; }
+  .show.flip { grid-template-columns: 1.25fr 1fr; }
+  .show.flip .text { order: 2; }
+  .show img { width: 100%; height: auto; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(20,24,35,.10); background: #fff; }
+  .show .frame { max-height: 560px; overflow: hidden; position: relative; }
+  .show .frame::after { content: ""; position: absolute; inset: auto 0 0 0; height: 70px; background: linear-gradient(transparent, var(--paper)); }
+  .show h4 { font-size: 24px; margin: 0 0 10px; line-height: 1.25; }
+  .show p { color: #3a3d42; margin: 0 0 12px; }
+  .show ul { margin: 0; padding-left: 18px; color: #3a3d42; }
+  .show li { margin: 4px 0; }
+
+  /* Flow */
+  .flow img { width: 100%; height: auto; background: #fff; border: 1px solid var(--line); }
+
+  /* Own data */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+  .list { list-style: none; padding: 0; margin: 0; }
+  .list li { padding: 10px 0 10px 30px; border-bottom: 1px dotted var(--line); position: relative; }
+  .list li::before { content: "✓"; position: absolute; left: 4px; color: var(--green); font-weight: 700; }
+  pre { background: #16181d; color: #e6e6e6; padding: 20px 22px; overflow-x: auto; font: 14px/1.65 var(--mono); margin: 0; }
+  pre .c { color: #8b93a1; }
+
+  /* License */
+  .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+  .plan { background: var(--card); border: 1px solid var(--line); padding: 26px; display: flex; flex-direction: column; }
+  .plan.main { border: 2px solid var(--ink); box-shadow: 6px 6px 0 #cfcfca; }
+  .plan h4 { font: 600 13px var(--mono); letter-spacing: .22em; text-transform: uppercase; margin: 0 0 6px; }
+  .plan .price { font-size: 30px; font-weight: 700; margin: 4px 0 14px; letter-spacing: -.01em; }
+  .plan ul { padding-left: 18px; margin: 0 0 22px; color: #3a3d42; flex: 1; }
+  .plan .btn { align-self: flex-start; }
+  .plan li { margin: 5px 0; }
+  .note { font-size: 14px; color: var(--soft); margin-top: 22px; max-width: 52rem; }
+
+  footer { padding: 34px 0 48px; font: 12px/1.8 var(--mono); color: var(--soft); letter-spacing: .04em; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  footer a { color: var(--soft); }
+
+  @media (max-width: 820px) {
+    nav.links { display: none; }
+    .langs { margin-left: auto; }
+    .show, .show.flip, .split { grid-template-columns: 1fr; gap: 22px; }
+    .show.flip .text { order: 0; }
+    section { padding: 56px 0; }
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #17191d; --page: #101114; --ink: #ececea; --soft: #9aa0a8; --line: #2c3036; --card: #1d2025; --green: #5cbf86; --red: #e0605a; }
+    header.top { background: rgba(23,25,29,.9); }
+    .lead, p.intro, .feature p, .show p, .show ul, .plan ul { color: #c9ccd1; }
+    .btn.dark { background: #ececea; color: #111; box-shadow: 3px 3px 0 #555; }
+    .btn.light:hover { background: #22252b; }
+    .plan.main { box-shadow: 6px 6px 0 #333; }
+    .show .frame::after { background: linear-gradient(transparent, var(--paper)); }
+    .hero img, .flow img { filter: brightness(.94); }
+  }
+</style>
+
+<style>
+  .legal { padding: 56px 0 72px; max-width: 46rem; }
+  .legal h1 { font-size: 36px; margin: 0 0 28px; max-width: none; text-align: left; }
+  .legal h2 { margin: 36px 0 10px; }
+  .legal p, .legal address { font-style: normal; color: inherit; margin: 0 0 12px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">feed-my-accounting</a>
+    <nav class="links"><a href="./"><span lang="de">Zur Startseite</span><span lang="en">Home</span></a></nav>
+    <div class="langs"><button type="button" data-set="de">DE</button>|<button type="button" data-set="en">EN</button></div>
+  </div>
+</header>
+<main class="sheet">
+  <div class="wrap legal">
+    <h1><span lang="de">Datenschutzerklärung</span><span lang="en">Privacy policy</span></h1>
+    <h2><span lang="de">Verantwortlicher</span><span lang="en">Controller</span></h2>
+    <p><span lang="de">Rummeyer Consulting GmbH, Anschrift und Kontakt siehe <a href="impressum.html">Impressum</a>.</span><span lang="en">Rummeyer Consulting GmbH; address and contact in the <a href="impressum.html">legal notice</a>.</span></p>
+    <h2><span lang="de">Die Software</span><span lang="en">The software</span></h2>
+    <p><span lang="de">feed-my-accounting läuft auf deinem eigenen Rechner. Deine Belege, Zugangsdaten und Buchungen bleiben dort; wir erhalten davon nichts.</span><span lang="en">feed-my-accounting runs on your own computer. Your receipts, logins and bookings stay there; we receive none of them.</span></p>
+    <h2><span lang="de">Diese Website</span><span lang="en">This website</span></h2>
+    <p><span lang="de">Die Seite liegt auf GitHub Pages. Beim Aufruf verarbeitet GitHub, Inc. (USA) technisch notwendige Zugriffsdaten wie die IP-Adresse, um die Seite auszuliefern und abzusichern (Art. 6 Abs. 1 lit. f DSGVO). GitHub ist nach dem EU-US Data Privacy Framework zertifiziert. Wir setzen keine Cookies, kein Tracking und keine Analyse ein. Nur die gewählte Sprache wird in deinem Browser gespeichert (localStorage) und nie übertragen.</span><span lang="en">The site is hosted on GitHub Pages. On a visit GitHub, Inc. (USA) processes technically necessary access data such as the IP address to deliver and secure the page (Art. 6(1)(f) GDPR). GitHub is certified under the EU-US Data Privacy Framework. We use no cookies, no tracking and no analytics. Only the language chosen is kept in your browser (localStorage) and never sent.</span></p>
+    <h2><span lang="de">Kauf einer Lizenz</span><span lang="en">Buying a license</span></h2>
+    <p><span lang="de">Bezahlt wird über Stripe (Stripe Payments Europe, Ltd., Irland). Stripe verarbeitet dabei Name, E-Mail, Firma, USt-IdNr. und Zahlungsdaten; wir erhalten Name, E-Mail, Firma, Anschrift und USt-IdNr., nicht deine Kartendaten. Zweck ist die Abwicklung des Kaufs und die Rechnung (Art. 6 Abs. 1 lit. b DSGVO) sowie die Erfüllung steuer- und handelsrechtlicher Pflichten (Art. 6 Abs. 1 lit. c DSGVO). Datenschutzhinweise von Stripe: <a href="https://stripe.com/de/privacy">stripe.com/de/privacy</a>.</span><span lang="en">Payment is handled by Stripe (Stripe Payments Europe, Ltd., Ireland), which processes name, e-mail, company, VAT ID and payment details; we receive name, e-mail, company, address and VAT ID, not your card details. Purpose: the purchase and its invoice (Art. 6(1)(b) GDPR) and our tax and commercial duties (Art. 6(1)(c) GDPR). Stripe's privacy policy: <a href="https://stripe.com/privacy">stripe.com/privacy</a>.</span></p>
+    <h2><span lang="de">E-Mail</span><span lang="en">E-mail</span></h2>
+    <p><span lang="de">Schreibst du uns, verarbeiten wir deine Angaben, um die Anfrage zu beantworten (Art. 6 Abs. 1 lit. b DSGVO).</span><span lang="en">If you write to us, we process what you send to answer it (Art. 6(1)(b) GDPR).</span></p>
+    <h2><span lang="de">Speicherdauer</span><span lang="en">Retention</span></h2>
+    <p><span lang="de">Kaufdaten und Rechnungen bewahren wir so lange auf, wie es das Steuer- und Handelsrecht verlangt (§ 147 AO, § 257 HGB), Anfragen nur so lange, wie sie zu bearbeiten sind.</span><span lang="en">Purchase data and invoices are kept as long as tax and commercial law require (§ 147 AO, § 257 HGB), enquiries only as long as needed to deal with them.</span></p>
+    <h2><span lang="de">Deine Rechte</span><span lang="en">Your rights</span></h2>
+    <p><span lang="de">Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15–21 DSGVO). Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, etwa beim Landesbeauftragten für den Datenschutz und die Informationsfreiheit Baden-Württemberg.</span><span lang="en">You have the right of access, rectification, erasure, restriction, portability and objection (Art. 15–21 GDPR), and may complain to a supervisory authority, such as the data protection commissioner of Baden-Württemberg.</span></p>
+    <p><span lang="de">Stand: Dezember 2026</span><span lang="en">As of December 2026</span></p>
+
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <span>© 2026 Rummeyer Consulting GmbH · <a href="./">feed-my-accounting</a></span>
+  </div>
+</footer>
+<script>
+  const root = document.documentElement;
+  function setLang(lang) {
+    root.dataset.lang = lang; root.lang = lang;
+    document.querySelectorAll('.langs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === lang)));
+  }
+  let saved = null;
+  try { saved = localStorage.getItem('fma-site-lang'); } catch (e) { /* private mode */ }
+  setLang(saved || ((navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en'));
+  document.querySelectorAll('.langs button').forEach((b) => b.addEventListener('click', () => {
+    setLang(b.dataset.set);
+    try { localStorage.setItem('fma-site-lang', b.dataset.set); } catch (e) { /* private mode */ }
+  }));
+</script>
+</body>
+</html>
