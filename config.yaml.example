@@ -41,17 +41,22 @@ travel-expense:
       distance: 42               # one-way distance in km
       province: BW               # German state abbreviation for holiday calendar
 
-projects:                        # on Times: what the hours are booked on and what is invoiced
+projects:                        # on Time tracking: what the hours are booked on and what is invoiced
   - id: p1
     code: "0042"                 # the work log's [0042] Name
     name: Plattform-Migration
     client: "1"                  # a client's id above
-    tasks: [Analyse, Besprechung, Dokumentation]
+    tasks: [Analyse, Besprechung, Dokumentation]   # picked from tasks: below
+    from: "2026-01-01"           # its time, and its budget in hours
+    to: "2026-12-31"
+    budget: 1440
     item: Beratung               # the invoice's position, its article and text, the net hourly rate
     articleNo: "0102"
     itemText: Software-Architektur
     rate: 250
     orderRef: "4500012345"
+
+tasks: [Analyse, Besprechung, Dokumentation, Tests]   # all tasks; each project picks its own
 
 anthropic-invoice:
   filter:
@@ -78,7 +83,7 @@ vodafone-invoice:
 
 harvest-invoice:
   skipExisting: true               # optional, default: true (skip if sevDesk already has invoice for same period)
-  source: ""                       # where the hours come from: "" Harvest, timesheet the bookings on Times
+  source: ""                       # where the hours come from: "" Harvest, timesheet the bookings on Time tracking
   harvest:
     token: "123456.pt.your-personal-access-token"   # id.getharvest.com/developers
     client: "Acme GmbH"                  # optional: the client in Harvest, default sevdesk.clientName

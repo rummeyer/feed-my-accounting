@@ -9,11 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Times**: time tracking built in, a tab of its own, instead of [Harvest](https://www.getharvest.com/).
+- **Time tracking** (Zeiterfassung): built in, a tab of its own, instead of [Harvest](https://www.getharvest.com/).
   A week at a time with ‹ › (arrow keys, a swipe), the seven days with their hours; *+ Track time* opens a
   dialog as in Harvest — project and task, note, from to to; *From* starts where the day's last
   booking ends. *Edit* opens it for a booking, with *Delete*; *Lock the week*. Beneath, the week by project and task, and the projects:
-  number, name, client, tasks, and what the invoice says. *Hours from: Times* on *Clients* makes the
+  number, name, client, tasks, and what the invoice says. *Projects* as in Harvest: the list by client with
+  budgets, a project's page with its hours against the budget, invoiced and uninvoiced, the budget's
+  progress week by week, the hours by task and by employee; its time and budget. *Tasks*: one list
+  all projects pick from. *Hours from: Time tracking* on *Clients* makes the
   work log and the invoice from these bookings, as from Harvest's; once invoiced, they are locked.
 - **On the phone as an app**: added to the home screen, the web interface opens full screen with
   its own icon and name (a web app manifest, icons of 192 and 512 pixels). On a narrow screen the

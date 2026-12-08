@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -36,5 +37,13 @@ harvest-invoice:
 	cfg.Projects = append(cfg.Projects, Project{ID: "p2", Name: "Neu", Client: "1", Item: "Workshop", Rate: 180})
 	if c, _ := cfg.InvoiceClient(); c.Item != "Workshop" || c.Rate != 180 {
 		t.Errorf("after archiving %+v", c)
+	}
+}
+
+func TestTaskList(t *testing.T) {
+	cfg := &Config{Tasks: []string{"Analyse"}, Projects: []Project{{Tasks: []string{"Analyse", " Tests "}}, {Tasks: []string{"Workshop"}}}}
+	taskList(cfg)
+	if want := []string{"Analyse", "Tests", "Workshop"}; !slices.Equal(cfg.Tasks, want) {
+		t.Errorf("%v", cfg.Tasks)
 	}
 }

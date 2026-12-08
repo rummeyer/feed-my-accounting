@@ -1,9 +1,12 @@
 package web
 
 import (
+	"cmp"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -13,7 +16,7 @@ import (
 	"feed-my-accounting/internal/timesheet"
 )
 
-// timesWeek is a week on Zeiten for one person: its bookings, whether it is locked, and the
+// timesWeek is a week in Zeiterfassung for one person: its bookings, whether it is locked, and the
 // projects to book on.
 func (s *server) getTimes(w http.ResponseWriter, r *http.Request) {
 	cfg, err := s.config()
@@ -207,4 +210,142 @@ func checkProjects(r *http.Request, old, in *config.Config) error {
 		}
 	}
 	return nil
+}
+
+// projectSums is each project's hours booked, all time, and of them the hours invoiced: the list
+// in Zeiterfassung › Projekte.
+func (s *server) getProjects(w http.ResponseWriter, r *http.Request) {
+	cfg, err := s.config()
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	d, err := timesheet.Of(cfg.Dir).Data()
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	type sum struct {
+		Hours  float64 `json:"hours"`
+		Billed float64 `json:"billed"`
+	}
+	sums := map[string]*sum{}
+	for _, p := range cfg.Projects {
+		sums[p.ID] = &sum{}
+	}
+	for _, e := range d.Entries {
+		if s := sums[e.Project]; s != nil {
+			s.Hours += e.Hours()
+			if e.Billed != "" {
+				s.Billed += e.Hours()
+			}
+		}
+	}
+	reply(w, sums)
+}
+
+// getProject is a project's report, as Harvest's project page: the hours in the range asked
+// for — all, this year, this month, last month — by task and by person, invoiced and not, and
+// week by week since its first booking for the budget's progress.
+func (s *server) getProject(w http.ResponseWriter, r *http.Request) {
+	cfg, err := s.config()
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	p, ok := cfg.ProjectByID(r.PathValue("id"))
+	if !ok {
+		fail(w, http.StatusNotFound, errors.New(say(r, "Projekt nicht gefunden", "project not found")))
+		return
+	}
+	d, err := timesheet.Of(cfg.Dir).Data()
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	now := time.Now()
+	first := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local)
+	from, to := "", "9999"
+	switch r.URL.Query().Get("range") {
+	case "year":
+		from, to = fmt.Sprintf("%d-01-01", now.Year()), fmt.Sprintf("%d-12-31", now.Year())
+	case "month":
+		from, to = first.Format(time.DateOnly), first.AddDate(0, 1, -1).Format(time.DateOnly)
+	case "lastmonth":
+		from, to = first.AddDate(0, -1, 0).Format(time.DateOnly), first.AddDate(0, 0, -1).Format(time.DateOnly)
+	}
+	type part struct {
+		Name   string  `json:"name"`
+		Hours  float64 `json:"hours"`
+		Billed float64 `json:"billed"`
+	}
+	add := func(parts []part, name string, h float64, billed bool) []part {
+		i := slices.IndexFunc(parts, func(x part) bool { return x.Name == name })
+		if i < 0 {
+			parts, i = append(parts, part{Name: name}), len(parts)
+		}
+		parts[i].Hours += h
+		if billed {
+			parts[i].Billed += h
+		}
+		return parts
+	}
+	tasks, people := []part{}, []part{}
+	var hours, billed, all float64
+	weekly := map[string]float64{}
+	for _, e := range d.Entries {
+		if e.Project != p.ID {
+			continue
+		}
+		h := e.Hours()
+		all += h
+		weekly[timesheet.Week(e.Day())] += h
+		if e.Date < from || e.Date > to {
+			continue
+		}
+		hours += h
+		if e.Billed != "" {
+			billed += h
+		}
+		tasks = add(tasks, cmp.Or(e.Task, "—"), h, e.Billed != "")
+		people = add(people, e.Person, h, e.Billed != "")
+	}
+	byHours := func(a, b part) int { return cmp.Compare(b.Hours, a.Hours) }
+	slices.SortFunc(tasks, byHours)
+	slices.SortFunc(people, byHours)
+	// The weeks from the first booked, or the project's start, to the last, or today: each with
+	// the hours up to its end.
+	type week struct {
+		Week  string  `json:"week"`
+		Hours float64 `json:"hours"`
+		Total float64 `json:"total"`
+	}
+	weeks := []week{}
+	if len(weekly) > 0 {
+		keys := slices.Sorted(maps.Keys(weekly))
+		start, _ := timesheet.Monday(keys[0])
+		if t, err := time.ParseInLocation(time.DateOnly, p.From, time.Local); err == nil && t.Before(start) {
+			start, _ = timesheet.Monday(timesheet.Week(t))
+		}
+		end, _ := timesheet.Monday(keys[len(keys)-1])
+		if t, _ := timesheet.Monday(timesheet.Week(now)); t.After(end) {
+			if pt, err := time.ParseInLocation(time.DateOnly, p.To, time.Local); err != nil || !pt.Before(t) {
+				end = t
+			}
+		}
+		total := 0.0
+		for m := start; !m.After(end) && len(weeks) < 260; m = m.AddDate(0, 0, 7) {
+			k := timesheet.Week(m)
+			total += weekly[k]
+			weeks = append(weeks, week{k, weekly[k], total})
+		}
+	}
+	c, _ := cfg.ClientByID(p.Client)
+	reply(w, map[string]any{
+		"id": p.ID, "title": p.Title(), "client": c.Name, "budget": p.Budget, "from": p.From, "to": p.To,
+		"orderRef": p.OrderRef, "rate": p.Rate, "archived": p.Archived,
+		"hours": hours, "billed": billed, "all": all,
+		"invoiced": billed * p.Rate, "uninvoiced": (hours - billed) * p.Rate,
+		"tasks": tasks, "people": people, "weeks": weeks,
+	})
 }

@@ -1481,11 +1481,12 @@ const PARTS = {
   // invoice written here — the Harvest token, and the next number.
   customers: [[T('Monatsrechnung', "The month's invoice"), [
     ['HarvestInvoice.ClientID', T('Kunde', 'Client'), 'client'],
-    ['HarvestInvoice.Source', T('Stunden aus', 'Hours from'), 'choice', [['', 'Harvest'], ['timesheet', T('Zeiten', 'Times')]]],
+    ['HarvestInvoice.Source', T('Stunden aus', 'Hours from'), 'choice', [['', 'Harvest'], ['timesheet', T('Zeiterfassung', 'Time tracking')]]],
     ['Company.NextInvoice', T('Nächste Rechnungsnummer', 'Next invoice number')],
     ['HarvestInvoice.Harvest.Token', T('Harvest-API-Token', 'Harvest API token'), 'secret', 3],
   ]], [CLIENTS, []]],
-  projects: [[T('Projekte', 'Projects'), []]],
+  projects: [['', []]],
+  tasks: [[T('Tätigkeiten', 'Tasks'), []]],
   travel: [[INLAND, [
     ['TravelExpense.MealRates.Day', `${RATE_NAMES.mealDay} (€)`, 'money', 14],
     ['TravelExpense.MealRates.FullDay', `${RATE_NAMES.mealFullDay} (€)`, 'money', 28],
@@ -1632,7 +1633,7 @@ function field(obj, [path, label, type, extra, opts = {}]) {
     // A text of several lines — the mail to the tax adviser — in a box of its own.
     input = el(type === 'textarea' ? 'textarea' : 'input');
     if (type === 'textarea') input.rows = opts.rows ?? 6;
-    else input.type = type === 'secret' ? 'password' : type === 'number' || type === 'money' ? 'number' : 'text';
+    else input.type = type === 'secret' ? 'password' : type === 'number' || type === 'money' ? 'number' : type === 'date' ? 'date' : 'text';
     input.dataset.path = path;
     if (type === 'money') {
       input.step = '0.01';
@@ -1786,6 +1787,7 @@ function renderSettings() {
       }
       if (title === CLIENTS) children.push(renderClients(cfg));
       if (part === 'projects') children.push(renderProjects(cfg));
+      if (part === 'tasks') children.push(renderTaskList(cfg));
       if (title === INLAND) children.unshift(el('p', 'muted', T('Die Kunden pflegst du unter Kunden; hier werden sie den Tagen zugeordnet.', 'The clients are kept under Clients; here they are assigned to the days.')));
       if (part === 'staff') children.push(renderStaff(cfg));
       if (fields.length) children.push(el('fieldset', 'grid', ...fields.map((f) => field(cfg, f)).filter(Boolean)));
@@ -2559,8 +2561,8 @@ function renderClients(cfg) {
         .map((f) => field(c, f))),
       el('h4', '', T('Kundenrechnung', 'Customer invoice')),
       el('div', 'grid', ...INVOICE_FIELDS.map((f) => field(c, f))),
-      el('p', 'muted', T('Was berechnet wird – Position, Text, Stundensatz, Bestellnummer – steht beim Projekt unter Zeiten.',
-        'What is invoiced – item, text, hourly rate, order number – is with the project under Times.')));
+      el('p', 'muted', T('Was berechnet wird – Position, Text, Stundensatz, Bestellnummer – steht beim Projekt unter Zeiterfassung › Projekte.',
+        'What is invoiced – item, text, hourly rate, order number – is with the project under Time tracking › Projects.')));
     box.append(card);
   });
   box.append(el('div', 'actions', button(T('Kunde hinzufügen', 'Add client'), '', () => {
@@ -3123,40 +3125,279 @@ $('times-lock').addEventListener('click', async () => {
   }
 });
 
-// The projects: each a card that folds, as the clients are.
+// The projects: a list by client, each with its budget; one opened as Harvest shows it, its
+// settings beneath.
 const PROJECT_FIELDS = [
   ['Code', T('Nummer', 'Number')], ['Name', T('Name', 'Name')], ['Client', T('Kunde', 'Client'), 'client'],
+  ['From', T('Laufzeit von', 'Runs from'), 'date'], ['To', T('bis', 'to'), 'date'],
+  ['Budget', T('Budget (Stunden)', 'Budget (hours)'), 'number'],
   ['OrderRef', T('Bestellnummer', 'Order number')], ['ArticleNo', T('Artikelnummer', 'Article number')], ['Item', T('Position', 'Item')],
   ['Rate', T('Stundensatz netto (€)', 'Hourly rate net (€)'), 'money'],
   ['ItemText', T('Text darunter', 'Text beneath'), 'textarea', undefined, { rows: 3 }],
   ['Archived', T('Archiviert (keine neuen Buchungen)', 'Archived (no new bookings)'), 'bool', false],
 ];
 
+// The project open: its index in the configuration; -1 for the list.
+let projectOpen = -1;
+let projectRange = 'all';
+
+$('times-nav').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-tview]');
+  if (b) showTimesView(b.dataset.tview);
+});
+
+/** Timesheet, projects or tasks: one at a time. */
+function showTimesView(view) {
+  for (const b of $('times-nav').querySelectorAll('button')) b.classList.toggle('on', b.dataset.tview === view);
+  for (const d of document.querySelectorAll('[data-times-view]')) d.hidden = d.dataset.timesView !== view;
+  if (view === 'projects') { projectOpen = -1; renderSettings(); loadProjectList(); }
+  if (view === 'sheet') loadTimes();
+}
+
+const clientName = (cfg, id) => (cfg.TravelExpense?.Clients || []).find((c) => c.ID && c.ID === id)?.Name || '';
+const projectName = (p) => p.Name ? (p.Code ? `[${p.Code}] ${p.Name}` : p.Name) : T('Neues Projekt', 'New project');
+
+/** Euros with thousands: 88.375,00 €. */
+const money = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR' });
+
+/** A bar of hours against a budget: filled up to what is spent, red past it. */
+function budgetBar(hours, budget) {
+  const bar = el('div', 'budget-bar');
+  const fill = el('span');
+  fill.style.width = `${Math.min(100, budget ? (hours / budget) * 100 : 0)}%`;
+  if (budget && hours > budget) bar.classList.add('over');
+  bar.append(fill);
+  return bar;
+}
+
+async function loadProjectList() {
+  const cfg = settings?.config;
+  if (!cfg) return;
+  let sums = {};
+  try { sums = await api('GET', '/api/projects'); } catch (err) { tell(err.message); }
+  const groups = new Map();
+  cfg.Projects ??= [];
+  cfg.Projects.forEach((p, i) => {
+    const c = clientName(cfg, p.Client) || T('ohne Kunde', 'no client');
+    if (!groups.has(c)) groups.set(c, []);
+    groups.get(c).push([p, i]);
+  });
+  const head = el('tr', '', el('th', '', T('Projekt', 'Project')), el('th', '', T('Budget', 'Budget')), el('th', '', T('Gebucht', 'Spent')), el('th', '', T('Rest', 'Remaining')), el('th', ''));
+  const rows = [];
+  for (const [client, list] of groups) {
+    rows.push(el('tr', 'group', el('td', '', client), el('td'), el('td'), el('td'), el('td')));
+    for (const [p, i] of list) {
+      const s = sums[p.ID] ?? { hours: 0 };
+      const name = button(projectName(p), 'link project-link', () => openProject(i));
+      const rest = p.Budget ? p.Budget - s.hours : null;
+      const tr = el('tr', p.Archived ? 'archived' : '', el('td', '', name, p.Archived ? el('span', 'muted', ` · ${T('archiviert', 'archived')}`) : ''),
+        el('td', 'num', p.Budget ? hoursFixed(p.Budget) : '–'), el('td', 'num', hoursFixed(s.hours)),
+        el('td', `num${rest !== null && rest < 0 ? ' bad' : ''}`, rest === null ? '–' : hoursFixed(rest)),
+        el('td', 'bar-cell', p.Budget ? budgetBar(s.hours, p.Budget) : ''));
+      rows.push(tr);
+    }
+  }
+  $('project-list').replaceChildren(
+    el('div', 'actions', button(`+ ${T('Neues Projekt', 'New project')}`, 'strong', () => {
+      cfg.Projects.push({ Name: '', Client: cfg.HarvestInvoice?.ClientID || '', Tasks: [...(cfg.Tasks || [])] });
+      refreshSave();
+      openProject(cfg.Projects.length - 1);
+    })),
+    rows.length ? el('div', 'table-scroll', el('table', 'times-grid project-table', el('thead', '', head), el('tbody', '', ...rows)))
+      : el('p', 'muted', T('Noch keine Projekte.', 'No projects yet.')));
+  $('project-list').hidden = false;
+  $('project-page').hidden = true;
+}
+
+/** Opens a project: its report from the server — saved ones — and its settings. */
+async function openProject(i) {
+  projectOpen = i;
+  $('project-list').hidden = true;
+  renderSettings();
+  const p = settings.config.Projects[i];
+  const page = $('project-page');
+  page.hidden = false;
+  const back = button(`‹ ${T('Alle Projekte', 'All projects')}`, 'link', () => { projectOpen = -1; renderSettings(); loadProjectList(); });
+  let r = null;
+  if (p.ID) {
+    try { r = await api('GET', `/api/projects/${encodeURIComponent(p.ID)}?range=${projectRange}`); } catch { /* not saved yet */ }
+  }
+  if (projectOpen !== i) return;
+  if (!r) {
+    page.replaceChildren(back, el('h2', '', projectName(p)), el('p', 'muted', T('Neues Projekt: unten ausfüllen und speichern.', 'New project: fill in below and save.')));
+    return;
+  }
+  const date = (d) => d ? new Date(`${d}T12:00`).toLocaleDateString(LOCALE, { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+  let period = '';
+  if (r.from || r.to) {
+    period = `${date(r.from)} – ${date(r.to)}`;
+    if (r.to) {
+      const weeks = Math.ceil((new Date(`${r.to}T23:59`) - new Date()) / 604800000);
+      if (weeks > 0) period += T(` (noch ${weeks} Wochen)`, ` (${weeks} weeks left)`);
+    }
+  }
+  const tile = (label, value, extra) => el('div', 'stat', el('span', 'muted', label), el('b', '', value), extra);
+  const spentAll = r.all;
+  const tiles = el('div', 'stats',
+    tile(T('Stunden gesamt', 'Total hours'), hoursFixed(spentAll), r.budget ? el('div', '', budgetBar(spentAll, r.budget),
+      el('span', 'muted small', T(`von ${hoursFixed(r.budget)} Budget · ${hoursFixed(r.budget - spentAll)} übrig`, `of ${hoursFixed(r.budget)} budget · ${hoursFixed(r.budget - spentAll)} left`))) : ''),
+    tile(T('Abgerechnet', 'Invoiced'), money.format(r.invoiced)),
+    tile(T('Nicht abgerechnet', 'Uninvoiced'), money.format(r.uninvoiced)));
+  const ranges = el('select');
+  for (const [v, t] of [['all', T('Gesamt', 'All time')], ['year', T('Dieses Jahr', 'This year')], ['month', T('Dieser Monat', 'This month')], ['lastmonth', T('Letzter Monat', 'Last month')]]) {
+    const o = el('option', '', t); o.value = v; ranges.append(o);
+  }
+  ranges.value = projectRange;
+  ranges.addEventListener('change', () => { projectRange = ranges.value; openProject(i); });
+  const table = (title, parts) => el('div', 'table-scroll', el('table', 'times-grid',
+    el('thead', '', el('tr', '', el('th', '', title), el('th', '', T('Stunden', 'Hours')), el('th', '', T('Abgerechnet', 'Invoiced')), el('th', '', T('Offen', 'Uninvoiced')))),
+    el('tbody', '', ...(parts.length ? parts.map((x) => el('tr', '', el('td', '', x.name), el('td', '', hoursFixed(x.hours)), el('td', '', hoursFixed(x.billed)), el('td', '', hoursFixed(x.hours - x.billed))))
+      : [el('tr', '', el('td', 'muted', T('Nichts gebucht.', 'Nothing booked.')), el('td'), el('td'), el('td'))]),
+    el('tr', 'sum', el('td', '', T('Summe', 'Total')), el('td', '', hoursFixed(r.hours)), el('td', '', hoursFixed(r.billed)), el('td', '', hoursFixed(r.hours - r.billed))))));
+  const tabs = el('div', 'project-tabs');
+  const tasksBox = table(T('Tätigkeit', 'Task'), r.tasks), teamBox = table(T('Mitarbeiter', 'Employee'), r.people);
+  teamBox.hidden = true;
+  const tabBtn = (label, show) => button(label, '', (b) => {
+    for (const x of tabs.querySelectorAll('button')) x.classList.toggle('on', x === b);
+    tasksBox.hidden = show !== tasksBox; teamBox.hidden = show !== teamBox;
+  });
+  const tb = tabBtn(T('Tätigkeiten', 'Tasks'), tasksBox);
+  tb.classList.add('on');
+  tabs.append(tb, tabBtn(T('Team', 'Team'), teamBox), ranges);
+  page.replaceChildren(back,
+    el('div', 'muted', r.client), el('h2', 'project-title', r.title), r.archived ? el('span', 'badge', T('archiviert', 'archived')) : '',
+    period && el('p', 'muted', period), r.orderRef && el('p', 'muted', T(`Bestellnummer ${r.orderRef}`, `Order number ${r.orderRef}`)),
+    tiles, budgetChart(r), tabs, tasksBox, teamBox,
+    el('h2', '', T('Projekt bearbeiten', 'Edit project')));
+}
+
+/** The hours week by week, added up, against the budget: one line and the budget as a rule. */
+function budgetChart(r) {
+  if (!r.weeks.length) return '';
+  const W = 760, H = 240, L = 48, R = 16, Tp = 16, B = 28;
+  const max = Math.max(r.budget || 0, r.weeks.at(-1).total, 1) * 1.08;
+  const x = (i) => L + (r.weeks.length < 2 ? 0 : (i / (r.weeks.length - 1)) * (W - L - R));
+  const y = (h) => Tp + (1 - h / max) * (H - Tp - B);
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('class', 'budget-chart');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', T(`Budgetverlauf: ${hoursFixed(r.all)} von ${hoursFixed(r.budget || 0)} Stunden`, `Budget progress: ${hoursFixed(r.all)} of ${hoursFixed(r.budget || 0)} hours`));
+  const mk = (tag, attrs, text) => { const n = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text !== undefined) n.textContent = text; svg.append(n); return n; };
+  // The scale: four steps, recessive.
+  const step = Math.pow(10, Math.floor(Math.log10(max / 4)));
+  const tick = [1, 2, 2.5, 5, 10].map((m) => m * step).find((s) => max / s <= 5) ?? step * 10;
+  for (let v = 0; v <= max; v += tick) {
+    mk('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' });
+    mk('text', { x: L - 6, y: y(v) + 4, class: 'axis', 'text-anchor': 'end' }, Math.round(v).toLocaleString(LOCALE));
+  }
+  // The months along the bottom, at their first week.
+  let lastMonth = '';
+  r.weeks.forEach((w, i) => {
+    // The week's Thursday says its month, as ISO weeks go.
+    const m = new Date(`${mondayDate(w.week)}T12:00`);
+    m.setDate(m.getDate() + 3);
+    const key = `${m.getFullYear()}-${m.getMonth()}`;
+    if (key !== lastMonth) {
+      lastMonth = key;
+      mk('text', { x: x(i), y: H - 8, class: 'axis', 'text-anchor': 'middle' }, m.toLocaleDateString(LOCALE, { month: 'short' }));
+    }
+  });
+  if (r.budget) {
+    mk('line', { x1: L, x2: W - R, y1: y(r.budget), y2: y(r.budget), class: 'budget-line' });
+    mk('text', { x: W - R, y: y(r.budget) - 6, class: 'axis', 'text-anchor': 'end' }, T(`Budget ${hoursFixed(r.budget)} h`, `Budget ${hoursFixed(r.budget)} h`));
+  }
+  mk('polyline', { points: r.weeks.map((w, i) => `${x(i)},${y(w.total)}`).join(' '), class: 'spent-line' });
+  // Hover: a dot and the week's figures.
+  const dot = mk('circle', { r: 5, class: 'spent-dot', visibility: 'hidden' });
+  const tip = el('div', 'chart-tip');
+  tip.hidden = true;
+  const box = el('div', 'chart-box', svg, tip);
+  svg.addEventListener('pointermove', (e) => {
+    const rect = svg.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * W;
+    const i = Math.max(0, Math.min(r.weeks.length - 1, Math.round(((px - L) / (W - L - R)) * (r.weeks.length - 1))));
+    const w = r.weeks[i];
+    dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(w.total)); dot.setAttribute('visibility', 'visible');
+    tip.hidden = false;
+    tip.textContent = T(`KW ${w.week.slice(6)}/${w.week.slice(0, 4)}: ${hoursFixed(w.hours)} h · gesamt ${hoursFixed(w.total)} h`, `Week ${w.week.slice(6)}/${w.week.slice(0, 4)}: ${hoursFixed(w.hours)} h · total ${hoursFixed(w.total)} h`);
+    tip.style.left = `${(x(i) / W) * 100}%`;
+  });
+  svg.addEventListener('pointerleave', () => { dot.setAttribute('visibility', 'hidden'); tip.hidden = true; });
+  return el('div', '', el('h3', '', T('Budgetverlauf', 'Budget progress')), box);
+}
+
+/** The Monday of an ISO week "2026-W49", as a day: 2026-11-30. */
+function mondayDate(week) {
+  const [y, w] = week.split('-W').map(Number);
+  const jan4 = new Date(y, 0, 4);
+  const m = mondayOf(jan4);
+  m.setDate(m.getDate() + (w - 1) * 7);
+  return isoDay(m);
+}
+
+/** The open project's settings, saved with the bar beneath; nothing on the list. */
 function renderProjects(cfg) {
   cfg.Projects ??= [];
-  const box = el('div', '');
-  box.append(el('p', 'muted', T('Je Projekt: Nummer und Name wie im Zeitnachweis ([0043] Name), der Kunde, die Tätigkeiten, und was die Rechnung sagt – Position, Text darunter, Stundensatz, Bestellnummer. Die Monatsrechnung nimmt das erste nicht archivierte Projekt ihres Kunden.',
-    'Per project: number and name as in the work log ([0043] Name), the client, the tasks, and what the invoice says – item, text beneath, hourly rate, order number. The month\'s invoice takes the first project of its client not archived.')));
-  cfg.Projects.forEach((p, i) => {
-    const card = el('details', 'client');
-    card.open = !p.Name;
-    const tasks = el('input');
-    tasks.value = (p.Tasks || []).join(', ');
-    bind(tasks, () => { p.Tasks = tasks.value.split(',').map((t) => t.trim()).filter(Boolean); refreshSave(); });
-    const fields = PROJECT_FIELDS.map((f) => field(p, f));
-    fields.splice(3, 0, el('label', 'span', T('Tätigkeiten (mit Komma)', 'Tasks (with commas)'), tasks));
-    const client = (cfg.TravelExpense?.Clients || []).find((c) => c.ID && c.ID === p.Client);
-    card.append(el('summary', '', el('strong', '', p.Name ? (p.Code ? `[${p.Code}] ${p.Name}` : p.Name) : T('Neues Projekt', 'New project')), client ? ` · ${client.Name}` : '', p.Archived ? ` · ${T('archiviert', 'archived')}` : ''),
-      removeX(T('Projekt entfernen', 'Remove project'), () => { cfg.Projects.splice(i, 1); renderSettings(); refreshSave(); }, 'remove'),
-      el('div', 'grid', ...fields));
-    box.append(card);
+  const p = cfg.Projects[projectOpen];
+  if (!p) return el('div');
+  const tasks = el('div', 'task-picks');
+  for (const t of cfg.Tasks || []) {
+    const box = el('input');
+    box.type = 'checkbox';
+    box.checked = (p.Tasks || []).includes(t);
+    box.addEventListener('change', () => {
+      p.Tasks = (cfg.Tasks || []).filter((x) => x === t ? box.checked : (p.Tasks || []).includes(x));
+      refreshSave();
+    });
+    tasks.append(el('label', 'check', box, t));
+  }
+  if (!(cfg.Tasks || []).length) tasks.append(el('span', 'muted', T('Noch keine Tätigkeiten: unter „Tätigkeiten“ anlegen.', 'No tasks yet: add them under “Tasks”.')));
+  const fields = PROJECT_FIELDS.map((f) => field(p, f));
+  const remove = button(T('Projekt entfernen', 'Remove project'), 'link danger', async () => {
+    if (!(await ask(T(`${projectName(p)} entfernen? Mit Buchungen geht das nicht – dann archivieren.`, `Remove ${projectName(p)}? Not with bookings – archive it then.`), { yes: T('Entfernen', 'Remove') }))) return;
+    cfg.Projects.splice(projectOpen, 1);
+    projectOpen = -1;
+    refreshSave();
+    renderSettings();
+    loadProjectList();
   });
-  box.append(el('div', 'actions', button(T('Projekt anlegen', 'Add project'), '', () => {
-    cfg.Projects.push({ Name: '', Client: cfg.HarvestInvoice?.ClientID || '', Tasks: [] });
+  return el('div', '',
+    el('div', 'grid', ...fields),
+    el('h4', '', T('Tätigkeiten', 'Tasks')), tasks,
+    el('p', 'muted', T('Die Monatsrechnung nimmt das erste nicht archivierte Projekt ihres Kunden: Position, Text, Stundensatz und Bestellnummer.',
+      'The month\'s invoice takes the first project of its client not archived: item, text, hourly rate and order number.')),
+    el('div', 'actions', remove));
+}
+
+/** All the tasks there are: each project picks from them. */
+function renderTaskList(cfg) {
+  cfg.Tasks ??= [];
+  const list = el('ul', 'rows');
+  cfg.Tasks.forEach((t, i) => {
+    const used = (cfg.Projects || []).filter((p) => (p.Tasks || []).includes(t)).length;
+    list.append(el('li', '', el('span', 'grow', t), el('span', 'muted', used ? T(`in ${used} Projekt${used > 1 ? 'en' : ''}`, `in ${used} project${used > 1 ? 's' : ''}`) : ''),
+      removeX(T('Tätigkeit entfernen', 'Remove task'), () => {
+        cfg.Tasks.splice(i, 1);
+        for (const p of cfg.Projects || []) p.Tasks = (p.Tasks || []).filter((x) => x !== t);
+        renderSettings();
+        refreshSave();
+      })));
+  });
+  const input = el('input');
+  input.placeholder = T('Neue Tätigkeit', 'New task');
+  const add = () => {
+    const t = input.value.trim();
+    if (!t || cfg.Tasks.includes(t)) return;
+    cfg.Tasks.push(t);
     renderSettings();
     refreshSave();
-  })));
-  return box;
+  };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+  return el('div', '', el('p', 'muted', T('Wie in Harvest: eine Liste für alle Projekte; jedes Projekt wählt seine aus. Buchungen behalten ihren Text, auch wenn die Tätigkeit hier entfernt wird.',
+    'As in Harvest: one list for all projects; each project picks its own. Bookings keep their text even if the task is removed here.')),
+  list, el('div', 'actions', input, button(T('Hinzufügen', 'Add'), '', add)));
 }
 
 // ── Start ──────────────────────────────────────────────────────────────────

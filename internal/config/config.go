@@ -378,7 +378,7 @@ type HarvestInvoiceConfig struct {
 	// ClientID is the client on Kunden the month's invoice from Harvest is for: its name, position,
 	// article number and reference make sevDesk's draft, and the invoice written here.
 	ClientID string `yaml:"clientId,omitempty"`
-	// Source is where the month's hours come from: empty for Harvest, "timesheet" for Zeiten.
+	// Source is where the month's hours come from: empty for Harvest, "timesheet" for Zeiterfassung.
 	Source  string `yaml:"source,omitempty"`
 	Harvest struct {
 		Token     string `yaml:"token"`     // personal access token for the Harvest API v2
@@ -501,8 +501,10 @@ type Config struct {
 	InvoiceMail InvoiceMailConfig `yaml:"invoice-mail,omitempty"`
 	// Experimental shows what is not tried with real data yet: DATEV's APIs. Off by default.
 	Experimental bool `yaml:"experimental,omitempty"`
-	// Projects are the orders time is booked on, on Zeiten; what each invoices.
+	// Projects are the orders time is booked on, in Zeiterfassung; what each invoices.
 	Projects []Project `yaml:"projects,omitempty"`
+	// Tasks are all the tasks there are — Analyse, Besprechung, …; each project picks its own.
+	Tasks []string `yaml:"tasks,omitempty"`
 	// Off are the modules not used, by their jobs (vodafone-invoice, travel-expense, …): not
 	// run by the schedule, not waited for at the closing, not shown. Empty: all used.
 	Off []string `yaml:"off,omitempty"`
@@ -600,6 +602,7 @@ func ReadConfig(path string) (*Config, error) {
 	anthropicToRule(&cfg)
 	invoiceClient(&cfg)
 	clientsToProjects(&cfg)
+	taskList(&cfg)
 	receiptsAddresses(&cfg)
 	naming.Use(cfg.Naming)
 	cfg.Dir = filepath.Dir(path)

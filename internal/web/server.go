@@ -197,6 +197,8 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("PUT /api/times/{id}", s.putTime)
 	mux.HandleFunc("DELETE /api/times/{id}", s.deleteTime)
 	mux.HandleFunc("POST /api/times/lock", s.lockTimes)
+	mux.HandleFunc("GET /api/projects", s.getProjects)
+	mux.HandleFunc("GET /api/projects/{id}", s.getProject)
 	mux.HandleFunc("POST /api/notify/test", s.testNotify)
 	mux.HandleFunc("POST /api/advisor/send", s.advisorSend)
 	mux.HandleFunc("GET /api/jobs", s.listJobs)

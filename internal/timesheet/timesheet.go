@@ -1,4 +1,4 @@
-// Package timesheet keeps the time booked on Zeiten: each booking a day, its start and end, the
+// Package timesheet keeps the time booked in Zeiterfassung: each booking a day, its start and end, the
 // project and task, a note, and who booked it — beside the configuration, in
 // feed-my-accounting-times.json. A week is locked by its person once done; a booking invoiced is
 // locked too.

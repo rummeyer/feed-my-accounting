@@ -269,14 +269,14 @@ func ownReport(cfg Config) (*ReportData, *pdfdoc.Document, error) {
 		return nil, nil, err
 	}
 	if len(entries) == 0 {
-		return nil, nil, fmt.Errorf("no bookings for %q in %s on Zeiten: %w", report.ClientName, from.Format("01/2006"), ErrNoHours)
+		return nil, nil, fmt.Errorf("no bookings for %q in %s in Zeiterfassung: %w", report.ClientName, from.Format("01/2006"), ErrNoHours)
 	}
 	for _, e := range entries {
 		report.TotalHours += e.Hours
 	}
-	logger.Printf("Period: %s – %s, %d bookings on Zeiten, %.2f hours", report.PeriodFrom.Format("02.01.2006"), report.PeriodTo.Format("02.01.2006"), len(entries), report.TotalHours)
+	logger.Printf("Period: %s – %s, %d bookings in Zeiterfassung, %.2f hours", report.PeriodFrom.Format("02.01.2006"), report.PeriodTo.Format("02.01.2006"), len(entries), report.TotalHours)
 	if days := bookedDays(entries); days > 0 && report.TotalHours < float64(days*hoursPerWorkday) {
-		logger.Printf("WARNING: %.2f hours, fewer than %d days booked × %d h = %d h: check the bookings on Zeiten",
+		logger.Printf("WARNING: %.2f hours, fewer than %d days booked × %d h = %d h: check the bookings in Zeiterfassung",
 			report.TotalHours, days, hoursPerWorkday, days*hoursPerWorkday)
 	}
 	data, err := WorkLog(cfg.Harvest.Company, cfg.Harvest.Logo, report.PeriodFrom, report.PeriodTo, entries, nil)

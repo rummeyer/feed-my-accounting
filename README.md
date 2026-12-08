@@ -20,7 +20,7 @@ One web app on your own Pi that closes your books for the month.
 
 Every month, freelancers and small businesses juggle the same ritual: collect invoices from Amazon, Apple, Vodafone and whoever else mails them, generate travel expense reports, turn Harvest timesheets into outgoing invoices, feed everything into the accounting system — none of it twice — and tell the tax adviser once the month is booked. **feed-my-accounting** automates all of it — from source to [sevDesk](https://sevdesk.de) or [DATEV](https://www.datev.de).
 
-It connects its sources — mailboxes, Amazon Business, MeinVodafone, [Harvest](https://www.getharvest.com/) (time tracking) or the hours booked on *Times*, your calendar and receipts uploaded by hand — to your sevDesk account or to DATEV's Belege online, each handled by a dedicated module:
+It connects its sources — mailboxes, Amazon Business, MeinVodafone, [Harvest](https://www.getharvest.com/) (time tracking) or the hours booked on *Time tracking*, your calendar and receipts uploaded by hand — to your sevDesk account or to DATEV's Belege online, each handled by a dedicated module:
 
 | Module | Source | What it does | Delivery |
 |--------|--------|-------------|----------|
@@ -30,7 +30,7 @@ It connects its sources — mailboxes, Amazon Business, MeinVodafone, [Harvest](
 | **vodafone-invoice** | MeinVodafone portal | Logs in via headless Chrome, downloads Mobilfunk + Kabel invoices | Email → sevDesk Autobox or DATEV |
 | **mail-receipts** | IMAP inbox and *Rechnungen* | Takes the PDF invoices of senders by a rule each — Anthropic's receipts, Strato, the tax adviser, set up on the web interface | Email → sevDesk Autobox or DATEV |
 | **upload** | Web interface | A receipt nobody fetches — a hotel's invoice, a photo from the phone — uploaded by hand, a photo made a PDF | Email → sevDesk Autobox or DATEV |
-| **harvest-invoice** | Harvest API or *Times* | Reads the month's hours of a client from the [Harvest](https://www.getharvest.com/) API — or from *Times*, the time tracking built in — makes the work log PDF and the draft invoice — in sevDesk, or with DATEV written here as an e-invoice | sevDesk by browser automation; with DATEV to the customer and DATEV by mail |
+| **harvest-invoice** | Harvest API or *Time tracking* | Reads the month's hours of a client from the [Harvest](https://www.getharvest.com/) API — or from *Times*, the time tracking built in — makes the work log PDF and the draft invoice — in sevDesk, or with DATEV written here as an e-invoice | sevDesk by browser automation; with DATEV to the customer and DATEV by mail |
 | **invoice-mails** | IMAP inbox | Takes the copy sevDesk mails of each invoice sent, by a rule per customer (sevDesk only) | Storage (rclone) and Paperless |
 
 ### How it all fits together
@@ -76,7 +76,9 @@ feed-my-accounting          # http://<host>:8595
   <img src="docs/closing.png" alt="The Closing card for November 2026 with made-up receipts: a road block, the month under way, still open the customer invoice and the tax adviser's invoice; source by source the receipts sent — travel expenses, Amazon filed by hand, Apple, Vodafone, an Anthropic receipt marked private, Strato — each with when, a paper plane and a no-entry sign; beneath, Inform tax adviser" width="760">
 </p>
 
-<p align="center"><img src="docs/times.png" alt="The Times card with made-up data: week 50 of 2026, the days Monday to Sunday with their hours, today picked; its bookings with Edit; over them the dialog New booking for Tuesday, 8 December — project [0042] Plattform-Migration, task Analyse, a note, 15:00 to 16:30 = 1:30, Cancel and Save" width="760"></p>
+<p align="center"><img src="docs/projects.png" alt="A project opened under Time tracking › Projects, with made-up data: Acme GmbH, [0042] Plattform-Migration - 2026, 1 Sept to 31 Dec 2026 with 4 weeks left, order number 4500012345; total hours 570 of a 600-hour budget, invoiced 88,375 €, uninvoiced 54,125 €; the budget progress as a line rising week by week toward the dashed budget line; Tasks and Team, All time" width="760"></p>
+
+<p align="center"><img src="docs/times.png" alt="The timesheet under Time tracking, with made-up data: week 50 of 2026, the days Monday to Sunday with their hours, today picked; its bookings with Edit; over them the dialog New booking for Tuesday, 8 December — project [0042] Plattform-Migration, task Analyse, a note, 15:00 to 16:30 = 1:30, Cancel and Save" width="760"></p>
 
 <p align="center">
   <img src="docs/travel.png" alt="The Travel card for December 2026 with fictional companies: each client in its own colour — an overnight trip to Miami for Globex Inc. from the 3rd to the 9th with a moon on each day, day trips to Acme GmbH and Initech GmbH, blocked vacation days and the Christmas week — the month's sums beneath, View PDFs and Send by mail, then the assignments" width="760">
@@ -97,7 +99,7 @@ A button that sends or transfers something — a mail, the draft to sevDesk, a P
 |------|--------------|
 | **Closing** | The first card, the overview: the month's state at a glance — a green tick when every source is done and the invoice drafted in sevDesk, a road block while it is under way, a red cross while nothing has happened yet — then a month's books, source by source: the receipts sent for it, with when, each with a paper plane that takes it out of the ledger — several at a time, the next run sends them again, until then struck through — and last a red no-entry sign (⃠) that marks it paid privately: never sent again, not in the tax adviser's zip, out of Paperless; *nothing found* where a run looked and found none; *open*, in red, where the schedule runs a source that has neither sent nor looked yet; its last run's error, and its next run. The current month each time the card is opened; ‹ › for others. Beneath, *Inform tax adviser*: the mail to the tax adviser as set, *Belege 11/2026* — with *Attach all receipts as zip* the month's receipts from the storage zipped beside it — and when he was told. See [Never twice, and the month's closing](#never-twice-and-the-months-closing). |
 | **Schedule** | The schedule: each job with its cron expression (`minute hour day month weekday`, as in crontab, with Quartz's forms for days — see below), and beneath it in one line when it last ran — *manuell* or *zeitgesteuert*, the same day as *vor 2 h* — and its next runs, as many as fit; and a switch to turn it off. Runs by hand start on their own cards. Replaces the crontab entries — keep only one of the two, or jobs run twice. |
-| **Times** | The time tracking built in, instead of [Harvest](https://www.getharvest.com/): a week at a time — ‹ › to go through the weeks (arrow keys, a swipe on the phone), a strip of the seven days with their hours, and the day picked with its bookings. *+ Track time* opens a dialog, as in Harvest: project (by client) and task, a note, *from* to *to* with the hours beside. *From* starts where the day's last booking ends, project and task as it had them. *Edit* opens the same dialog for a booking, with *Delete*. *Lock the week* locks it once done, *Open the week again* opens it; a booking invoiced is locked for good. Beneath, the week by project and task as Harvest shows it, and the **projects**: number and name as in the work log (`[0042] Name`), the client, its tasks, and what the invoice says — item, text beneath, hourly rate, order number. A project with bookings is archived, not removed. With more than one employee, a choice whose times are shown. |
+| **Time tracking** | The time tracking built in, instead of [Harvest](https://www.getharvest.com/), in three parts. *Timesheet*: a week at a time — ‹ › to go through the weeks (arrow keys, a swipe on the phone), a strip of the seven days with their hours, and the day picked with its bookings. *+ Track time* opens a dialog, as in Harvest: project (by client) and task, a note, *from* to *to* with the hours beside. *From* starts where the day's last booking ends, project and task as it had them. *Edit* opens the same dialog for a booking, with *Delete*. *Lock the week* locks it once done, *Open the week again* opens it; a booking invoiced is locked for good. Beneath, the week by project and task as Harvest shows it. With more than one employee, a choice whose times are shown. *Projects*: the list by client with budget, hours spent and left, a bar each; a project opened as in Harvest — client, number and name, its time with the weeks left, the order number, total hours against the budget, invoiced and uninvoiced in euros, the budget's progress week by week, and the hours by task and by employee (all time, this year, this month, last month). Beneath, its settings: number and name as in the work log (`[0042] Name`), client, time from and to, budget in hours, its tasks, and what the invoice says — item, text beneath, hourly rate, order number. A project with bookings is archived, not removed. *Tasks*: the one list of tasks all projects pick from. |
 | **Travel** | A month calendar: which client gets which day, day trips and overnight trips, holidays, blocked days, and each day's meal allowance and mileage, with the month's totals. *Assignments* gives date ranges to a client explicitly; *Blocked days* blocks vacation and the like, *Weihnachtswoche frei* beneath. Both are edited as drafts — add, *bearbeiten*, remove with × — and saved with the *Save* at the bottom; until then nothing changes. *View PDFs* generates the two PDFs to look at; *Send by mail* sends them to the address under Settings › E-mail — with DATEV, uploads them. Below: the inland rates; the clients themselves are on *Clients*. |
 | **Receipts** | Apple, Amazon and Vodafone invoices on demand, each with its settings and an *enabled* tick beside its heading: unticked, the source is hidden there, left out of the schedule and its job choice, and not waited for at the closing — no push that it is missing; its schedule entries are kept for when it is ticked again. The same for *Further invoices*.: the Apple mail filter, the Amazon and Vodafone logins. Apple with *View PDFs*, fetching them for download, and *Send by mail*, sending them too, after asking; Amazon and Vodafone with *Send by mail* only, as each run is a login, Vodafone's held to one in 28 days: Amazon and Apple by month — `11/2026`, the current one at first — Vodafone the current month's. The schedule sends the current month's. Last, *Further invoices*: the rules for further senders, by month to look at or to send — see [mail-receipts](#module-mail-receipts). At the foot, *Upload a receipt*: one fetched nowhere — a hotel's invoice, a shop's slip — sent the same ways, see [Uploading a receipt](#uploading-a-receipt). |
 | **Invoice** | *Create from Harvest* runs harvest-invoice for the month given next to it (`11/2026`): the hours come from the Harvest API, and the month's work log PDF comes with the run for download — on iCloud Drive, say. *Work log only* makes only the work log. Fewer hours than the days booked × 8 log a warning with the link to the time entries in Harvest: each day with an entry a workday of 8 hours at least, however many days a week are worked for the client. A project of the work log over its budget in Harvest — hours or money, as Harvest's project budget report has it — logs a warning too, with the link to the project; a monthly budget only for the current month, Harvest reporting only its spending. As a fallback, behind its own flap at the foot of the card, *Manual entry*: *Leistung von*, *Leistung bis* and *Stunden gesamt* typed in — the current month at first — or filled from a work log PDF dropped in, Harvest's or one from here, and correctable either way; then *Create draft in sevDesk* creates the draft invoice for the client, article and reference of the settings beneath — with the same duplicate check. Then *From the mailbox*: the invoices sent, from the copies sevDesk mails, by month to look at (*View PDFs*) or to store (*Store*), with their rules folded away — see [Invoices from the mailbox](#invoices-from-the-mailbox). The client, its article and reference come from *Clients*. **With DATEV** — by e-mail, or the experimental API — the card shows only *Write the invoice*: the invoice written here, as an e-invoice — see [The customer invoice written here](#the-customer-invoice-written-here); sevDesk's ways are not shown. |
@@ -572,7 +574,7 @@ Each client represents a destination:
 | `paymentDays` | Days to pay, 30 by default |
 | `harvest` | The client's name in Harvest, if another |
 
-What is invoiced belongs to the client's **project** (`projects:`, on *Times*): `orderRef`, `articleNo`, `item`, `itemText`, `rate` — order number, article number, the position's name and text beneath, net EUR per hour. How sevDesk's draft uses these, and the invoice written here: [The client's fields in sevDesk](#the-clients-fields-in-sevdesk).
+What is invoiced belongs to the client's **project** (`projects:`, on *Time tracking › Projects*): `orderRef`, `articleNo`, `item`, `itemText`, `rate` — order number, article number, the position's name and text beneath, net EUR per hour. How sevDesk's draft uses these, and the invoice written here: [The client's fields in sevDesk](#the-clients-fields-in-sevdesk).
 
 When multiple clients are configured, the workdays are split into consecutive blocks, one per client: with 20 workdays and 2 clients, the first 10 go to one, the other 10 to the next. Mileage is calculated per client based on their distance.
 
@@ -823,7 +825,7 @@ var contractTypes = map[string]string{
 
 ## Module: harvest-invoice
 
-Reads a month's hours of a client from the [Harvest](https://www.getharvest.com/) API — or from *Times* (below) — and creates a draft invoice (Entwurf) for them in sevDesk via browser automation. The month is the current one, or the one given on the web interface (`10/2026`).
+Reads a month's hours of a client from the [Harvest](https://www.getharvest.com/) API — or from *Time tracking* (below) — and creates a draft invoice (Entwurf) for them in sevDesk via browser automation. The month is the current one, or the one given on the web interface (`10/2026`).
 
 <p align="center">
   <img src="docs/worklog.png" alt="A Zeitnachweis for November 2026 with made-up entries: the company's logo at the top right (here a made-up one), the period and its hours, and a table by day — Kunde Acme GmbH, Projekt with the times and notes beneath, Tätigkeit, Mitarbeiter Max Mustermann, Stunden" width="560">
@@ -845,10 +847,10 @@ Reads a month's hours of a client from the [Harvest](https://www.getharvest.com/
 5. Saves the invoice as draft — it is never sent to the client
 6. Attaches the work log to the draft under *Dokumente hinzufügen*, as `0203_WorkLog.pdf` beside sevDesk's own `0203.pdf`, and saves it again: sevDesk binds it into the E-Rechnung, and it goes with the invoice's mail
 
-### Hours from Times instead of Harvest
+### Hours from Time tracking instead of Harvest
 
 [Harvest](https://www.getharvest.com/) is a time tracking service; with no Harvest account, book
-the hours on *Times* instead and choose *Hours from: Times* on *Clients › The month's invoice*
+the hours on *Time tracking* instead and choose *Hours from: Time tracking* on *Clients › The month's invoice*
 (`harvest-invoice.source: timesheet`). The month's bookings of the invoice's client — its projects
 — by the current employee then make the same work log and the same invoice as Harvest's hours:
 date, from and to, client, `[number] project`, task, employee, note, hours. No Harvest token is
@@ -856,7 +858,7 @@ needed. Once the invoice is issued (or the draft made in sevDesk), the month's b
 invoiced and locked. A month without bookings counts as *no hours*, as with Harvest.
 
 The bookings are kept beside the configuration in `feed-my-accounting-times.json`; the projects in
-`config.yaml` (`projects:`). What is invoiced — item, text, rate, article and order number — belongs
+`config.yaml` (`projects:`, the tasks in `tasks:`). Switching from Harvest is done by hand: *Hours from* on *Clients*, from the first month booked here. What is invoiced — item, text, rate, article and order number — belongs
 to the project; the client keeps address, VAT ID, where the invoice goes and the payment terms.
 The invoice takes the first project of its client not archived. A config from before has these on
 the client: they move to a project of that client by themselves.
@@ -896,7 +898,7 @@ On the web interface, *Manual entry* creates the draft without the API: *Leistun
 | Field | Description | Default |
 |-------|-------------|---------|
 | `skipExisting` | Check sevDesk for an existing invoice with the same client and period before creating | `true` |
-| `source` | Where the hours come from: empty, Harvest; `timesheet`, the bookings on *Times* | Harvest |
+| `source` | Where the hours come from: empty, Harvest; `timesheet`, the bookings on *Time tracking* | Harvest |
 | `clientId` | The client on *Clients* the month's invoice is for: its name, `item`, `articleNo`, `buyerRef` (else `orderRef`) and `harvest` stand in for the `sevdesk.*` and `harvest.client` below | the client named as `sevdesk.clientName`, once |
 | `harvest.token` | Personal access token for the Harvest API v2 | required |
 | `harvest.accountId` | Harvest account to read | the token's Harvest account |

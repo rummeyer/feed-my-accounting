@@ -1,10 +1,11 @@
 package config
 
 import (
+	"slices"
 	"strings"
 )
 
-// Project is a client's order that time is booked on, on Zeiten: its number and name as the work
+// Project is a client's order that time is booked on, in Zeiterfassung: its number and name as the work
 // log shows them, "[0043] Name", its tasks, and what its invoice says — the position, its text,
 // its price per hour, the order number.
 type Project struct {
@@ -18,7 +19,22 @@ type Project struct {
 	Item      string   `yaml:"item,omitempty"`     // the position's name: "Beratung"
 	ItemText  string   `yaml:"itemText,omitempty"` // beneath it, more lines
 	Rate      float64  `yaml:"rate,omitempty"`     // net EUR per hour
+	Budget    float64  `yaml:"budget,omitempty"`   // hours, over the project's time
+	From      string   `yaml:"from,omitempty"`     // its time: 2026-01-01
+	To        string   `yaml:"to,omitempty"`       // to 2026-12-31
 	Archived  bool     `yaml:"archived,omitempty"` // no more bookings; kept for those there are
+}
+
+// taskList keeps every task a project has in the list of all: one list to pick from, as
+// Harvest's tasks.
+func taskList(cfg *Config) {
+	for _, p := range cfg.Projects {
+		for _, t := range p.Tasks {
+			if t = strings.TrimSpace(t); t != "" && !slices.Contains(cfg.Tasks, t) {
+				cfg.Tasks = append(cfg.Tasks, t)
+			}
+		}
+	}
 }
 
 // Title is the project as the work log names it: "[0043] Name".
@@ -32,7 +48,7 @@ func (p Project) Title() string {
 // SourceTimesheet takes the invoice's hours from Zeiten rather than Harvest.
 const SourceTimesheet = "timesheet"
 
-// FromTimesheet says whether the customer invoice's hours come from Zeiten.
+// FromTimesheet says whether the customer invoice's hours come from Zeiterfassung.
 func (c *Config) FromTimesheet() bool { return c.HarvestInvoice.Source == SourceTimesheet }
 
 // ProjectByID is the project of that id; ok false if there is none.

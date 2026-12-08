@@ -9,7 +9,7 @@ import (
 	"feed-my-accounting/internal/timesheet"
 )
 
-// timesheetEntries are the bookings on Zeiten for the invoice's client and the current employee
+// timesheetEntries are the bookings in Zeiterfassung for the invoice's client and the current employee
 // from from to to, as Harvest's API would give them: the work log and the invoice made alike.
 func timesheetEntries(cfg *config.Config) func(from, to time.Time) ([]harvest.Entry, error) {
 	return func(from, to time.Time) ([]harvest.Entry, error) {
@@ -31,7 +31,7 @@ func timesheetEntries(cfg *config.Config) func(from, to time.Time) ([]harvest.En
 	}
 }
 
-// invoiceBookings are the bookings on Zeiten of the invoice's client by the current employee,
+// invoiceBookings are the bookings in Zeiterfassung of the invoice's client by the current employee,
 // from from to to.
 func invoiceBookings(cfg *config.Config, from, to time.Time) ([]timesheet.Entry, error) {
 	d, err := timesheet.Of(cfg.Dir).Data()
@@ -55,7 +55,7 @@ func projectNumber(cfg *config.Config, id string) int {
 	return 0
 }
 
-// MarkInvoiced locks the month's bookings on Zeiten that an invoice took, by what made it — the
+// MarkInvoiced locks the month's bookings in Zeiterfassung that an invoice took, by what made it — the
 // invoice's number, or the sevDesk draft. Nothing without Zeiten as the hours' source.
 func MarkInvoiced(cfg *config.Config, month time.Time, what string) error {
 	if !cfg.FromTimesheet() || cfg.Dir == "" {
