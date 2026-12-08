@@ -40,3 +40,26 @@ func TestTimesheetEntries(t *testing.T) {
 		t.Error("not marked invoiced")
 	}
 }
+
+// sevDesk's draft from Harvest: the client's name, and from the invoice details the item, the
+// article and the order number as its reference; the client in Harvest if named otherwise.
+// No bookings read from the time tracking.
+func TestHarvestConfigFromInvoiceDetails(t *testing.T) {
+	cfg := &config.Config{Dir: t.TempDir()}
+	cfg.TravelExpense.Clients = []config.Client{{ID: "1", Name: "Acme GmbH"}}
+	cfg.Projects = []config.Project{{ID: "p1", Client: "1", Item: "Projekt", ArticleNo: "9999", OrderRef: "111"}}
+	h := &cfg.HarvestInvoice
+	h.ClientID, h.Item, h.ArticleNo, h.OrderRef = "1", "Beratung", "0102", "4500012345"
+	h.Harvest.Client = "ACME"
+	skip := true
+	h.SkipExisting = &skip // as ReadConfig defaults it
+	hc := HarvestConfig(cfg)
+	if hc.SevDesk.ClientName != "Acme GmbH" || hc.SevDesk.ProductName != "Beratung" || hc.SevDesk.ProductNum != "0102" ||
+		hc.SevDesk.ReferenceNum != "4500012345" || hc.Harvest.Client != "ACME" || hc.Entries != nil {
+		t.Errorf("%+v %+v entries %v", hc.SevDesk, hc.Harvest, hc.Entries != nil)
+	}
+	h.Source = "timesheet"
+	if hc := HarvestConfig(cfg); hc.SevDesk.ProductNum != "9999" || hc.SevDesk.ReferenceNum != "111" || hc.Entries == nil {
+		t.Errorf("from the time tracking: %+v", hc.SevDesk)
+	}
+}
