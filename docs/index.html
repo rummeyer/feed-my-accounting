@@ -336,7 +336,7 @@ tar xzf feed-my-accounting-*-linux-arm64.tar.gz
             <li><span lang="de">Alle Updates der Version 2.x inklusive; ab 3.0 eine neue Lizenz</span><span lang="en">All 2.x updates included; from 3.0 on a new license</span></li>
           </ul>
           <a class="btn dark" id="buy" href="mailto:oliver@rummeyer.com?subject=feed-my-accounting%20%E2%80%93%20Lizenzanfrage"><span lang="de">Jetzt kaufen</span><span lang="en">Buy now</span></a>
-          <p class="small"><span lang="de">Bezahlt über Paddle, unseren Händler: Karte, PayPal, Apple Pay; die Rechnung kommt von Paddle. Fragen? Siehe <a href="impressum.html">Kontakt</a>.</span><span lang="en">Paid through Paddle, our reseller: card, PayPal, Apple Pay; the invoice comes from Paddle. Questions? See the <a href="impressum.html">contact</a>.</span></p>
+          <p class="small"><span lang="de">Sicher bezahlt über Stripe: Karte, Apple Pay, Google Pay, SEPA; die Rechnung kommt per Mail. Fragen? Siehe <a href="impressum.html">Kontakt</a>.</span><span lang="en">Paid securely through Stripe: card, Apple Pay, Google Pay, SEPA; the invoice comes by mail. Questions? See the <a href="impressum.html">contact</a>.</span></p>
         </div>
       </div>
       <p class="note">
@@ -356,23 +356,10 @@ tar xzf feed-my-accounting-*-linux-arm64.tar.gz
 </footer>
 
 <script>
-  // Buying: Paddle's checkout over the page. Its client-side token and the license's price, as
-  // Paddle shows them (Developer tools › Authentication; Catalog › Products). Without them the
-  // button writes a mail instead.
-  const PADDLE = { token: '', priceId: '' };
-  if (PADDLE.token && PADDLE.priceId) {
-    const s = document.createElement('script');
-    s.src = 'https://cdn.paddle.com/paddle/v2/paddle.js';
-    s.onload = () => {
-      if (PADDLE.token.startsWith('test_')) Paddle.Environment.set('sandbox');
-      Paddle.Initialize({ token: PADDLE.token });
-      document.getElementById('buy').addEventListener('click', (e) => {
-        e.preventDefault();
-        Paddle.Checkout.open({ items: [{ priceId: PADDLE.priceId, quantity: 1 }], settings: { locale: document.documentElement.lang === 'en' ? 'en' : 'de' } });
-      });
-    };
-    document.head.append(s);
-  }
+  // Buying: Stripe's payment link for the license (Stripe › Payment Links). Without it the button
+  // writes a mail instead.
+  const STRIPE_LINK = '';
+  if (STRIPE_LINK) document.getElementById('buy').href = STRIPE_LINK;
 
   // The language: the visitor's, kept once chosen.
   const root = document.documentElement;

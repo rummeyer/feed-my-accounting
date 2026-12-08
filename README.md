@@ -1083,5 +1083,5 @@ See [CHANGELOG.md](CHANGELOG.md).
 Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for private,
 non-commercial use; **for a business — your own books as a freelancer too — a commercial license
 is needed**, see [LICENSING.md](LICENSING.md) — bought on the
-[website](https://rummeyer.github.io/feed-my-accounting/#license), through Paddle. Versions up to
+[website](https://rummeyer.github.io/feed-my-accounting/#license), paid through Stripe. Versions up to
 1.38.1 were MIT and stay so.
