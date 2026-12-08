@@ -343,9 +343,12 @@ var ScheduledJobs = map[string]scheduledJob{
 			return nil, nil
 		}
 		if cfg.InvoicesOff() {
-			return draftInvoice(cfg, now)
+			return noHours(cfg, now)(draftInvoice(cfg, now))
 		}
 		doc, created, err := modules.RunHarvestDraft(cfg, now.Year(), now.Month())
+		if errors.Is(err, harvest.ErrNoHours) {
+			return noHours(cfg, now)(nil, err)
+		}
 		// A new draft in sevDesk: a push, to look at it there and finish it.
 		if created && cfg.DraftPush() && (err == nil || errors.Is(err, harvest.ErrNotAttached)) {
 			notify.PushLogged(cfg, "Rechnungsentwurf "+now.Format("01/2006"),
@@ -353,6 +356,19 @@ var ScheduledJobs = map[string]scheduledJob{
 		}
 		return WithFile(doc, err)
 	}},
+}
+
+// noHours lets a month without hours in Harvest pass: no customer invoice for it, noted as looked
+// at — done at the closing, no failure pushed.
+func noHours(cfg *config.Config, now time.Time) func([]File, error) ([]File, error) {
+	return func(files []File, err error) ([]File, error) {
+		if !errors.Is(err, harvest.ErrNoHours) {
+			return files, err
+		}
+		log.Printf("harvest-invoice: %s: no hours in Harvest — no customer invoice this month", now.Format("01/2006"))
+		ledger.NoteChecked(cfg, ledger.JobSources["harvest-invoice"], now)
+		return nil, nil
+	}
 }
 
 // draftInvoice is the invoice's run with DATEV: the month's draft from Harvest, to be looked at

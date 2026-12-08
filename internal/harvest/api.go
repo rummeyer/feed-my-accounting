@@ -151,7 +151,7 @@ func APIEntries(creds HarvestAPI, client, person string, from, to time.Time) ([]
 			person, client, from.Format("02.01.2006"), to.Format("02.01.2006"), strings.Join(names, ", "))
 	}
 	if len(entries) == 0 {
-		return nil, fmt.Errorf("no time entries for %q from %s to %s", client, from.Format("02.01.2006"), to.Format("02.01.2006"))
+		return nil, fmt.Errorf("no time entries for %q from %s to %s: %w", client, from.Format("02.01.2006"), to.Format("02.01.2006"), ErrNoHours)
 	}
 	sort.SliceStable(entries, func(i, j int) bool {
 		if !entries[i].Date.Equal(entries[j].Date) {

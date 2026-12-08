@@ -130,7 +130,7 @@ func Prepare(cfg *config.Config, month time.Time) (*Draft, error) {
 		return nil, err
 	}
 	if report.TotalHours <= 0 {
-		return nil, fmt.Errorf("keine Stunden in Harvest für %s", hc.Month.Format("01/2006"))
+		return nil, fmt.Errorf("keine Stunden in Harvest für %s: %w", hc.Month.Format("01/2006"), harvest.ErrNoHours)
 	}
 	c, ok := cfg.InvoiceClient()
 	if !ok {

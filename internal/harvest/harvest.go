@@ -97,6 +97,9 @@ func RunNew(cfg Config) (doc *pdfdoc.Document, created bool, err error) {
 // running again.
 var ErrNotAttached = errors.New("the draft is there, the work log not attached")
 
+// ErrNoHours is a month without hours in Harvest: no customer invoice for it.
+var ErrNoHours = errors.New("no hours in Harvest")
+
 // attachTo attaches the work log to the invoice, the Rechnungen list showing it, if it is a
 // draft with a number: one sent is not changed.
 func attachTo(ctx context.Context, invoice *invoiceRow, log *pdfdoc.Document) error {

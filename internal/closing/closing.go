@@ -138,7 +138,8 @@ func ClosingState(rows []closingRow) string {
 		did := len(r.Docs) > 0 || !r.Checked.IsZero() || !r.None.IsZero()
 		begun = begun || did
 		if r.Job == "harvest-invoice" {
-			drafted = len(r.Docs) > 0 || !r.None.IsZero()
+			drafted = len(r.Docs) > 0 || !r.None.IsZero() || !r.Checked.IsZero() // checked: no hours
+
 		}
 	}
 	switch {

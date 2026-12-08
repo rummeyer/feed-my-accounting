@@ -1,11 +1,14 @@
 package jobs
 
 import (
+	"errors"
 	"fmt"
 	"testing"
 	"time"
 
 	"feed-my-accounting/internal/config"
+	"feed-my-accounting/internal/harvest"
+	"feed-my-accounting/internal/ledger"
 	"feed-my-accounting/internal/modules"
 )
 
@@ -160,5 +163,21 @@ func TestScheduleWorkdays(t *testing.T) {
 	cfg.TravelExpense.ChristmasWeekOff = &on // the 24th and 27th to 31st off: the 23rd
 	if spec, _ := ScheduleSpec(cfg, "0 7 LW * *"); spec.next(at("2026-12-01 10:00")).Day() != 23 {
 		t.Errorf("LW with the Christmas week off: %v", spec.next(at("2026-12-01 10:00")))
+	}
+}
+
+// A month without hours in Harvest: no failure, the month noted as looked at — done at the closing.
+func TestNoHoursPasses(t *testing.T) {
+	cfg := &config.Config{Dir: t.TempDir()}
+	now := time.Date(2026, 11, 30, 16, 0, 0, 0, time.Local)
+	if _, err := noHours(cfg, now)(nil, fmt.Errorf("no time entries: %w", harvest.ErrNoHours)); err != nil {
+		t.Fatal(err)
+	}
+	d, _ := ledger.LedgerOf(cfg).Data()
+	if d.Checked["Kundenrechnung"]["2026-11"].IsZero() {
+		t.Error("not noted as looked at")
+	}
+	if _, err := noHours(cfg, now)(nil, errors.New("login failed")); err == nil {
+		t.Error("another error swallowed")
 	}
 }

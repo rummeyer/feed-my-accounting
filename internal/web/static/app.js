@@ -2794,7 +2794,7 @@ function renderClosing(data) {
     const counted = [booked && T(`${booked} gesendet`, `${booked} sent`), filed && T(`${filed} von Hand`, `${filed} by hand`), priv && T(`${priv} privat`, `${priv} private`)].filter(Boolean).join(', ');
     const state = sent ? el('span', 'badge ok', r.source === 'Kundenrechnung' ? T('Entwurf angelegt', 'draft created') : counted)
       : !never(r.none) ? el('span', 'badge ok', T('diesen Monat keine', 'none this month'))
-      : !never(r.checked) ? el('span', 'badge ok', T('nichts gefunden', 'nothing found'))
+      : !never(r.checked) ? el('span', 'badge ok', r.job === 'harvest-invoice' ? T('keine Stunden', 'no hours') : T('nichts gefunden', 'nothing found'))
         : r.open ? el('span', 'badge failed', T('offen', 'open'))
           : el('span', 'badge', '—');
     const lines = [];
@@ -2813,7 +2813,10 @@ function renderClosing(data) {
     for (const d of unsent.filter((u) => u.source === r.source && u.month === data.month)) {
       lines.push(el('div', 'doc unsent', el('span', 'grow', d.name), el('span', 'muted', T('geht beim nächsten Lauf erneut', 'goes again with the next run'))));
     }
-    if (!sent && !never(r.checked)) lines.push(el('div', 'muted', T(`Nachgesehen ${shortWhen(r.checked)}, kein Beleg für den Monat.`, `Looked ${shortWhen(r.checked)}, no receipt for the month.`)));
+    if (!sent && !never(r.checked)) {
+      lines.push(el('div', 'muted', r.job === 'harvest-invoice' ? T(`Keine Stunden in Harvest (nachgesehen ${shortWhen(r.checked)}).`, `No hours in Harvest (looked ${shortWhen(r.checked)}).`)
+        : T(`Nachgesehen ${shortWhen(r.checked)}, kein Beleg für den Monat.`, `Looked ${shortWhen(r.checked)}, no receipt for the month.`)));
+    }
     if (r.failed) lines.push(el('div', 'badge failed', `${T('Letzter Lauf fehlgeschlagen', 'Last run failed')} ${never(r.failedAt) ? '' : shortWhen(r.failedAt)}: ${r.failed}`));
     if (r.expected && !never(r.next) && never(r.none)) lines.push(el('div', 'muted', `${T('Nächster Lauf', 'Next run')}: ${shortWhen(r.next)}`));
     // Nothing from it this month — no customer invoice, say: said so, not waited for; or taken back.
