@@ -243,7 +243,7 @@ func (c *Config) InvoicesOff() bool { return c.UsesDatev() }
 func (c *Config) ModuleOff(job string) bool { return slices.Contains(c.Off, job) }
 
 // ErrInvoicesOff is a customer invoice asked for with DATEV chosen.
-var ErrInvoicesOff = errors.New("mit DATEV aus – die Kundenrechnung entsteht hier (Kundenrechnung › Rechnung schreiben)")
+var ErrInvoicesOff = errors.New("mit DATEV aus – die Kundenrechnung entsteht hier (Rechnung › Rechnung schreiben)")
 
 // DatevConfig is the app registered in the DATEV Developer Portal: its client ID and secret, the
 // redirect URI given there, and the scopes of the APIs subscribed. Sandbox for the portal's test

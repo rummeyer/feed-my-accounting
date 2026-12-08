@@ -386,7 +386,7 @@ func draftInvoice(cfg *config.Config, now time.Time) ([]File, error) {
 		return nil, err
 	}
 	if cfg.DraftPush() {
-		notify.PushLogged(cfg, "Rechnungsentwurf "+now.Format("01/2006"), fmt.Sprintf("%s: %.2f h aus Harvest – unter Kundenrechnung prüfen und ausstellen.", d.Client, d.Hours))
+		notify.PushLogged(cfg, "Rechnungsentwurf "+now.Format("01/2006"), fmt.Sprintf("%s: %.2f h aus Harvest – unter Rechnung prüfen und ausstellen.", d.Client, d.Hours))
 	}
 	data, err := os.ReadFile(d.WorkLog)
 	if err != nil {
