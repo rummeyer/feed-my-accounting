@@ -75,10 +75,13 @@ async function api(method, path, body) {
     headers: { 'X-Lang': LANG, ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}) },
     body: isForm ? body : body ? JSON.stringify(body) : undefined,
   });
-  const data = await res.json().catch(() => ({}));
+  const data = await res.json().catch(() => null);
   // The session gone — expired, or ended elsewhere: back to the login.
   if (res.status === 401) location.href = '/login';
-  if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { data });
+  if (!res.ok) throw Object.assign(new Error(data?.error || `HTTP ${res.status}`), { data: data ?? {} });
+  // Every answer is JSON: one that is not came broken — a phone's connection dropping halfway —
+  // and is an error, not an empty answer for the caller to stumble over.
+  if (data === null) throw new Error(T('Antwort unvollständig – Verbindung unterbrochen?', 'Answer incomplete – connection lost?'));
   return data;
 }
 

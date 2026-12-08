@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Blue frame on the progress window**: the browser's focus ring showed while it ran. Dialogs
   have no ring now, and every focus ring — buttons, links, fields, menus — is the same grey
   dotted line; the progress bar is grey too.
+- **"Fehler in der Seite: loadOverview" on a phone**: an answer cut off by a dropping connection
+  was taken as an empty one, and the page tripped over it. It is an error now: the status says
+  *nicht erreichbar* until the next answer comes whole.
 
 ## [2.1.2] - 2026-12-08
 
