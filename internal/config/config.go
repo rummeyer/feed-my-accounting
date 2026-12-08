@@ -780,10 +780,16 @@ func (c *Config) InvoiceClient() (Client, bool) {
 	if !ok {
 		return Client{}, false
 	}
+	return c.WithProject(cl), true
+}
+
+// WithProject is the client with the invoice fields of its project — item, text, rate, article
+// and order number — where the project has them.
+func (c *Config) WithProject(cl Client) Client {
 	if p, ok := c.invoiceProject(cl.ID); ok {
-		cl = withProject(cl, p)
+		return withProject(cl, p)
 	}
-	return cl, true
+	return cl
 }
 
 // invoiceClient is the sevDesk invoice's settings of before as the client's on Kunden: the

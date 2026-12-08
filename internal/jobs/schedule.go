@@ -335,7 +335,7 @@ var ScheduledJobs = map[string]scheduledJob{
 	"vodafone-invoice": {"Vodafone-Rechnungen abholen", noFiles(modules.RunVodafoneInvoice)},
 	"mail-receipts":    {"Weitere Rechnungen abholen", noFiles(modules.RunMailReceipts)},
 	"invoice-mails":    {"Kundenrechnungen aus dem Postfach ablegen", noFiles(invoices.RunInvoiceMails)},
-	"harvest-invoice": {"Kundenrechnung: Entwurf aus Harvest (laufender Monat)", func(cfg *config.Config) ([]File, error) {
+	"harvest-invoice": {"Kundenrechnung Entwurf (laufender Monat)", func(cfg *config.Config) ([]File, error) {
 		now := time.Now()
 		// Said on the closing: no customer invoice this month — no draft made.
 		if d, err := ledger.LedgerOf(cfg).Data(); err == nil && !d.None[ledger.JobSources["harvest-invoice"]][now.Format("2006-01")].IsZero() {
@@ -352,7 +352,7 @@ var ScheduledJobs = map[string]scheduledJob{
 		// A new draft in sevDesk: a push, to look at it there and finish it.
 		if created && cfg.DraftPush() && (err == nil || errors.Is(err, harvest.ErrNotAttached)) {
 			notify.PushLogged(cfg, "Rechnungsentwurf "+now.Format("01/2006"),
-				"Neuer Entwurf aus Harvest in sevDesk – dort prüfen und abschließen.")
+				"Neuer Entwurf in sevDesk – dort prüfen und abschließen.")
 		}
 		return WithFile(doc, err)
 	}},

@@ -674,3 +674,6 @@ svg.budget-chart .spent-dot { fill: var(--c1-edge); stroke: var(--panel); stroke
 .project-tabs button.on { background: var(--headline); color: var(--panel); }
 .project-tabs select { margin-left: auto; }
 .task-picks { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 8px; }
+svg.budget-chart .week-bar { fill: var(--c1-edge); }
+svg.budget-chart .week-bar.on { fill: var(--headline); }
+.chart-pick { margin-top: 6px; }

@@ -98,7 +98,7 @@ func Client(cfg *config.Config, harvestName string) (config.Client, error) {
 			h = c.Name
 		}
 		if want != "" && (strings.ToLower(strings.TrimSpace(h)) == want || strings.ToLower(strings.TrimSpace(c.Name)) == want) {
-			return c, nil
+			return cfg.WithProject(c), nil
 		}
 	}
 	return config.Client{}, fmt.Errorf("kein Kunde „%s“ unter Kunden – dort anlegen, oder bei ihm „Name in Harvest“ eintragen", harvestName)
@@ -201,7 +201,7 @@ func Build(cfg *config.Config, d *Draft, number string, issued time.Time) (einvo
 	}
 	inv.Texts = append(inv.Texts, "Vielen Dank.")
 	if c.Rate <= 0 {
-		return inv, fmt.Errorf("für %s fehlt der Stundensatz (Kunden)", c.Name)
+		return inv, fmt.Errorf("für %s fehlt der Stundensatz (Zeiterfassung › Projekte)", c.Name)
 	}
 	return inv, nil
 }

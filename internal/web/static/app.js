@@ -393,6 +393,7 @@ const TITLES = [
   [/^Weitere Absender (\S+) senden/, 'Further senders $1, send'],
   [/^Kundenrechnung aus Harvest \(laufender Monat\)/, 'Invoice from Harvest (current month)'],
   [/^Kundenrechnung: Entwurf aus Harvest \(laufender Monat\)/, 'Invoice: draft from Harvest (current month)'],
+  [/^Kundenrechnung Entwurf \(laufender Monat\)/, 'Customer invoice draft (current month)'],
   [/^Kundenrechnungen aus dem Postfach ablegen/, 'Store invoices from the mailbox'],
   [/^Kundenrechnungen (\S+) ansehen/, 'Invoices $1, view'],
   [/^Kundenrechnungen (\S+) ablegen/, 'Invoices $1, store'],
@@ -2830,7 +2831,7 @@ function renderClosing(data) {
       lines.push(el('div', 'doc unsent', el('span', 'grow', d.name), el('span', 'muted', T('geht beim nächsten Lauf erneut', 'goes again with the next run'))));
     }
     if (!sent && !never(r.checked)) {
-      lines.push(el('div', 'muted', r.job === 'harvest-invoice' ? T(`Keine Stunden in Harvest (nachgesehen ${shortWhen(r.checked)}).`, `No hours in Harvest (looked ${shortWhen(r.checked)}).`)
+      lines.push(el('div', 'muted', r.job === 'harvest-invoice' ? T(`Keine Stunden (nachgesehen ${shortWhen(r.checked)}).`, `No hours (looked ${shortWhen(r.checked)}).`)
         : T(`Nachgesehen ${shortWhen(r.checked)}, kein Beleg für den Monat.`, `Looked ${shortWhen(r.checked)}, no receipt for the month.`)));
     }
     if (r.failed) lines.push(el('div', 'badge failed', `${T('Letzter Lauf fehlgeschlagen', 'Last run failed')} ${never(r.failedAt) ? '' : shortWhen(r.failedAt)}: ${r.failed}`));
@@ -3240,7 +3241,8 @@ async function openProject(i) {
   const spentAll = r.all;
   const tiles = el('div', 'stats',
     tile(T('Stunden gesamt', 'Total hours'), hoursFixed(spentAll), r.budget ? el('div', '', budgetBar(spentAll, r.budget),
-      el('span', 'muted small', T(`von ${hoursFixed(r.budget)} Budget · ${hoursFixed(r.budget - spentAll)} übrig`, `of ${hoursFixed(r.budget)} budget · ${hoursFixed(r.budget - spentAll)} left`))) : ''),
+      el('span', 'muted small', T(`von ${hoursFixed(r.budget)} Budget`, `of ${hoursFixed(r.budget)} budget`))) : ''),
+    r.budget ? tile(T('Budget übrig', 'Budget left'), `${hoursFixed(r.budget - spentAll)} (${Math.round(((r.budget - spentAll) / r.budget) * 100)} %)`) : '',
     tile(T('Abgerechnet', 'Invoiced'), money.format(r.invoiced)),
     tile(T('Nicht abgerechnet', 'Uninvoiced'), money.format(r.uninvoiced)));
   const ranges = el('select');
@@ -3249,11 +3251,15 @@ async function openProject(i) {
   }
   ranges.value = projectRange;
   ranges.addEventListener('change', () => { projectRange = ranges.value; openProject(i); });
+  // Hours, and what they are worth at the project's rate: all, invoiced, not yet.
+  const row = (cls, name, h, b) => el('tr', cls, el('td', '', name), el('td', '', hoursFixed(h)), el('td', '', money.format(h * r.rate)),
+    el('td', '', money.format(b * r.rate)), el('td', '', money.format((h - b) * r.rate)));
   const table = (title, parts) => el('div', 'table-scroll', el('table', 'times-grid',
-    el('thead', '', el('tr', '', el('th', '', title), el('th', '', T('Stunden', 'Hours')), el('th', '', T('Abgerechnet', 'Invoiced')), el('th', '', T('Offen', 'Uninvoiced')))),
-    el('tbody', '', ...(parts.length ? parts.map((x) => el('tr', '', el('td', '', x.name), el('td', '', hoursFixed(x.hours)), el('td', '', hoursFixed(x.billed)), el('td', '', hoursFixed(x.hours - x.billed))))
-      : [el('tr', '', el('td', 'muted', T('Nichts gebucht.', 'Nothing booked.')), el('td'), el('td'), el('td'))]),
-    el('tr', 'sum', el('td', '', T('Summe', 'Total')), el('td', '', hoursFixed(r.hours)), el('td', '', hoursFixed(r.billed)), el('td', '', hoursFixed(r.hours - r.billed))))));
+    el('thead', '', el('tr', '', el('th', '', title), el('th', '', T('Stunden', 'Hours')), el('th', '', T('Betrag', 'Amount')),
+      el('th', '', T('Abgerechnet', 'Invoiced')), el('th', '', T('Offen', 'Uninvoiced')))),
+    el('tbody', '', ...(parts.length ? parts.map((x) => row('', x.name, x.hours, x.billed))
+      : [el('tr', '', el('td', 'muted', T('Nichts gebucht.', 'Nothing booked.')), el('td'), el('td'), el('td'), el('td'))]),
+    row('sum', T('Summe', 'Total'), r.hours, r.billed))));
   const tabs = el('div', 'project-tabs');
   const tasksBox = table(T('Tätigkeit', 'Task'), r.tasks), teamBox = table(T('Mitarbeiter', 'Employee'), r.people);
   teamBox.hidden = true;
@@ -3267,65 +3273,121 @@ async function openProject(i) {
   page.replaceChildren(back,
     el('div', 'muted', r.client), el('h2', 'project-title', r.title), r.archived ? el('span', 'badge', T('archiviert', 'archived')) : '',
     period && el('p', 'muted', period), r.orderRef && el('p', 'muted', T(`Bestellnummer ${r.orderRef}`, `Order number ${r.orderRef}`)),
-    tiles, budgetChart(r), tabs, tasksBox, teamBox,
-    el('h2', '', T('Projekt bearbeiten', 'Edit project')));
+    tiles, projectCharts(r), tabs, tasksBox, teamBox,
+    el('h2', '', T('Projektdaten', 'Project details')));
 }
 
-/** The hours week by week, added up, against the budget: one line and the budget as a rule. */
-function budgetChart(r) {
+// The chart shown on a project: the budget's progress, or the hours of each week.
+let projectChart = 'budget';
+
+/** The project's charts, one at a time, as Harvest has them. */
+function projectCharts(r) {
   if (!r.weeks.length) return '';
+  const box = el('div', '');
+  const pick = el('div', 'project-tabs chart-pick');
+  const show = () => {
+    for (const b of pick.querySelectorAll('button')) b.classList.toggle('on', b.dataset.chart === projectChart);
+    box.replaceChildren(projectChart === 'weeks' ? weeksChart(r) : budgetChart(r));
+  };
+  for (const [k, t] of [['budget', T('Budgetverlauf', 'Budget progress')], ['weeks', T('Stunden pro Woche', 'Hours per week')]]) {
+    const b = button(t, '', () => { projectChart = k; show(); });
+    b.dataset.chart = k;
+    pick.append(b);
+  }
+  show();
+  return el('div', '', pick, box);
+}
+
+/** An SVG for a chart: its size, a maker of its elements, and the scale of hours up to max. */
+function chartFrame(label, max) {
   const W = 760, H = 240, L = 48, R = 16, Tp = 16, B = 28;
-  const max = Math.max(r.budget || 0, r.weeks.at(-1).total, 1) * 1.08;
-  const x = (i) => L + (r.weeks.length < 2 ? 0 : (i / (r.weeks.length - 1)) * (W - L - R));
-  const y = (h) => Tp + (1 - h / max) * (H - Tp - B);
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.setAttribute('class', 'budget-chart');
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', T(`Budgetverlauf: ${hoursFixed(r.all)} von ${hoursFixed(r.budget || 0)} Stunden`, `Budget progress: ${hoursFixed(r.all)} of ${hoursFixed(r.budget || 0)} hours`));
+  svg.setAttribute('aria-label', label);
   const mk = (tag, attrs, text) => { const n = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text !== undefined) n.textContent = text; svg.append(n); return n; };
-  // The scale: four steps, recessive.
+  const y = (h) => Tp + (1 - h / max) * (H - Tp - B);
   const step = Math.pow(10, Math.floor(Math.log10(max / 4)));
   const tick = [1, 2, 2.5, 5, 10].map((m) => m * step).find((s) => max / s <= 5) ?? step * 10;
   for (let v = 0; v <= max; v += tick) {
     mk('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' });
     mk('text', { x: L - 6, y: y(v) + 4, class: 'axis', 'text-anchor': 'end' }, Math.round(v).toLocaleString(LOCALE));
   }
-  // The months along the bottom, at their first week.
-  let lastMonth = '';
-  r.weeks.forEach((w, i) => {
+  const tip = el('div', 'chart-tip');
+  tip.hidden = true;
+  return { svg, mk, y, W, H, L, R, B, tip, box: el('div', 'chart-box', svg, tip) };
+}
+
+/** The months along the bottom of a chart, at the first week of each. */
+function monthTicks(f, weeks, x) {
+  let last = '';
+  weeks.forEach((w, i) => {
     // The week's Thursday says its month, as ISO weeks go.
     const m = new Date(`${mondayDate(w.week)}T12:00`);
     m.setDate(m.getDate() + 3);
     const key = `${m.getFullYear()}-${m.getMonth()}`;
-    if (key !== lastMonth) {
-      lastMonth = key;
-      mk('text', { x: x(i), y: H - 8, class: 'axis', 'text-anchor': 'middle' }, m.toLocaleDateString(LOCALE, { month: 'short' }));
+    if (key !== last) {
+      last = key;
+      f.mk('text', { x: x(i), y: f.H - 8, class: 'axis', 'text-anchor': 'middle' }, m.toLocaleDateString(LOCALE, { month: 'short' }));
     }
   });
-  if (r.budget) {
-    mk('line', { x1: L, x2: W - R, y1: y(r.budget), y2: y(r.budget), class: 'budget-line' });
-    mk('text', { x: W - R, y: y(r.budget) - 6, class: 'axis', 'text-anchor': 'end' }, T(`Budget ${hoursFixed(r.budget)} h`, `Budget ${hoursFixed(r.budget)} h`));
-  }
-  mk('polyline', { points: r.weeks.map((w, i) => `${x(i)},${y(w.total)}`).join(' '), class: 'spent-line' });
-  // Hover: a dot and the week's figures.
-  const dot = mk('circle', { r: 5, class: 'spent-dot', visibility: 'hidden' });
-  const tip = el('div', 'chart-tip');
-  tip.hidden = true;
-  const box = el('div', 'chart-box', svg, tip);
-  svg.addEventListener('pointermove', (e) => {
-    const rect = svg.getBoundingClientRect();
-    const px = ((e.clientX - rect.left) / rect.width) * W;
-    const i = Math.max(0, Math.min(r.weeks.length - 1, Math.round(((px - L) / (W - L - R)) * (r.weeks.length - 1))));
-    const w = r.weeks[i];
-    dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(w.total)); dot.setAttribute('visibility', 'visible');
-    tip.hidden = false;
-    tip.textContent = T(`KW ${w.week.slice(6)}/${w.week.slice(0, 4)}: ${hoursFixed(w.hours)} h · gesamt ${hoursFixed(w.total)} h`, `Week ${w.week.slice(6)}/${w.week.slice(0, 4)}: ${hoursFixed(w.hours)} h · total ${hoursFixed(w.total)} h`);
-    tip.style.left = `${(x(i) / W) * 100}%`;
+}
+
+const weekTip = (w) => T(`KW ${w.week.slice(6)}/${w.week.slice(0, 4)}: ${hoursFixed(w.hours)} h · gesamt ${hoursFixed(w.total)} h`,
+  `Week ${w.week.slice(6)}/${w.week.slice(0, 4)}: ${hoursFixed(w.hours)} h · total ${hoursFixed(w.total)} h`);
+
+/** The hours of each week as bars: thin, rounded at the top, a gap between. */
+function weeksChart(r) {
+  const max = Math.max(...r.weeks.map((w) => w.hours), 1) * 1.1;
+  const f = chartFrame(T('Stunden pro Woche', 'Hours per week'), max);
+  const n = r.weeks.length, span = (f.W - f.L - f.R) / n, bw = Math.max(2, Math.min(28, span - 2));
+  const x = (i) => f.L + span * i + span / 2;
+  const bars = r.weeks.map((w, i) => {
+    const top = f.y(w.hours), base = f.y(0);
+    const rr = Math.min(4, bw / 2, base - top);
+    const d = w.hours > 0 ? `M${x(i) - bw / 2},${base} V${top + rr} Q${x(i) - bw / 2},${top} ${x(i) - bw / 2 + rr},${top} H${x(i) + bw / 2 - rr} Q${x(i) + bw / 2},${top} ${x(i) + bw / 2},${top + rr} V${base} Z` : '';
+    return f.mk('path', { d, class: 'week-bar' });
   });
-  svg.addEventListener('pointerleave', () => { dot.setAttribute('visibility', 'hidden'); tip.hidden = true; });
-  return el('div', '', el('h3', '', T('Budgetverlauf', 'Budget progress')), box);
+  monthTicks(f, r.weeks, x);
+  f.svg.addEventListener('pointermove', (e) => {
+    const rect = f.svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(n - 1, Math.floor((((e.clientX - rect.left) / rect.width) * f.W - f.L) / span)));
+    bars.forEach((b, j) => b.classList.toggle('on', j === i));
+    f.tip.hidden = false;
+    f.tip.textContent = weekTip(r.weeks[i]);
+    f.tip.style.left = `${(x(i) / f.W) * 100}%`;
+  });
+  f.svg.addEventListener('pointerleave', () => { bars.forEach((b) => b.classList.remove('on')); f.tip.hidden = true; });
+  return f.box;
+}
+
+/** The hours week by week, added up, against the budget: one line and the budget as a rule. */
+function budgetChart(r) {
+  const max = Math.max(r.budget || 0, r.weeks.at(-1).total, 1) * 1.08;
+  const f = chartFrame(T(`Budgetverlauf: ${hoursFixed(r.all)} von ${hoursFixed(r.budget || 0)} Stunden`, `Budget progress: ${hoursFixed(r.all)} of ${hoursFixed(r.budget || 0)} hours`), max);
+  const n = r.weeks.length;
+  const x = (i) => f.L + (n < 2 ? 0 : (i / (n - 1)) * (f.W - f.L - f.R));
+  monthTicks(f, r.weeks, x);
+  if (r.budget) {
+    f.mk('line', { x1: f.L, x2: f.W - f.R, y1: f.y(r.budget), y2: f.y(r.budget), class: 'budget-line' });
+    f.mk('text', { x: f.W - f.R, y: f.y(r.budget) - 6, class: 'axis', 'text-anchor': 'end' }, `Budget ${hoursFixed(r.budget)} h`);
+  }
+  f.mk('polyline', { points: r.weeks.map((w, i) => `${x(i)},${f.y(w.total)}`).join(' '), class: 'spent-line' });
+  // Hover: a dot and the week's figures.
+  const dot = f.mk('circle', { r: 5, class: 'spent-dot', visibility: 'hidden' });
+  f.svg.addEventListener('pointermove', (e) => {
+    const rect = f.svg.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * f.W;
+    const i = Math.max(0, Math.min(n - 1, Math.round(((px - f.L) / (f.W - f.L - f.R)) * (n - 1))));
+    dot.setAttribute('cx', x(i)); dot.setAttribute('cy', f.y(r.weeks[i].total)); dot.setAttribute('visibility', 'visible');
+    f.tip.hidden = false;
+    f.tip.textContent = weekTip(r.weeks[i]);
+    f.tip.style.left = `${(x(i) / f.W) * 100}%`;
+  });
+  f.svg.addEventListener('pointerleave', () => { dot.setAttribute('visibility', 'hidden'); f.tip.hidden = true; });
+  return f.box;
 }
 
 /** The Monday of an ISO week "2026-W49", as a day: 2026-11-30. */
@@ -3355,7 +3417,7 @@ function renderProjects(cfg) {
   }
   if (!(cfg.Tasks || []).length) tasks.append(el('span', 'muted', T('Noch keine Tätigkeiten: unter „Tätigkeiten“ anlegen.', 'No tasks yet: add them under “Tasks”.')));
   const fields = PROJECT_FIELDS.map((f) => field(p, f));
-  const remove = button(T('Projekt entfernen', 'Remove project'), 'link danger', async () => {
+  const remove = button(`× ${T('Projekt entfernen', 'Remove project')}`, 'link danger', async () => {
     if (!(await ask(T(`${projectName(p)} entfernen? Mit Buchungen geht das nicht – dann archivieren.`, `Remove ${projectName(p)}? Not with bookings – archive it then.`), { yes: T('Entfernen', 'Remove') }))) return;
     cfg.Projects.splice(projectOpen, 1);
     projectOpen = -1;

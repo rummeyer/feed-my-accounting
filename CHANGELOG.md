@@ -15,7 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   booking ends. *Edit* opens it for a booking, with *Delete*; *Lock the week*. Beneath, the week by project and task, and the projects:
   number, name, client, tasks, and what the invoice says. *Projects* as in Harvest: the list by client with
   budgets, a project's page with its hours against the budget, invoiced and uninvoiced, the budget's
-  progress week by week, the hours by task and by employee; its time and budget. *Tasks*: one list
+  progress week by week or the hours per week as bars, the budget left, the hours and their
+  amounts by task and by employee; its time and budget. *Tasks*: one list
   all projects pick from. *Hours from: Time tracking* on *Clients* makes the
   work log and the invoice from these bookings, as from Harvest's; once invoiced, they are locked.
 - **On the phone as an app**: added to the home screen, the web interface opens full screen with
@@ -34,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Tabs in the order Closing, Schedule, Receipts, Travel, Clients, Invoice, Time tracking, Log,
+  Settings; the schedule's customer invoice is *Kundenrechnung Entwurf*, the invoice card's
+  button *Create draft* — the hours come from Harvest or Time tracking.
 - **Item, text, rate, article and order number belong to the project**, no longer to the client:
   a client's are moved to a project of its own by themselves.
 - **Switches say aktiviert**: *rclone aktiviert*, *Paperless aktiviert*, *Pushover aktiviert* —
@@ -43,6 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The invoice written with DATEV takes item, text, rate, article and order number from the
+  client's project too, as sevDesk's draft does: they had moved there from *Clients*.
 - **Times in the server's zone**: on a phone abroad the page showed the schedule's times in the
   phone's zone — 01:00 in Miami for 7:00 at home. Now always as the server means them.
 - **A fault in the page shown**: a script error stopped the page half drawn, the closing empty,
