@@ -1214,9 +1214,9 @@ function sendWithProgress(path, form, working) {
     bar.hidden = !done;
     ok.hidden = false;
     ok.focus();
-    const close = () => { dialog.close(); bar.hidden = false; resolve(); };
+    const close = () => { dialog.removeEventListener('cancel', close); dialog.close(); bar.hidden = false; resolve(); };
     ok.onclick = close;
-    dialog.addEventListener('cancel', close, { once: true });
+    dialog.addEventListener('cancel', close);
   });
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
