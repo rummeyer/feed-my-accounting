@@ -857,6 +857,20 @@ date, from and to, client, `[number] project`, task, employee, note, hours. No H
 needed. Once the invoice is issued (or the draft made in sevDesk), the month's bookings are marked
 invoiced and locked. A month without bookings counts as *no hours*, as with Harvest.
 
+Getting started:
+
+1. *Time tracking › Tasks*: the tasks you book on (Analysis, Meeting, …).
+2. *Time tracking › Projects › + New project*: number and name (`[0042] Name` in the work log),
+   client, time from and to, budget in hours, its tasks, and what the invoice says — item, text
+   beneath, hourly rate, article and order number. Save.
+3. *Clients › The month's invoice*: *Hours from: Time tracking*. Save — the tab shows from then on.
+4. *Time tracking › Timesheet*: *+ Track time* for each piece of work, *from* and *to*; *Lock the
+   week* once it is done.
+5. At the month's end the invoice as ever — *Create draft* (sevDesk) or *Issue & send* (DATEV), or
+   the schedule's *Customer invoice draft*. The bookings taken are marked invoiced.
+
+Back to Harvest: *Hours from: Harvest* again; the bookings stay, unused.
+
 The bookings are kept beside the configuration in `feed-my-accounting-times.json`; the projects in
 `config.yaml` (`projects:`, the tasks in `tasks:`). Switching from Harvest is done by hand: *Hours from* on *Clients*, from the first month booked here. The *Time tracking* tab is shown only then.
 What is invoiced — item, text, rate, article and order number — the client does not hold; it
@@ -870,10 +884,13 @@ With sevDesk the article number picks sevDesk's article, and its price is sevDes
 ### The client's fields in sevDesk
 
 sevDesk keeps its own contacts and products: the draft is put together from those, and the
-client's fields on *Settings › Clients* only say which to take. The invoice written here (with
-DATEV) has no such store, so it takes everything from the client's fields.
+fields here only say which to take. The invoice written here (with DATEV) has no such store, so it
+takes everything from them. Name, address, VAT ID, e-mail and payment days are the client's (on
+*Clients*); item, text, rate, article and order number are the invoice details — on *Invoice ›
+Invoice details* with the hours from Harvest, on the project with the hours from *Time tracking*.
+*Client in Harvest* (on the invoice details) is the client's name in Harvest, if it differs.
 
-| Field on *Clients* | sevDesk draft | Invoice written here |
+| Field | sevDesk draft | Invoice written here |
 |---|---|---|
 | Name (`name`) | Typed into sevDesk's contact search (*Person oder Organisation*); the suggestion named exactly so is taken (case and spaces aside), else the one only that holds the name. None, or several alike: no draft, an error instead. sevDesk then fills in the address, VAT ID and terms of that contact. | The buyer's name |
 | Address, VAT ID (`street`, `zip`, `city`, `vatId`) | not used — from sevDesk's contact | Buyer's address and VAT ID |

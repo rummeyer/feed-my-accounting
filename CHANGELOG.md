@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-08
+
 ### Changed
 
 - **Amounts written alike everywhere**, with thousands separators: 88.375,00 € (in English
@@ -14,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Code tidied: the month's report from Harvest and from Zeiterfassung made by one function; the
   week of a day worked out only on the server (the page asks for a day); the project page and the
   task list draw only their own part of the settings, not all of them.
+
+### Documentation
+
+- Screenshots taken anew (amounts with thousands separators, the booking dialog); README: getting
+  started with *Time tracking* step by step, and the invoice's fields where they are now kept.
 
 ## [2.1.0] - 2026-12-08
 
