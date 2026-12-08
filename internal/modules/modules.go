@@ -82,7 +82,7 @@ func TravelConfig(cfg *config.Config) (travelexpense.Config, error) {
 		}
 	}
 	tc := travelexpense.Config{
-		Mail:             ledger.LedgerMail(cfg),
+		Mail:             archive.BelegeMail(cfg), // stored and to Paperless as the other receipts
 		Employee:         cfg.Staff.Current,
 		Clients:          clients,
 		ChristmasWeekOff: te.ChristmasWeekOff,

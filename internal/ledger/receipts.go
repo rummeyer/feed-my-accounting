@@ -43,6 +43,11 @@ func MonthReceipts(ac config.ArchiveConfig, month time.Time) ([]email.Attachment
 	defer cancel()
 	ArchiveLog.Printf("Fetching the receipts of %s from \"%s://%s\"...", month.Format("01/2006"), ac.Remote, folder)
 	out, err := exec.CommandContext(ctx, "rclone", append(append([]string{"copy"}, include...), ac.Remote+":"+folder, dir)...).CombinedOutput()
+	// rclone's code for a folder not found: the month's not made yet, nothing in it.
+	if exit := (*exec.ExitError)(nil); errors.As(err, &exit) && exit.ExitCode() == 3 {
+		ArchiveLog.Printf("No folder for %s in the storage yet", month.Format("01/2006"))
+		return nil, nil
+	}
 	if err != nil {
 		return nil, fmt.Errorf("rclone copy from %s:%s: %v: %s (if it wants a new login: rclone config reconnect %s:)", ac.Remote, folder, err, LastLine(string(out)), ac.Remote)
 	}

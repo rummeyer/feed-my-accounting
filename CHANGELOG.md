@@ -54,6 +54,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Travel expenses into the storage**: mailed, they were neither copied to the storage (rclone)
+  nor queued for Paperless, as the other receipts are. Now they are.
+- **A month's folder not made yet** in the storage (early in the month) was taken for the storage
+  not reached: the receipts filed by hand were not looked for, and the page warned. Now it is an
+  empty month.
+- With the hours from Harvest the *Time tracking* tab no longer shows for a moment on loading.
 - The invoice written with DATEV takes item, text, rate, article and order number from the
   client's project too, as sevDesk's draft does: they had moved there from *Clients*.
 - **Times in the server's zone**: on a phone abroad the page showed the schedule's times in the

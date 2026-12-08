@@ -752,6 +752,12 @@ func Send(cfg Config, year int, month time.Month, r *Result, again bool) error {
 			logger.Printf("WARNING: sent, but not noted as sent: %v", err)
 		}
 	}
+	// Mailed: kept in the storage and Paperless too, as the other receipts.
+	if cfg.Mail.Archive != nil {
+		if err := cfg.Mail.Archive("Reisekosten", attachments); err != nil {
+			return fmt.Errorf("sent by mail; rclone: %w", err)
+		}
+	}
 	return nil
 }
 
