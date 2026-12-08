@@ -438,6 +438,15 @@
     </div>
   </dialog>
 
+  <!-- Sending a receipt brought by hand: the upload's share, then the sending, then the answer. -->
+  <dialog id="progress" class="ask">
+    <p id="progress-text" class="ask-text"></p>
+    <progress id="progress-bar" max="100"></progress>
+    <div class="live-row end">
+      <button type="button" id="progress-ok" class="strong" hidden>OK</button>
+    </div>
+  </dialog>
+
   <dialog id="live" class="live">
     <p id="live-reason" class="live-reason"></p>
     <!-- The page itself: a click on it clicks there, and the keyboard types into it — through an

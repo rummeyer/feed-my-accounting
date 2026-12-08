@@ -105,6 +105,11 @@ func TestToPDF(t *testing.T) {
 	if same, _ := ToPDF(pdf); !bytes.Equal(same, pdf) {
 		t.Error("a PDF changed")
 	}
+	// The same photo again, later: the same PDF, so that it is known as sent.
+	time.Sleep(1100 * time.Millisecond)
+	if again, _ := ToPDF(buf.Bytes()); !bytes.Equal(again, pdf) {
+		t.Error("the same photo, another PDF")
+	}
 	if _, err := ToPDF([]byte("hello")); err != ErrKind {
 		t.Errorf("text: %v", err)
 	}

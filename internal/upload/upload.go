@@ -30,6 +30,9 @@ const MaxSize = 20 << 20
 // ErrKind is a file neither a PDF nor a photo.
 var ErrKind = errors.New("nur PDF, JPEG oder PNG")
 
+// fixedDate is the photo's PDF's date of making: any fixed one.
+var fixedDate = time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+
 // ToPDF is the file as a PDF: a PDF as it is, a photo (JPEG, PNG) on an A4 page of its own,
 // as large as fits.
 func ToPDF(data []byte) ([]byte, error) {
@@ -42,7 +45,15 @@ func ToPDF(data []byte) ([]byte, error) {
 		return nil, ErrKind
 	}
 	tp := map[string]string{"jpeg": "JPG", "png": "PNG"}[kind]
-	doc := pdfdoc.New(func(p *fpdf.Fpdf) { p.SetMargins(10, 10, 10); p.SetAutoPageBreak(false, 10) })
+	// The same photo always the same PDF, byte for byte — no time of making in it — so that one
+	// uploaded twice is known as sent.
+	doc := pdfdoc.New(func(p *fpdf.Fpdf) {
+		p.SetMargins(10, 10, 10)
+		p.SetAutoPageBreak(false, 10)
+		p.SetCatalogSort(true)
+		p.SetCreationDate(fixedDate)
+		p.SetModificationDate(fixedDate)
+	})
 	opts := fpdf.ImageOptions{ImageType: tp, ReadDpi: false}
 	doc.RegisterImageOptionsReader("receipt", opts, bytes.NewReader(data))
 	if err := doc.Error(); err != nil {

@@ -16,6 +16,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Website: *Buy now* goes to Stripe's payment page, once its payment link is set; the e-invoice
   duty (2025 receive, 2027/2028 send) said where the invoice is.
 
+### Changed
+
+- **A receipt brought by hand is sent in a progress window**: the upload's
+  share in per cent, then the converting and sending, then the answer or the error,
+  until OK — instead of a short notice at the bottom.
+
+### Fixed
+
+- **The same photo uploaded twice went twice**: its PDF carried the time it was made,
+  so each upload was another file. The PDF of a photo is now the same, byte for
+  byte, and the second upload is refused as sent.
+
 ## [2.1.1] - 2026-12-08
 
 ### Changed

@@ -492,6 +492,7 @@ dialog.ask {
   box-shadow: 4px 4px 0 var(--rule);
 }
 dialog.ask::backdrop { background: rgb(0 0 0 / 0.45); }
+#progress-bar { width: 100%; height: 10px; margin: 8px 0 4px; accent-color: var(--headline); }
 .ask-text { margin: 0 0 6px; white-space: pre-line; line-height: 1.5; }
 .live-reason { font-weight: 600; color: var(--headline); margin: 0 0 8px; font-size: 0.9em; }
 /* The page as large as the window has room for with the line above and the row beneath it:

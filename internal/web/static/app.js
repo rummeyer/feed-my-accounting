@@ -1196,6 +1196,50 @@ $('travel-send').addEventListener('click', async () => {
 
 // ── A receipt brought by hand ──────────────────────────────────────────────
 
+/**
+ * Posts form to path as api() does, the progress window showing the upload's share and then the
+ * server's work; it stays open with the answer, or the error, until OK.
+ */
+function sendWithProgress(path, form, working) {
+  const dialog = $('progress'), bar = $('progress-bar'), text = $('progress-text'), ok = $('progress-ok');
+  const show = (t, v) => { text.textContent = t; if (v === undefined) bar.removeAttribute('value'); else bar.value = v; };
+  ok.hidden = true;
+  show(T('Hochladen … 0 %', 'Uploading … 0 %'), 0);
+  dialog.showModal();
+  const cancel = (e) => e.preventDefault(); // no Escape while it runs
+  dialog.addEventListener('cancel', cancel);
+  const finish = (t, done) => new Promise((resolve) => {
+    dialog.removeEventListener('cancel', cancel);
+    show(t, done ? 100 : 0);
+    bar.hidden = !done;
+    ok.hidden = false;
+    ok.focus();
+    const close = () => { dialog.close(); bar.hidden = false; resolve(); };
+    ok.onclick = close;
+    dialog.addEventListener('cancel', close, { once: true });
+  });
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', path);
+    xhr.setRequestHeader('X-Lang', LANG);
+    xhr.upload.onprogress = (e) => {
+      if (!e.lengthComputable) return;
+      const pct = Math.round(e.loaded * 100 / e.total);
+      show(T(`Hochladen … ${pct} %`, `Uploading … ${pct} %`), pct);
+    };
+    xhr.upload.onload = () => show(working);
+    xhr.onload = async () => {
+      if (xhr.status === 401) { location.href = '/login'; return; }
+      let data = {};
+      try { data = JSON.parse(xhr.responseText); } catch { /* no JSON */ }
+      if (xhr.status >= 200 && xhr.status < 300) { await finish(T(`Gesendet: ${data.name}`, `Sent: ${data.name}`), true); resolve(data); }
+      else { const err = new Error(data.error || `HTTP ${xhr.status}`); await finish(err.message, false); reject(err); }
+    };
+    xhr.onerror = async () => { const err = new Error(T('Keine Verbindung zum Server', 'No connection to the server')); await finish(err.message, false); reject(err); };
+    xhr.send(form);
+  });
+}
+
 // Uploaded: a PDF or a photo, who issued it and its date; sent the other receipts' ways at Senden.
 let receiptFile = null;
 function takeReceipt(file) {
@@ -1219,16 +1263,15 @@ $('receipt-form').addEventListener('submit', async (e) => {
   const button = e.submitter;
   button.disabled = true;
   try {
-    const r = await api('POST', '/api/receipts/upload', form);
-    tell(T(`Gesendet: ${r.name}`, `Sent: ${r.name}`));
+    await sendWithProgress('/api/receipts/upload', form, T(`Umwandeln und senden an ${mailTo()} …`, `Converting and sending to ${mailTo()} …`));
     receiptFile = null;
     $('receipt-file').value = '';
     $('receipt-camera').value = '';
     $('receipt-issuer').value = '';
     $('receipt-date').value = isoDay(new Date());
     $('receipt-drop-text').textContent = T('PDF oder Foto hierher ziehen oder auswählen', 'Drop a PDF or photo here or choose it');
-  } catch (err) {
-    tell(err.message);
+  } catch {
+    // shown in the progress window
   } finally {
     button.disabled = false;
   }
