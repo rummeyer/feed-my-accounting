@@ -101,6 +101,8 @@
   .plan.main { border: 2px solid var(--ink); box-shadow: 6px 6px 0 #cfcfca; }
   .plan h4 { font: 600 13px var(--mono); letter-spacing: .22em; text-transform: uppercase; margin: 0 0 6px; }
   .plan .price { font-size: 30px; font-weight: 700; margin: 4px 0 14px; letter-spacing: -.01em; }
+  .plan .price s { font-size: 20px; font-weight: 400; opacity: .5; margin-left: 8px; }
+  .plan .offer { display: inline-block; align-self: flex-start; width: fit-content; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border: 1px solid currentColor; margin-bottom: 6px; }
   .plan .price .per { display: block; font-size: 13px; font-weight: 400; letter-spacing: 0; opacity: .7; margin-top: 2px; }
   .plan ul { padding-left: 18px; margin: 0 0 22px; color: #3a3d42; flex: 1; }
   .plan .btn { align-self: flex-start; }
@@ -315,11 +317,13 @@ sudo systemctl enable --now feed-my-accounting</pre>
         </div>
         <div class="plan main">
           <h4><span lang="de">Geschäftlich</span><span lang="en">Business</span></h4>
-          <div class="price">149 €<span class="per"><span lang="de">einmalig je Unternehmen, zzgl. USt.</span><span lang="en">once per company, plus VAT</span></span></div>
+          <div class="offer"><span lang="de">Einführungsangebot</span><span lang="en">Introductory offer</span></div>
+          <div class="price">99 €<s>149 €</s><span class="per"><span lang="de">einmalig je Unternehmen, zzgl. USt. – solange Version 2 aktuell ist</span><span lang="en">once per company, plus VAT – while version 2 is current</span></span></div>
           <ul>
             <li><span lang="de">Freiberufler, Selbstständige, GmbHs</span><span lang="en">Freelancers, self-employed, companies</span></li>
             <li><span lang="de">Für die eigene Buchhaltung oder die der Mandanten</span><span lang="en">For your own books or your clients'</span></li>
             <li><span lang="de">Keine Laufzeit, kein Abo</span><span lang="en">No term, no subscription</span></li>
+            <li><span lang="de">Alle Updates der Version 2.x inklusive; ab 3.0 eine neue Lizenz</span><span lang="en">All 2.x updates included; from 3.0 on a new license</span></li>
           </ul>
           <a class="btn dark" href="mailto:oliver@rummeyer.com?subject=feed-my-accounting%20%E2%80%93%20Lizenzanfrage"><span lang="de">Lizenz anfragen</span><span lang="en">Get a license</span></a>
         </div>
