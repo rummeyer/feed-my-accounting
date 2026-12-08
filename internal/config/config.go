@@ -46,7 +46,7 @@ type Client struct {
 	Email       string  `yaml:"email,omitempty"`    // the invoice goes there
 	CC          string  `yaml:"cc,omitempty"`       // and in copy there, several with commas
 	VATID       string  `yaml:"vatId,omitempty"`    // USt-IdNr.
-	BuyerRef    string  `yaml:"buyerRef,omitempty"` // Leitweg-ID or the client's reference (BT-10)
+	BuyerRef    string  `yaml:"buyerRef,omitempty"` // read only: now the order number of the invoice details
 	OrderRef    string  `yaml:"orderRef,omitempty"` // the client's order number (BT-13)
 	ArticleNo   string  `yaml:"articleNo,omitempty"`
 	Item        string  `yaml:"item,omitempty"`     // the position's name: "Beratung"
@@ -610,6 +610,7 @@ func ReadConfig(path string) (*Config, error) {
 	invoiceClient(&cfg)
 	clientsToProjects(&cfg)
 	harvestFields(&cfg)
+	buyerRefToOrder(&cfg)
 	taskList(&cfg)
 	receiptsAddresses(&cfg)
 	naming.Use(cfg.Naming)

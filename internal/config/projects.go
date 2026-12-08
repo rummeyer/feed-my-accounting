@@ -128,6 +128,27 @@ func harvestFields(cfg *Config) {
 	}
 }
 
+// buyerRefToOrder moves a client's buyer reference (Leitweg-ID) to the order number, where that is
+// empty — of the invoice details and of the client's projects: one number, given per order.
+func buyerRefToOrder(cfg *Config) {
+	for i := range cfg.TravelExpense.Clients {
+		c := &cfg.TravelExpense.Clients[i]
+		ref := strings.TrimSpace(c.BuyerRef)
+		if ref == "" {
+			continue
+		}
+		if h := &cfg.HarvestInvoice; strings.TrimSpace(h.ClientID) == strings.TrimSpace(c.ID) && h.OrderRef == "" {
+			h.OrderRef = ref
+		}
+		for j := range cfg.Projects {
+			if p := &cfg.Projects[j]; strings.TrimSpace(p.Client) == strings.TrimSpace(c.ID) && p.OrderRef == "" {
+				p.OrderRef = ref
+			}
+		}
+		c.BuyerRef = ""
+	}
+}
+
 // clientsToProjects moves what a client's invoice said of the work — the position, its text and
 // number, the rate, the order number — to a project of its own: what is invoiced belongs to the
 // order, the client keeps its address. Done once, for a client with none of its projects yet.

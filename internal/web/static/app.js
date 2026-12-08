@@ -2557,7 +2557,6 @@ function renderStaff(cfg) {
 const INVOICE_FIELDS = [
   ['Street', T('Straße', 'Street')], ['Zip', T('PLZ', 'Postcode')], ['City', T('Ort', 'City')], ['VATID', T('USt-IdNr.', 'VAT ID')],
   ['Email', T('Rechnung an (E-Mail)', 'Invoice to (email)')], ['CC', T('Kopie an (mehrere mit Komma)', 'Copy to (several with commas)')],
-  ['BuyerRef', T('Käuferreferenz / Leitweg-ID', 'Buyer reference / Leitweg-ID')],
   ['PaymentDays', T('Zahlungsziel (Tage)', 'Payment terms (days)'), 'number', 30],
   ['Harvest', T('Name in Harvest', 'Name in Harvest'), 'shadow', 'Name'],
 ];
@@ -2637,15 +2636,22 @@ $('customers-template').addEventListener('click', async (e) => {
       cfg.TravelExpense.Clients.push(c);
     }
     for (const [k, v] of [['Name', b2.name], ['Street', b2.street], ['Zip', b2.zip], ['City', b2.city], ['VATID', b2.vatId], ['Email', b2.email],
-      ['BuyerRef', t.buyerRef], ['PaymentDays', t.paymentDays]]) fill(c, k, v);
+      ['PaymentDays', t.paymentDays]]) fill(c, k, v);
     // What was invoiced: to the client's project, one made if it has none.
     cfg.Projects ??= [];
-    let p = c.ID ? cfg.Projects.find((x) => x.Client === c.ID && !x.Archived) : null;
-    if (!p) {
-      p = { Name: t.itemName || b2.name || '', Client: c.ID || '', Tasks: [] };
-      cfg.Projects.push(p);
+    // From Harvest to the invoice details on Rechnung, from Zeiterfassung to the project. The
+    // order number is the buyer reference (Leitweg-ID) too.
+    let p;
+    if (cfg.HarvestInvoice?.Source === 'timesheet') {
+      p = c.ID ? cfg.Projects.find((x) => x.Client === c.ID && !x.Archived) : null;
+      if (!p) {
+        p = { Name: t.itemName || b2.name || '', Client: c.ID || '', Tasks: [] };
+        cfg.Projects.push(p);
+      }
+    } else {
+      p = (cfg.HarvestInvoice ??= {});
     }
-    for (const [k, v] of [['OrderRef', t.orderRef], ['ArticleNo', t.articleNo], ['Item', t.itemName], ['ItemText', t.description], ['Rate', t.price / 100]]) fill(p, k, v);
+    for (const [k, v] of [['OrderRef', t.orderRef || t.buyerRef], ['ArticleNo', t.articleNo], ['Item', t.itemName], ['ItemText', t.description], ['Rate', t.price / 100]]) fill(p, k, v);
     if (b2.country && b2.country !== 'DE') fill(c, 'Country', b2.country);
     renderSettings();
     refreshSave();

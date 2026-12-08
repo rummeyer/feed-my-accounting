@@ -179,7 +179,7 @@ func Build(cfg *config.Config, d *Draft, number string, issued time.Time) (einvo
 		Seller: einvoice.Party{Name: co.Name, Street: co.Street, Zip: co.Zip, City: co.City, Country: co.Country, Contact: co.Contact,
 			Phone: co.Phone, Email: co.Email, Web: co.Web, VATID: co.VATID, TaxNo: co.TaxNo, Register: co.Register, Managers: co.Managers},
 		Buyer:      einvoice.Party{Name: c.Name, Contact: c.Name, Street: c.Street, Zip: c.Zip, City: c.City, Country: c.Country, Email: c.Email, VATID: c.VATID}, // the contact by its name, as sevDesk had it
-		BuyerRef:   firstOf(c.BuyerRef, c.OrderRef),
+		BuyerRef:   c.OrderRef,                                                                                                                                    // the order number is the buyer reference too
 		OrderRef:   c.OrderRef,
 		VATPercent: 19,
 		Bank:       einvoice.Bank{Name: co.BankName, IBAN: co.IBAN, BIC: co.BIC},

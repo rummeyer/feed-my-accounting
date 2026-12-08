@@ -52,3 +52,17 @@ func TestTaskList(t *testing.T) {
 		t.Errorf("%v", cfg.Tasks)
 	}
 }
+
+// A client's buyer reference (Leitweg-ID) becomes the order number where that is empty: one
+// number, given per order.
+func TestBuyerRefToOrder(t *testing.T) {
+	cfg := &Config{
+		TravelExpense: TravelExpenseConfig{Clients: []Client{{ID: "1", BuyerRef: "991-12345-67"}}},
+		Projects:      []Project{{ID: "p1", Client: "1"}, {ID: "p2", Client: "1", OrderRef: "4500012345"}},
+	}
+	cfg.HarvestInvoice.ClientID = "1"
+	buyerRefToOrder(cfg)
+	if cfg.HarvestInvoice.OrderRef != "991-12345-67" || cfg.Projects[0].OrderRef != "991-12345-67" || cfg.Projects[1].OrderRef != "4500012345" || cfg.TravelExpense.Clients[0].BuyerRef != "" {
+		t.Errorf("%+v %+v %+v", cfg.HarvestInvoice.OrderRef, cfg.Projects, cfg.TravelExpense.Clients[0])
+	}
+}

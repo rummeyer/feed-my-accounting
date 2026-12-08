@@ -35,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **No buyer reference of its own**: the order number is the buyer reference (Leitweg-ID, BT-10)
+  too — one number, given per order. A client's `buyerRef` moves to the order number where that
+  is empty.
 - **Time tracking only when used**: its tab is shown only with *Hours from: Time tracking*.
   With Harvest nothing of it is used: what the invoice says of the work — item, article, rate,
   order number, text — is under *Invoice › Invoice details*, taken once from the project.
