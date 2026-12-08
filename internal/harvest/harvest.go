@@ -27,6 +27,9 @@ type Config struct {
 	Harvest      HarvestAPI    `yaml:"harvest"`
 	SevDesk      SevDeskConfig `yaml:"sevdesk"`
 	Month        time.Time     // the month to invoice; zero is the current one
+	// Entries, if set, are the month's bookings from elsewhere — Zeiten — instead of the Harvest
+	// API's: from and to the month's first and last day. No budgets then, nor Harvest's account.
+	Entries func(from, to time.Time) ([]Entry, error)
 }
 
 // hoursPerWorkday are the hours a workday has at least.
@@ -170,6 +173,9 @@ func WorkLogOnly(cfg Config) (*pdfdoc.Document, error) {
 // monthReport is the month's report from the Harvest API — the client's hours in it — and its
 // work log. Before the sevDesk check, which is slower, so that an empty month stops early.
 func monthReport(cfg Config) (*ReportData, *pdfdoc.Document, error) {
+	if cfg.Entries != nil {
+		return ownReport(cfg)
+	}
 	if cfg.Harvest.Token == "" {
 		return nil, nil, fmt.Errorf("no Harvest API token: set harvest.token")
 	}
@@ -238,6 +244,42 @@ func monthReport(cfg Config) (*ReportData, *pdfdoc.Document, error) {
 		company = account.Name
 	}
 	data, err := WorkLog(company, cfg.Harvest.Logo, report.PeriodFrom, report.PeriodTo, entries, ours)
+	if err != nil {
+		return nil, nil, fmt.Errorf("making the work log: %w", err)
+	}
+	log := &pdfdoc.Document{Filename: WorkLogName(from, ""), Data: data}
+	logger.Printf("Work log: %s, %d KB", log.Filename, (len(data)+1023)/1024)
+	return report, log, nil
+}
+
+// ownReport is the month's report from the bookings given — Zeiten's — and its work log, as
+// Harvest's would be: no budgets, the company as set.
+func ownReport(cfg Config) (*ReportData, *pdfdoc.Document, error) {
+	month := cfg.Month
+	if month.IsZero() {
+		month = time.Now()
+	}
+	from := time.Date(month.Year(), month.Month(), 1, 0, 0, 0, 0, time.Local)
+	report := &ReportData{PeriodFrom: from, PeriodTo: from.AddDate(0, 1, -1), ClientName: cfg.SevDesk.ClientName}
+	if report.ClientName == "" {
+		return nil, nil, errors.New("no client: choose the invoice's client on Kunden")
+	}
+	entries, err := cfg.Entries(report.PeriodFrom, report.PeriodTo)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(entries) == 0 {
+		return nil, nil, fmt.Errorf("no bookings for %q in %s on Zeiten: %w", report.ClientName, from.Format("01/2006"), ErrNoHours)
+	}
+	for _, e := range entries {
+		report.TotalHours += e.Hours
+	}
+	logger.Printf("Period: %s – %s, %d bookings on Zeiten, %.2f hours", report.PeriodFrom.Format("02.01.2006"), report.PeriodTo.Format("02.01.2006"), len(entries), report.TotalHours)
+	if days := bookedDays(entries); days > 0 && report.TotalHours < float64(days*hoursPerWorkday) {
+		logger.Printf("WARNING: %.2f hours, fewer than %d days booked × %d h = %d h: check the bookings on Zeiten",
+			report.TotalHours, days, hoursPerWorkday, days*hoursPerWorkday)
+	}
+	data, err := WorkLog(cfg.Harvest.Company, cfg.Harvest.Logo, report.PeriodFrom, report.PeriodTo, entries, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("making the work log: %w", err)
 	}

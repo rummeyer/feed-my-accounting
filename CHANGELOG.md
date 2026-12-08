@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Times**: time tracking built in, a tab of its own, instead of [Harvest](https://www.getharvest.com/).
+  A week at a time with ‹ › (arrow keys, a swipe), the seven days with their hours, one row to book
+  in — from, to, project, task, note; *From* starts where the day's last booking ends. Edit and
+  delete in the row; *Lock the week*. Beneath, the week by project and task, and the projects:
+  number, name, client, tasks, and what the invoice says. *Hours from: Times* on *Clients* makes the
+  work log and the invoice from these bookings, as from Harvest's; once invoiced, they are locked.
 - **On the phone as an app**: added to the home screen, the web interface opens full screen with
   its own icon and name (a web app manifest, icons of 192 and 512 pixels). On a narrow screen the
   picture at the top is smaller and the lists wrap beneath.
@@ -25,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Item, text, rate, article and order number belong to the project**, no longer to the client:
+  a client's are moved to a project of its own by themselves.
 - **Switches say aktiviert**: *rclone aktiviert*, *Paperless aktiviert*, *Pushover aktiviert* —
   as the new ticks on *Receipts* (before: *… benutzen*, *Per Pushover benachrichtigen*).
 - **Closing without the sources not used**: a source the schedule does not run and with nothing

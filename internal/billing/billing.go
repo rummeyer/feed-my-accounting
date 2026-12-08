@@ -363,6 +363,10 @@ func Issue(cfg *config.Config, configPath string) (Issued, error) {
 		}
 	}
 	mu.Unlock()
+	// Its bookings on Zeiten locked: invoiced.
+	if err := modules.MarkInvoiced(cfg, month, number); err != nil {
+		Log.Printf("WARNING: Zeiten: %v", err)
+	}
 	Log.Printf("Invoice %s issued: %s, %s", number, c.Name, einvoice.Euro(inv.Gross()))
 	return Send(cfg, number)
 }

@@ -603,3 +603,38 @@ details.client h4 { font-size: 11px; letter-spacing: 2px; text-transform: upperc
 ul.rows.billing-issued li { flex-wrap: wrap; align-items: center; }
 ul.rows.billing-issued .ways { color: var(--muted); }
 .signature-box > button { margin: 2px 0 12px; }
+
+/* Zeiten: the week as a strip of days, a booking in one row, the week by project. */
+.times-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: -4px 0 8px; }
+.times-top label { font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.week-strip { display: grid; grid-template-columns: repeat(7, 1fr) 1.15fr; border: 1px solid var(--rule); touch-action: pan-y; }
+.week-strip > button, .week-strip > .week-total {
+  box-shadow: none; border: 0; border-right: 1px dotted var(--rule); background: none; padding: 8px 10px; text-align: left;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase;
+}
+.week-strip b { display: block; font-size: 16px; letter-spacing: 0; color: var(--headline); margin-top: 2px; }
+.week-strip > button.today span { text-decoration: underline dotted; }
+.week-strip > button.on { background: var(--headline); color: var(--panel); }
+.week-strip > button.on b { color: var(--panel); }
+.week-strip > .week-total { border-right: 0; text-align: right; }
+.times-row { display: grid; grid-template-columns: 90px 90px minmax(160px, 1.5fr) minmax(120px, 1fr) minmax(160px, 2fr) auto; gap: 8px; align-items: end; margin-top: 16px; }
+.times-row label { display: grid; gap: 4px; font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+.times-row.editing { grid-template-columns: 80px 80px minmax(140px, 1.5fr) minmax(100px, 1fr) minmax(140px, 2fr) auto auto auto; margin: 0; width: 100%; }
+ul.rows.times-day li .when { white-space: nowrap; min-width: 8.5em; }
+ul.rows.times-day li .hours { white-space: nowrap; font-variant-numeric: tabular-nums; }
+ul.rows.times-day li.edit { background: var(--cell, var(--panel)); padding: 8px; }
+button.link.danger { color: var(--bad); }
+.table-scroll { overflow-x: auto; }
+table.times-grid { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.times-grid th, table.times-grid td { padding: 6px 8px; border-bottom: 1px dotted var(--rule); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.times-grid th { font-family: var(--mono); font-size: 10px; letter-spacing: 2px; color: var(--muted); font-weight: 400; }
+table.times-grid th:first-child, table.times-grid td:first-child { text-align: left; white-space: normal; }
+table.times-grid tr.sum td { font-weight: 700; border-bottom: 0; }
+@media (max-width: 760px) {
+  .times-row, .times-row.editing { grid-template-columns: 1fr 1fr; }
+  .times-row .t-project, .times-row .t-notes, .times-row.editing select, .times-row.editing .grow { grid-column: 1 / -1; }
+  .week-strip { grid-template-columns: repeat(7, 1fr); }
+  .week-strip > .week-total { grid-column: 1 / -1; border-top: 1px dotted var(--rule); }
+  .week-strip > button { padding: 6px 4px; font-size: 9px; text-align: center; }
+  .week-strip b { font-size: 13px; }
+}

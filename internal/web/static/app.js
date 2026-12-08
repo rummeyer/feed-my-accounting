@@ -195,7 +195,7 @@ labelTheme();
 
 // ── Tabs ───────────────────────────────────────────────────────────────────
 
-const TABS = ['closing', 'cron', 'travel', 'receipts', 'invoice', 'customers', 'log', 'settings'];
+const TABS = ['closing', 'cron', 'times', 'travel', 'receipts', 'invoice', 'customers', 'log', 'settings'];
 const loaders = {};
 
 /** Shows the tab the address names — the closing first — and loads what it shows. */
@@ -1282,7 +1282,7 @@ $('draft-form').addEventListener('submit', async (e) => {
   }
   const client = draftClient();
   if (!client) {
-    tell(T('Kein Kunde: unter Kunden › Monatsrechnung aus Harvest wählen und speichern.', "No client: choose one under Clients › The month's invoice from Harvest and save."));
+    tell(T('Kein Kunde: unter Kunden › Monatsrechnung wählen und speichern.', "No client: choose one under Clients › The month's invoice and save."));
     return;
   }
   if (!(await ask(T(`Rechnungsentwurf in sevDesk anlegen?\n${client}: ${dmy(from)} – ${dmy(to)}, ${hoursText(hours)} Stunden`,
@@ -1477,13 +1477,15 @@ const PARTS = {
   christmas: [['', [
     ['TravelExpense.ChristmasWeekOff', T('Weihnachtswoche frei (24. und 27.–31.12.)', 'Christmas week off (Dec 24 and 27–31)'), 'bool', true],
   ]]],
-  // The month's invoice from Harvest: for which client — its data make sevDesk's draft and the
+  // The month's invoice: for which client — its data make sevDesk's draft and the
   // invoice written here — the Harvest token, and the next number.
-  customers: [[T('Monatsrechnung aus Harvest', "The month's invoice from Harvest"), [
+  customers: [[T('Monatsrechnung', "The month's invoice"), [
     ['HarvestInvoice.ClientID', T('Kunde', 'Client'), 'client'],
+    ['HarvestInvoice.Source', T('Stunden aus', 'Hours from'), 'choice', [['', 'Harvest'], ['timesheet', T('Zeiten', 'Times')]]],
     ['Company.NextInvoice', T('Nächste Rechnungsnummer', 'Next invoice number')],
     ['HarvestInvoice.Harvest.Token', T('Harvest-API-Token', 'Harvest API token'), 'secret', 3],
   ]], [CLIENTS, []]],
+  projects: [[T('Projekte', 'Projects'), []]],
   travel: [[INLAND, [
     ['TravelExpense.MealRates.Day', `${RATE_NAMES.mealDay} (€)`, 'money', 14],
     ['TravelExpense.MealRates.FullDay', `${RATE_NAMES.mealFullDay} (€)`, 'money', 28],
@@ -1783,6 +1785,7 @@ function renderSettings() {
           'For clients without their own rates. Empty: the legal allowances (meals 14 / 28 / 14 €, a night without a hotel invoice 20 €). Rates abroad: '), bmfLink(), '.'));
       }
       if (title === CLIENTS) children.push(renderClients(cfg));
+      if (part === 'projects') children.push(renderProjects(cfg));
       if (title === INLAND) children.unshift(el('p', 'muted', T('Die Kunden pflegst du unter Kunden; hier werden sie den Tagen zugeordnet.', 'The clients are kept under Clients; here they are assigned to the days.')));
       if (part === 'staff') children.push(renderStaff(cfg));
       if (fields.length) children.push(el('fieldset', 'grid', ...fields.map((f) => field(cfg, f)).filter(Boolean)));
@@ -2009,9 +2012,10 @@ function renderNeeds() {
   $('billing').hidden = !invoicesOff;
   if (invoicesOff && billingLoaded !== provider) { billingLoaded = provider; loadBilling(); }
   if (!invoicesOff) billingLoaded = '';
-  const token = set[3];
+  // From Zeiten no Harvest token wanted.
+  const token = set[3] || cfg.HarvestInvoice?.Source === 'timesheet';
   const sevdesk = has(cfg.HarvestInvoice?.SevDesk?.Username) && set[2];
-  const noToken = T('Harvest-API-Token fehlt (Kunden › Monatsrechnung aus Harvest)', "No Harvest API token (Clients › The month's invoice from Harvest)");
+  const noToken = T('Harvest-API-Token fehlt (Kunden › Monatsrechnung)', "No Harvest API token (Clients › The month's invoice)");
   const noSevdesk = T('sevDesk-Login fehlt (Einstellungen › Buchhaltung)', 'No sevDesk login (Settings › Accounting)');
   need('harvest', [$('harvest-run'), $('harvest-worklog')], (b) => invoicesOff ? offNote : !token ? noToken : b.id === 'harvest-run' && !sevdesk ? noSevdesk : '');
   need('draft', [document.querySelector('#draft-form button[type=submit]')], () => invoicesOff ? offNote : !sevdesk ? noSevdesk : '');
@@ -2533,9 +2537,8 @@ function renderStaff(cfg) {
 const INVOICE_FIELDS = [
   ['Street', T('Straße', 'Street')], ['Zip', T('PLZ', 'Postcode')], ['City', T('Ort', 'City')], ['VATID', T('USt-IdNr.', 'VAT ID')],
   ['Email', T('Rechnung an (E-Mail)', 'Invoice to (email)')], ['CC', T('Kopie an (mehrere mit Komma)', 'Copy to (several with commas)')],
-  ['BuyerRef', T('Käuferreferenz / Leitweg-ID', 'Buyer reference / Leitweg-ID')], ['OrderRef', T('Bestellnummer', 'Order number')],
-  ['ArticleNo', T('Artikelnummer', 'Article number')], ['Item', T('Position', 'Item')], ['ItemText', T('Text darunter', 'Text beneath'), 'textarea', undefined, { rows: 3 }],
-  ['Rate', T('Stundensatz netto (€)', 'Hourly rate net (€)'), 'money'], ['PaymentDays', T('Zahlungsziel (Tage)', 'Payment terms (days)'), 'number', 30],
+  ['BuyerRef', T('Käuferreferenz / Leitweg-ID', 'Buyer reference / Leitweg-ID')],
+  ['PaymentDays', T('Zahlungsziel (Tage)', 'Payment terms (days)'), 'number', 30],
   ['Harvest', T('Name in Harvest', 'Name in Harvest'), 'shadow', 'Name'],
 ];
 
@@ -2555,7 +2558,9 @@ function renderClients(cfg) {
         .filter(([key]) => key !== 'Province' || (c.Country || 'DE').toUpperCase() === 'DE')
         .map((f) => field(c, f))),
       el('h4', '', T('Kundenrechnung', 'Customer invoice')),
-      el('div', 'grid', ...INVOICE_FIELDS.map((f) => field(c, f))));
+      el('div', 'grid', ...INVOICE_FIELDS.map((f) => field(c, f))),
+      el('p', 'muted', T('Was berechnet wird – Position, Text, Stundensatz, Bestellnummer – steht beim Projekt unter Zeiten.',
+        'What is invoiced – item, text, hourly rate, order number – is with the project under Times.')));
     box.append(card);
   });
   box.append(el('div', 'actions', button(T('Kunde hinzufügen', 'Add client'), '', () => {
@@ -2603,12 +2608,21 @@ $('customers-template').addEventListener('click', async (e) => {
     const same = (a, x) => String(a || '').trim().toLowerCase() === String(x || '').trim().toLowerCase() && String(a || '').trim() !== '';
     let c = cfg.TravelExpense.Clients.find((x) => same(x.Name, b2.name) || same(x.VATID, b2.vatId));
     if (!c) {
-      c = { Province: 'BW' };
+      // Its number now, so that its project can name it.
+      const next = Math.max(0, ...cfg.TravelExpense.Clients.map((x) => Number(x.ID) || 0)) + 1;
+      c = { ID: String(next), Province: 'BW' };
       cfg.TravelExpense.Clients.push(c);
     }
     for (const [k, v] of [['Name', b2.name], ['Street', b2.street], ['Zip', b2.zip], ['City', b2.city], ['VATID', b2.vatId], ['Email', b2.email],
-      ['BuyerRef', t.buyerRef], ['OrderRef', t.orderRef], ['ArticleNo', t.articleNo], ['Item', t.itemName], ['ItemText', t.description],
-      ['Rate', t.price / 100], ['PaymentDays', t.paymentDays]]) fill(c, k, v);
+      ['BuyerRef', t.buyerRef], ['PaymentDays', t.paymentDays]]) fill(c, k, v);
+    // What was invoiced: to the client's project, one made if it has none.
+    cfg.Projects ??= [];
+    let p = c.ID ? cfg.Projects.find((x) => x.Client === c.ID && !x.Archived) : null;
+    if (!p) {
+      p = { Name: t.itemName || b2.name || '', Client: c.ID || '', Tasks: [] };
+      cfg.Projects.push(p);
+    }
+    for (const [k, v] of [['OrderRef', t.orderRef], ['ArticleNo', t.articleNo], ['Item', t.itemName], ['ItemText', t.description], ['Rate', t.price / 100]]) fill(p, k, v);
     if (b2.country && b2.country !== 'DE') fill(c, 'Country', b2.country);
     renderSettings();
     refreshSave();
@@ -2850,6 +2864,282 @@ $('advisor-send').addEventListener('click', async () => {
   if (!(await ask(lines.join('\n\n'), { yes: T('Senden', 'Send') }))) return;
   start('advisor', 'POST', '/api/advisor/send', { month: data.month, zip }, () => loadClosing());
 });
+
+// ── Zeiten: the time booked, a week at a time ──────────────────────────────
+
+// The week shown, by its Monday; the day picked in it; what the server said of it.
+let timesMonday = null;
+let timesDay = '';
+let times = null;
+let timesEditing = '';
+
+/** The Monday of the week a day is in. */
+function mondayOf(d) {
+  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+  return m;
+}
+
+/** The ISO week of a Monday: 2026-W49. */
+function isoWeek(monday) {
+  const th = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 3);
+  const jan4 = new Date(th.getFullYear(), 0, 4);
+  const week = 1 + Math.round(((th - mondayOf(jan4)) / 86400000 - 3) / 7);
+  return `${th.getFullYear()}-W${String(week).padStart(2, '0')}`;
+}
+
+/** Hours with two places, as the work log has them: 8,50. */
+const hoursFixed = (h) => h.toFixed(2).replace('.', LANG === 'en' ? '.' : ',');
+
+async function loadTimes() {
+  if (!timesMonday) {
+    timesMonday = mondayOf(new Date());
+    timesDay = isoDay(new Date());
+  }
+  const person = $('times-person').value || '';
+  try {
+    times = await api('GET', `/api/times?week=${isoWeek(timesMonday)}&person=${encodeURIComponent(person)}`);
+  } catch (err) {
+    $('times-note').textContent = err.message;
+    return;
+  }
+  renderTimes();
+}
+loaders.times = () => { loadSettings(); loadTimes(); };
+
+function timesWeekDays() {
+  return Array.from({ length: 7 }, (_, i) => new Date(timesMonday.getFullYear(), timesMonday.getMonth(), timesMonday.getDate() + i));
+}
+
+function renderTimes() {
+  const days = timesWeekDays();
+  if (!days.some((d) => isoDay(d) === timesDay)) timesDay = isoDay(days[0]);
+  const fmt = (d) => d.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit' });
+  $('times-title').textContent = `${T('KW', 'Week')} ${times.week.slice(6)} · ${fmt(days[0])}–${days[6].toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+
+  // Who: one of the employees, shown when there is more than one.
+  const pick = $('times-person');
+  $('times-person-label').hidden = times.people.length < 2;
+  if (pick.options.length !== times.people.length) pick.replaceChildren(...times.people.map((p) => el('option', '', p)));
+  pick.value = times.person;
+
+  const total = (date) => times.entries.filter((e) => e.date === date).reduce((s, e) => s + e.hours, 0);
+  const names = LANG === 'en' ? ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] : ['MO', 'DI', 'MI', 'DO', 'FR', 'SA', 'SO'];
+  const today = isoDay(new Date());
+  $('times-week').replaceChildren(...days.map((d, i) => {
+    const date = isoDay(d);
+    const b = button('', `${date === timesDay ? 'on' : ''} ${date === today ? 'today' : ''}`.trim(), () => { timesDay = date; timesEditing = ''; renderTimes(); });
+    b.append(el('span', '', `${names[i]} ${d.getDate()}.`), el('b', '', hoursFixed(total(date))));
+    return b;
+  }), el('div', 'week-total', T('Woche', 'Week'), el('b', '', hoursFixed(times.entries.reduce((s, e) => s + e.hours, 0)))));
+
+  // The projects to book on: not archived.
+  const open = times.projects.filter((p) => !p.archived);
+  const proj = $('t-project');
+  const chosen = proj.value;
+  proj.replaceChildren(...open.map((p) => { const o = el('option', '', p.client ? `${p.title} · ${p.client}` : p.title); o.value = p.id; return o; }));
+  if (open.some((p) => p.id === chosen)) proj.value = chosen;
+  timesTasks();
+
+  const locked = times.locked;
+  const day = times.entries.filter((e) => e.date === timesDay);
+  // From where the day's last booking ends.
+  if (!$('t-start').value || $('t-start').dataset.auto) {
+    const last = day.at(-1)?.end ?? '';
+    $('t-start').value = last.replace(/^0/, '');
+    $('t-start').dataset.auto = '1';
+  }
+  for (const c of $('times-add').elements) c.disabled = locked || !open.length;
+  const dayName = new Date(`${timesDay}T12:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+  $('times-note').textContent = !open.length ? T('Erst unten ein Projekt anlegen und speichern.', 'Add a project below and save first.')
+    : locked ? T('Woche abgeschlossen – zum Ändern wieder öffnen.', 'Week locked – open it again to change it.')
+      : T(`Für ${dayName}. Von beginnt, wo die letzte Buchung des Tages endet.`, `For ${dayName}. From starts where the day's last booking ends.`);
+
+  $('times-day').replaceChildren(...(day.length ? day.map((e) => timesRow(e, locked)) : [el('li', 'muted', T('Keine Buchungen an dem Tag.', 'No bookings that day.'))]));
+
+  const lock = $('times-lock');
+  lock.textContent = locked ? T('Woche wieder öffnen', 'Open the week again') : T('Woche abschließen', 'Lock the week');
+  lock.classList.toggle('strong', !locked);
+  $('times-lock-note').textContent = locked ? T('Abgeschlossen: Buchungen gesperrt.', 'Locked: bookings cannot be changed.') : '';
+  renderTimesGrid(days);
+}
+
+/** The tasks offered for the project chosen: its own. */
+function timesTasks() {
+  const p = times?.projects.find((x) => x.id === $('t-project').value);
+  $('t-tasks').replaceChildren(...(p?.tasks ?? []).map((t) => { const o = el('option'); o.value = t; return o; }));
+}
+$('t-project').addEventListener('change', timesTasks);
+
+function projectTitle(id) {
+  const p = times.projects.find((x) => x.id === id);
+  return p ? (p.client ? `${p.title} (${p.client})` : p.title) : id;
+}
+
+/** A booking of the day: shown, or as a form while edited. */
+function timesRow(e, locked) {
+  if (timesEditing === e.id) return timesEditRow(e);
+  const what = el('div', 'grow', el('strong', '', times.projects.find((x) => x.id === e.project)?.title ?? e.project), e.task ? ` · ${e.task}` : '', e.notes && el('div', 'muted', e.notes));
+  const tail = e.billed ? el('span', 'badge ok', T(`abgerechnet (${e.billed})`, `invoiced (${e.billed})`))
+    : !locked && button(T('Bearbeiten', 'Edit'), 'link', () => { timesEditing = e.id; renderTimes(); });
+  return el('li', '', el('span', 'when', `${e.start.replace(/^0/, '')} – ${e.end.replace(/^0/, '')}`), what, el('span', 'hours', hoursFixed(e.hours)), tail);
+}
+
+function timesEditRow(e) {
+  const input = (v, cls = '') => { const i = el('input', cls); i.value = v; return i; };
+  const start = input(e.start.replace(/^0/, '')), end = input(e.end.replace(/^0/, ''));
+  const proj = el('select');
+  proj.append(...times.projects.filter((p) => !p.archived || p.id === e.project).map((p) => { const o = el('option', '', projectTitle(p.id)); o.value = p.id; return o; }));
+  proj.value = e.project;
+  const task = input(e.task || '');
+  task.setAttribute('list', 't-tasks');
+  const notes = input(e.notes || '', 'grow');
+  const save = button(T('Speichern', 'Save'), 'strong', async () => {
+    try {
+      await api('PUT', `/api/times/${e.id}`, { ...e, start: start.value, end: end.value, project: proj.value, task: task.value, notes: notes.value });
+      timesEditing = '';
+      loadTimes();
+    } catch (err) {
+      tell(err.message);
+    }
+  });
+  const cancel = button(T('Abbrechen', 'Cancel'), '', () => { timesEditing = ''; renderTimes(); });
+  const del = button(T('Löschen', 'Delete'), 'link danger', async () => {
+    if (!(await ask(T('Buchung löschen?', 'Delete the booking?'), { yes: T('Löschen', 'Delete') }))) return;
+    try {
+      await api('DELETE', `/api/times/${e.id}`);
+      timesEditing = '';
+      loadTimes();
+    } catch (err) {
+      tell(err.message);
+    }
+  });
+  const form = el('form', 'times-row editing', start, end, proj, task, notes, save, cancel, del);
+  form.addEventListener('submit', (ev) => { ev.preventDefault(); save.click(); });
+  for (const i of [start, end, task, notes]) i.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cancel.click(); });
+  setTimeout(() => end.focus(), 0);
+  return el('li', 'edit', form);
+}
+
+/** The week by project and task: the hours of each day, as Harvest's week shows them. */
+function renderTimesGrid(days) {
+  const rows = new Map();
+  for (const e of times.entries) {
+    const key = `${projectTitle(e.project)}${e.task ? ` · ${e.task}` : ''}`;
+    if (!rows.has(key)) rows.set(key, Array(7).fill(0));
+    rows.get(key)[days.findIndex((d) => isoDay(d) === e.date)] += e.hours;
+  }
+  if (!rows.size) {
+    $('times-grid').replaceChildren(el('p', 'muted', T('Noch nichts gebucht in der Woche.', 'Nothing booked this week yet.')));
+    return;
+  }
+  const names = LANG === 'en' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  const cell = (tag, text, cls = '') => el(tag, cls, text);
+  const head = el('tr', '', cell('th', T('Projekt · Tätigkeit', 'Project · task')), ...names.map((n) => cell('th', n)), cell('th', T('Summe', 'Total')));
+  const sums = Array(7).fill(0);
+  const body = [...rows].map(([key, hours]) => {
+    hours.forEach((h, i) => { sums[i] += h; });
+    return el('tr', '', cell('td', key), ...hours.map((h) => cell('td', h ? hoursFixed(h) : '')), cell('td', hoursFixed(hours.reduce((a, b) => a + b, 0))));
+  });
+  const foot = el('tr', 'sum', cell('td', T('Summe', 'Total')), ...sums.map((h) => cell('td', hoursFixed(h))), cell('td', hoursFixed(sums.reduce((a, b) => a + b, 0))));
+  $('times-grid').replaceChildren(el('div', 'table-scroll', el('table', 'times-grid', el('thead', '', head), el('tbody', '', ...body, foot))));
+}
+
+$('times-add').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const body = { date: timesDay, start: $('t-start').value, end: $('t-end').value, project: $('t-project').value, task: $('t-task').value, notes: $('t-notes').value, person: times?.person };
+  try {
+    const e = await api('POST', '/api/times', body);
+    // The next one from where this one ends; the project and task kept.
+    $('t-start').value = e.end.replace(/^0/, '');
+    $('t-start').dataset.auto = '1';
+    $('t-end').value = '';
+    $('t-notes').value = '';
+    await loadTimes();
+    $('t-end').focus();
+  } catch (err) {
+    tell(err.message);
+  }
+});
+$('t-start').addEventListener('input', () => { delete $('t-start').dataset.auto; });
+
+/** Another week: back or forth by n. */
+function timesGo(n) {
+  timesMonday = new Date(timesMonday.getFullYear(), timesMonday.getMonth(), timesMonday.getDate() + 7 * n);
+  const wd = (new Date(`${timesDay}T12:00`).getDay() + 6) % 7;
+  timesDay = isoDay(new Date(timesMonday.getFullYear(), timesMonday.getMonth(), timesMonday.getDate() + wd));
+  timesEditing = '';
+  $('t-start').value = '';
+  loadTimes();
+}
+$('times-prev').addEventListener('click', () => timesGo(-1));
+$('times-next').addEventListener('click', () => timesGo(1));
+$('times-today').addEventListener('click', () => { timesMonday = mondayOf(new Date()); timesDay = isoDay(new Date()); timesEditing = ''; $('t-start').value = ''; loadTimes(); });
+$('times-person').addEventListener('change', () => { timesEditing = ''; $('t-start').value = ''; loadTimes(); });
+
+// The weeks gone through sideways: a swipe on the phone, the arrow keys outside a field.
+{
+  let x0 = null;
+  const strip = $('times-week');
+  strip.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  strip.addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    x0 = null;
+    if (Math.abs(dx) > 60) timesGo(dx < 0 ? 1 : -1);
+  });
+  document.addEventListener('keydown', (e) => {
+    if ($('tab-times').hidden || e.target.closest('input, select, textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowLeft') timesGo(-1);
+    if (e.key === 'ArrowRight') timesGo(1);
+  });
+}
+
+$('times-lock').addEventListener('click', async () => {
+  if (!times) return;
+  try {
+    await api('POST', '/api/times/lock', { person: times.person, week: times.week, locked: !times.locked });
+    loadTimes();
+  } catch (err) {
+    tell(err.message);
+  }
+});
+
+// The projects: each a card that folds, as the clients are.
+const PROJECT_FIELDS = [
+  ['Code', T('Nummer', 'Number')], ['Name', T('Name', 'Name')], ['Client', T('Kunde', 'Client'), 'client'],
+  ['OrderRef', T('Bestellnummer', 'Order number')], ['ArticleNo', T('Artikelnummer', 'Article number')], ['Item', T('Position', 'Item')],
+  ['Rate', T('Stundensatz netto (€)', 'Hourly rate net (€)'), 'money'],
+  ['ItemText', T('Text darunter', 'Text beneath'), 'textarea', undefined, { rows: 3 }],
+  ['Archived', T('Archiviert (keine neuen Buchungen)', 'Archived (no new bookings)'), 'bool', false],
+];
+
+function renderProjects(cfg) {
+  cfg.Projects ??= [];
+  const box = el('div', '');
+  box.append(el('p', 'muted', T('Je Projekt: Nummer und Name wie im Zeitnachweis ([0043] Name), der Kunde, die Tätigkeiten, und was die Rechnung sagt – Position, Text darunter, Stundensatz, Bestellnummer. Die Monatsrechnung nimmt das erste nicht archivierte Projekt ihres Kunden.',
+    'Per project: number and name as in the work log ([0043] Name), the client, the tasks, and what the invoice says – item, text beneath, hourly rate, order number. The month\'s invoice takes the first project of its client not archived.')));
+  cfg.Projects.forEach((p, i) => {
+    const card = el('details', 'client');
+    card.open = !p.Name;
+    const tasks = el('input');
+    tasks.value = (p.Tasks || []).join(', ');
+    bind(tasks, () => { p.Tasks = tasks.value.split(',').map((t) => t.trim()).filter(Boolean); refreshSave(); });
+    const fields = PROJECT_FIELDS.map((f) => field(p, f));
+    fields.splice(3, 0, el('label', 'span', T('Tätigkeiten (mit Komma)', 'Tasks (with commas)'), tasks));
+    const client = (cfg.TravelExpense?.Clients || []).find((c) => c.ID && c.ID === p.Client);
+    card.append(el('summary', '', el('strong', '', p.Name ? (p.Code ? `[${p.Code}] ${p.Name}` : p.Name) : T('Neues Projekt', 'New project')), client ? ` · ${client.Name}` : '', p.Archived ? ` · ${T('archiviert', 'archived')}` : ''),
+      removeX(T('Projekt entfernen', 'Remove project'), () => { cfg.Projects.splice(i, 1); renderSettings(); refreshSave(); }, 'remove'),
+      el('div', 'grid', ...fields));
+    box.append(card);
+  });
+  box.append(el('div', 'actions', button(T('Projekt anlegen', 'Add project'), '', () => {
+    cfg.Projects.push({ Name: '', Client: cfg.HarvestInvoice?.ClientID || '', Tasks: [] });
+    renderSettings();
+    refreshSave();
+  })));
+  return box;
+}
 
 // ── Start ──────────────────────────────────────────────────────────────────
 

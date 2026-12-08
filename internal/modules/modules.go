@@ -353,6 +353,9 @@ func HarvestConfig(cfg *config.Config) harvest.Config {
 		}
 		hc.Harvest.Client = c.Harvest
 	}
+	if cfg.FromTimesheet() {
+		hc.Entries = timesheetEntries(cfg)
+	}
 	return hc
 }
 
@@ -402,6 +405,9 @@ func RunHarvestDraft(cfg *config.Config, year int, month time.Month) (*pdfdoc.Do
 			name = doc.Filename
 		}
 		ledger.RecordDraft(cfg, hc.Month, name)
+		if merr := MarkInvoiced(cfg, hc.Month, "Entwurf "+hc.Month.Format("01/2006")); merr != nil {
+			ledger.ArchiveLog.Printf("WARNING: Zeiten: %v", merr)
+		}
 		// The work log kept beside the invoices, named after its own.
 		if doc != nil {
 			if aerr := archive.ArchiveInvoice(cfg.Archive, doc.Filename, doc.Data); aerr != nil {

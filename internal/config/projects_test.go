@@ -1,0 +1,40 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestClientFieldsMoveToProject(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.yaml")
+	_ = os.WriteFile(p, []byte(`travel-expense:
+  clients:
+    - id: "1"
+      name: Acme GmbH
+      item: Beratung
+      articleNo: "0102"
+      itemText: Architektur
+      orderRef: "4500012345"
+      rate: 250
+harvest-invoice:
+  clientId: "1"
+`), 0o600)
+	cfg, err := ReadConfig(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Projects) != 1 || cfg.Projects[0].Client != "1" || cfg.Projects[0].Rate != 250 || cfg.TravelExpense.Clients[0].Item != "" {
+		t.Fatalf("%+v %+v", cfg.Projects, cfg.TravelExpense.Clients[0])
+	}
+	c, ok := cfg.InvoiceClient()
+	if !ok || c.Item != "Beratung" || c.ArticleNo != "0102" || c.ItemText != "Architektur" || c.OrderRef != "4500012345" || c.Rate != 250 {
+		t.Errorf("invoice client %+v", c)
+	}
+	// An archived project is passed over for the next.
+	cfg.Projects[0].Archived = true
+	cfg.Projects = append(cfg.Projects, Project{ID: "p2", Name: "Neu", Client: "1", Item: "Workshop", Rate: 180})
+	if c, _ := cfg.InvoiceClient(); c.Item != "Workshop" || c.Rate != 180 {
+		t.Errorf("after archiving %+v", c)
+	}
+}

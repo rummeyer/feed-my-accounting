@@ -192,6 +192,11 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("DELETE /api/sent", s.forgetSent)
 	mux.HandleFunc("POST /api/sent/private", s.privateSent)
 	mux.HandleFunc("POST /api/closing/none", s.closingNone)
+	mux.HandleFunc("GET /api/times", s.getTimes)
+	mux.HandleFunc("POST /api/times", s.addTime)
+	mux.HandleFunc("PUT /api/times/{id}", s.putTime)
+	mux.HandleFunc("DELETE /api/times/{id}", s.deleteTime)
+	mux.HandleFunc("POST /api/times/lock", s.lockTimes)
 	mux.HandleFunc("POST /api/notify/test", s.testNotify)
 	mux.HandleFunc("POST /api/advisor/send", s.advisorSend)
 	mux.HandleFunc("GET /api/jobs", s.listJobs)
@@ -733,7 +738,7 @@ func (s *server) harvestRun(logOnly bool) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		if cfg.HarvestInvoice.Harvest.Token == "" {
+		if cfg.HarvestInvoice.Harvest.Token == "" && !cfg.FromTimesheet() {
 			fail(w, http.StatusBadRequest, errors.New(say(r, "kein Harvest-API-Token: unter „Einstellungen Kundenrechnung“ eintragen", "no Harvest API token: enter it under “Invoice settings”")))
 			return
 		}
@@ -1242,6 +1247,10 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request) {
 		// The file names' templates: each with what a name must say.
 		if err := in.Naming.Check(); err != nil {
 			return fmt.Errorf("%s: %w", say(r, "Dateinamen", "File names"), err)
+		}
+		// The projects: each with an id of its own; one with bookings not removed — archived.
+		if err := checkProjects(r, cfg, &in); err != nil {
+			return err
 		}
 		// Blocked days, assignments and the schedule are edited on their own pages.
 		in.TravelExpense.Blocked, in.TravelExpense.Assignments = cfg.TravelExpense.Blocked, cfg.TravelExpense.Assignments

@@ -378,7 +378,9 @@ type HarvestInvoiceConfig struct {
 	// ClientID is the client on Kunden the month's invoice from Harvest is for: its name, position,
 	// article number and reference make sevDesk's draft, and the invoice written here.
 	ClientID string `yaml:"clientId,omitempty"`
-	Harvest  struct {
+	// Source is where the month's hours come from: empty for Harvest, "timesheet" for Zeiten.
+	Source  string `yaml:"source,omitempty"`
+	Harvest struct {
 		Token     string `yaml:"token"`     // personal access token for the Harvest API v2
 		AccountID string `yaml:"accountId"` // empty: the token's Harvest account
 		Client    string `yaml:"client"`    // client in Harvest; empty: sevdesk.clientName
@@ -499,6 +501,8 @@ type Config struct {
 	InvoiceMail InvoiceMailConfig `yaml:"invoice-mail,omitempty"`
 	// Experimental shows what is not tried with real data yet: DATEV's APIs. Off by default.
 	Experimental bool `yaml:"experimental,omitempty"`
+	// Projects are the orders time is booked on, on Zeiten; what each invoices.
+	Projects []Project `yaml:"projects,omitempty"`
 	// Off are the modules not used, by their jobs (vodafone-invoice, travel-expense, …): not
 	// run by the schedule, not waited for at the closing, not shown. Empty: all used.
 	Off []string `yaml:"off,omitempty"`
@@ -595,6 +599,7 @@ func ReadConfig(path string) (*Config, error) {
 	}
 	anthropicToRule(&cfg)
 	invoiceClient(&cfg)
+	clientsToProjects(&cfg)
 	receiptsAddresses(&cfg)
 	naming.Use(cfg.Naming)
 	cfg.Dir = filepath.Dir(path)
@@ -766,14 +771,16 @@ const Version = "2.0.0"
 var LogOut io.Writer = os.Stderr
 
 // InvoiceClient is the client the month's invoice from Harvest is for; ok false without one.
+// What it invoices — position, text, rate, order number — comes from its project.
 func (c *Config) InvoiceClient() (Client, bool) {
-	id := strings.TrimSpace(c.HarvestInvoice.ClientID)
-	for _, cl := range c.TravelExpense.Clients {
-		if id != "" && strings.TrimSpace(cl.ID) == id {
-			return cl, true
-		}
+	cl, ok := c.ClientByID(c.HarvestInvoice.ClientID)
+	if !ok {
+		return Client{}, false
 	}
-	return Client{}, false
+	if p, ok := c.invoiceProject(cl.ID); ok {
+		cl = withProject(cl, p)
+	}
+	return cl, true
 }
 
 // invoiceClient is the sevDesk invoice's settings of before as the client's on Kunden: the
