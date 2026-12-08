@@ -93,7 +93,10 @@ func folder(cfg *config.Config) string { return filepath.Join(cfg.Dir, "invoices
 func Client(cfg *config.Config, harvestName string) (config.Client, error) {
 	want := strings.ToLower(strings.TrimSpace(harvestName))
 	for _, c := range cfg.TravelExpense.Clients {
-		h := c.Harvest
+		h := ""
+		if strings.TrimSpace(c.ID) == strings.TrimSpace(cfg.HarvestInvoice.ClientID) {
+			h = cfg.HarvestInvoice.Harvest.Client // the name in Harvest, if another
+		}
 		if h == "" {
 			h = c.Name
 		}
@@ -101,7 +104,7 @@ func Client(cfg *config.Config, harvestName string) (config.Client, error) {
 			return cfg.WithInvoiceFields(c), nil
 		}
 	}
-	return config.Client{}, fmt.Errorf("kein Kunde „%s“ unter Kunden – dort anlegen, oder bei ihm „Name in Harvest“ eintragen", harvestName)
+	return config.Client{}, fmt.Errorf("kein Kunde „%s“ unter Kunden – dort anlegen, oder „Kunde in Harvest“ eintragen (Rechnung › Rechnungsangaben)", harvestName)
 }
 
 // IssuedFor is the invoice issued for a month, if one was: 2026-11.

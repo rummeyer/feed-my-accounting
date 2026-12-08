@@ -348,7 +348,6 @@ func HarvestConfig(cfg *config.Config) harvest.Config {
 		hc.SevDesk.ProductName = c.Item
 		hc.SevDesk.ProductNum = c.ArticleNo
 		hc.SevDesk.ReferenceNum = c.OrderRef
-		hc.Harvest.Client = c.Harvest
 	}
 	if cfg.FromTimesheet() {
 		hc.Entries = timesheetEntries(cfg)

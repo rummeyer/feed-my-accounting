@@ -1488,6 +1488,7 @@ const PARTS = {
   ]], [CLIENTS, []]],
   // What the invoice says of the work, with the hours from Harvest; from Zeiterfassung the project's.
   invoiceitems: [['', [
+    ['HarvestInvoice.Harvest.Client', T('Kunde in Harvest', 'Client in Harvest'), 'text', T('der Name beim Kunden', "the client's name")],
     ['HarvestInvoice.Item', T('Position', 'Item')],
     ['HarvestInvoice.ArticleNo', T('Artikelnummer', 'Article number')],
     ['HarvestInvoice.Rate', T('Stundensatz netto (€)', 'Hourly rate net (€)'), 'money'],
@@ -2558,7 +2559,6 @@ const INVOICE_FIELDS = [
   ['Street', T('Straße', 'Street')], ['Zip', T('PLZ', 'Postcode')], ['City', T('Ort', 'City')], ['VATID', T('USt-IdNr.', 'VAT ID')],
   ['Email', T('Rechnung an (E-Mail)', 'Invoice to (email)')], ['CC', T('Kopie an (mehrere mit Komma)', 'Copy to (several with commas)')],
   ['PaymentDays', T('Zahlungsziel (Tage)', 'Payment terms (days)'), 'number', 30],
-  ['Harvest', T('Name in Harvest', 'Name in Harvest'), 'shadow', 'Name'],
 ];
 
 function renderClients(cfg) {

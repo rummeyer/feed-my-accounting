@@ -128,6 +128,18 @@ func harvestFields(cfg *Config) {
 	}
 }
 
+// harvestName moves the invoice client's name in Harvest to the Harvest settings, where it is
+// used; on the other clients it said nothing.
+func harvestName(cfg *Config) {
+	for i := range cfg.TravelExpense.Clients {
+		c := &cfg.TravelExpense.Clients[i]
+		if h := &cfg.HarvestInvoice.Harvest; strings.TrimSpace(c.ID) == strings.TrimSpace(cfg.HarvestInvoice.ClientID) && h.Client == "" {
+			h.Client = strings.TrimSpace(c.Harvest)
+		}
+		c.Harvest = ""
+	}
+}
+
 // buyerRefToOrder moves a client's buyer reference (Leitweg-ID) to the order number, where that is
 // empty — of the invoice details and of the client's projects: one number, given per order.
 func buyerRefToOrder(cfg *Config) {

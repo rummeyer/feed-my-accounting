@@ -66,3 +66,13 @@ func TestBuyerRefToOrder(t *testing.T) {
 		t.Errorf("%+v %+v %+v", cfg.HarvestInvoice.OrderRef, cfg.Projects, cfg.TravelExpense.Clients[0])
 	}
 }
+
+// The invoice client's name in Harvest goes to the Harvest settings; the others' are dropped.
+func TestHarvestName(t *testing.T) {
+	cfg := &Config{TravelExpense: TravelExpenseConfig{Clients: []Client{{ID: "1", Harvest: "ACME"}, {ID: "2", Harvest: "Globex"}}}}
+	cfg.HarvestInvoice.ClientID = "1"
+	harvestName(cfg)
+	if cfg.HarvestInvoice.Harvest.Client != "ACME" || cfg.TravelExpense.Clients[0].Harvest != "" || cfg.TravelExpense.Clients[1].Harvest != "" {
+		t.Errorf("%q %+v", cfg.HarvestInvoice.Harvest.Client, cfg.TravelExpense.Clients)
+	}
+}

@@ -53,7 +53,7 @@ type Client struct {
 	ItemText    string  `yaml:"itemText,omitempty"` // beneath it, more lines
 	Rate        float64 `yaml:"rate,omitempty"`     // net EUR per hour
 	PaymentDays int     `yaml:"paymentDays,omitempty"`
-	Harvest     string  `yaml:"harvest,omitempty"` // the client's name in Harvest, if another
+	Harvest     string  `yaml:"harvest,omitempty"` // read only: now harvest-invoice.harvest.client
 }
 
 // DateRange is days from From to To (YYYY-MM-DD), inclusive; To empty for one day.
@@ -611,6 +611,7 @@ func ReadConfig(path string) (*Config, error) {
 	clientsToProjects(&cfg)
 	harvestFields(&cfg)
 	buyerRefToOrder(&cfg)
+	harvestName(&cfg)
 	taskList(&cfg)
 	receiptsAddresses(&cfg)
 	naming.Use(cfg.Naming)
@@ -827,7 +828,6 @@ func invoiceClient(cfg *Config) {
 		fill(&c.Item, hi.SevDesk.ProductName)
 		fill(&c.ArticleNo, hi.SevDesk.ProductNum)
 		fill(&c.BuyerRef, hi.SevDesk.ReferenceNum)
-		fill(&c.Harvest, hi.Harvest.Client)
 		return
 	}
 }

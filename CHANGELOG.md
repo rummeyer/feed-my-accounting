@@ -40,7 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is empty.
 - **Time tracking only when used**: its tab is shown only with *Hours from: Time tracking*.
   With Harvest nothing of it is used: what the invoice says of the work — item, article, rate,
-  order number, text — is under *Invoice › Invoice details*, taken once from the project.
+  order number, text, and the client's name in Harvest — is under *Invoice › Invoice details*,
+  taken once from the project and the client.
 - Tabs in the order Closing, Schedule, Receipts, Travel, Clients, Invoice, Time tracking, Log,
   Settings; the schedule's customer invoice is *Kundenrechnung Entwurf*, the invoice card's
   button *Create draft* — the hours come from Harvest or Time tracking.

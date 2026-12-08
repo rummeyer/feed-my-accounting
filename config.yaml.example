@@ -92,7 +92,7 @@ harvest-invoice:
   itemText: "Software-Architektur & Projektleitung"
   harvest:
     token: "123456.pt.your-personal-access-token"   # id.getharvest.com/developers
-    client: "Acme GmbH"                  # optional: the client in Harvest, default sevdesk.clientName
+    client: "ACME"                       # optional: the client in Harvest, if named otherwise; default its name on Kunden
   sevdesk:
     username: "sevdesk-login@example.com"
     password: "your-sevdesk-password"

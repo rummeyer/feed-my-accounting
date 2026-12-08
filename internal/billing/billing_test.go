@@ -18,9 +18,11 @@ func testConfig(t *testing.T) *config.Config {
 	cfg.Company = config.CompanyConfig{Name: "Muster Consulting GmbH", Street: "Musterweg 1", Zip: "12345", City: "Musterstadt",
 		Contact: "Max Mustermann", Phone: "+49 30 1234567", Email: "max@example.com", VATID: "DE123456789", TaxNo: "12/345/67890",
 		IBAN: "DE02120300000000202051", BIC: "BYLADEM1001", BankName: "Musterbank"}
-	cfg.TravelExpense.Clients = []config.Client{{ID: "1", Name: "Acme GmbH", Harvest: "ACME", Street: "Hauptstraße 5", Zip: "54321", City: "Beispielstadt",
+	cfg.TravelExpense.Clients = []config.Client{{ID: "1", Name: "Acme GmbH", Street: "Hauptstraße 5", Zip: "54321", City: "Beispielstadt",
 		Email: "rechnung@acme.example", VATID: "DE987654321", OrderRef: "4500012345", ArticleNo: "0102", Item: "Beratung",
 		ItemText: "Software-Architektur\nAbrechnung in Stunden gemäß Zeitnachweis", Rate: 250, PaymentDays: 30}}
+	cfg.HarvestInvoice.ClientID = "1"
+	cfg.HarvestInvoice.Harvest.Client = "ACME"
 	return cfg
 }
 
