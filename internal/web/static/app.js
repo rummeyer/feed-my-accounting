@@ -2796,7 +2796,7 @@ function renderClosing(data) {
       : !never(r.none) ? el('span', 'badge ok', T('diesen Monat keine', 'none this month'))
       : !never(r.checked) ? el('span', 'badge ok', T('nichts gefunden', 'nothing found'))
         : r.open ? el('span', 'badge failed', T('offen', 'open'))
-          : el('span', 'badge', r.expected ? '—' : T('ohne Zeitplan', 'no schedule'));
+          : el('span', 'badge', '—');
     const lines = [];
     for (const d of r.docs) {
       const id = d.hash || d.name;

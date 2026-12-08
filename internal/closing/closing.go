@@ -79,6 +79,10 @@ func Closing(cfg *config.Config, d ledger.LedgerData, month time.Time, last map[
 		r.Checked = d.Checked[source][key]
 		r.None = d.None[source][key]
 		r.Open = r.Expected && len(r.Docs) == 0 && r.Checked.IsZero() && r.None.IsZero()
+		// Not run by the schedule and nothing for the month: a source not used — not listed.
+		if !r.Expected && len(r.Docs) == 0 && r.Checked.IsZero() && r.None.IsZero() {
+			return
+		}
 		if j, ok := last[job]; ok && j.Status == "failed" {
 			r.Failed, r.FailedAt = j.Error, j.Ended
 		}

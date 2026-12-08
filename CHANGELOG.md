@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   month; *Expected after all* takes it back. The travel expenses are listed only for a month with
   days away.
 
+### Changed
+
+- **Closing without the sources not used**: a source the schedule does not run and with nothing
+  for the month is no longer listed as *no schedule* — it is left out.
+
 ### Fixed
 
 - **Times in the server's zone**: on a phone abroad the page showed the schedule's times in the

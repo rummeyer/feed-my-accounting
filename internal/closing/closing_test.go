@@ -36,7 +36,7 @@ func TestClosingSaysWhatAMonthWaitsFor(t *testing.T) {
 		by[r.Source] = r
 		names = append(names, r.Source)
 	}
-	if got := strings.Join(names, ","); got != "Reisekosten,Kundenrechnung,Amazon,Apple,Vodafone,Anthropic,Strato" {
+	if got := strings.Join(names, ","); got != "Apple,Vodafone,Anthropic,Strato" {
 		t.Errorf("sources: %s", got)
 	}
 	if r := by["Anthropic"]; r.Open || len(r.Docs) != 1 {
@@ -51,9 +51,6 @@ func TestClosingSaysWhatAMonthWaitsFor(t *testing.T) {
 	if r := by["Strato"]; !r.Open || !r.Rule {
 		t.Errorf("Strato, a rule the schedule runs, still open: %+v", r)
 	}
-	if r := by["Amazon"]; r.Open || r.Expected {
-		t.Errorf("Amazon not scheduled: not waited for: %+v", r)
-	}
 	if by["Anthropic"].Next.IsZero() {
 		t.Error("the next run of a scheduled source")
 	}
@@ -62,14 +59,14 @@ func TestClosingSaysWhatAMonthWaitsFor(t *testing.T) {
 // A module switched off: not listed, not waited for — the further senders with theirs.
 func TestClosingLeavesOutModulesOff(t *testing.T) {
 	cfg := &config.Config{Dir: t.TempDir(), Off: []string{"vodafone-invoice", "mail-receipts", "travel-expense"}}
-	cfg.Schedule = []config.ScheduleEntry{{Job: "vodafone-invoice", Cron: "0 7 21 * *", Enabled: true}}
+	cfg.Schedule = []config.ScheduleEntry{{Job: "vodafone-invoice", Cron: "0 7 21 * *", Enabled: true}, {Job: "apple-invoice", Cron: "0 7 10 * *", Enabled: true}, {Job: "mail-receipts", Cron: "0 7 L * *", Enabled: true}, {Job: "harvest-invoice", Cron: "0 16 LW * *", Enabled: true}}
 	cfg.MailReceipts.Rules = []mailreceipts.Rule{{Name: "Strato", From: "strato.de"}}
 	d, _ := ledger.LedgerOf(cfg).Data()
 	var names []string
 	for _, r := range Closing(cfg, d, time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local), nil, time.Date(2026, 12, 5, 9, 0, 0, 0, time.Local)) {
 		names = append(names, r.Source)
 	}
-	if got := strings.Join(names, ","); got != "Kundenrechnung,Amazon,Apple" {
+	if got := strings.Join(names, ","); got != "Kundenrechnung,Apple" {
 		t.Errorf("sources: %s", got)
 	}
 }
