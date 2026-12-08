@@ -284,7 +284,7 @@ label.camera { display: none; }
 .fault { margin: 0 0 12px; padding: 8px 12px; background: var(--bad); color: #fff; font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
 @media (pointer: coarse) { label.camera { display: inline-block; margin-top: 12px; } }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 18px; margin-top: 18px; }
-.grid label { display: grid; gap: 4px; font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+.grid label, #times-form label { display: grid; gap: 4px; font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
 .grid .span { grid-column: 1 / -1; }
 form[data-part="naming"] .grid, form[data-part="invoicemail"] .grid { grid-template-columns: 1fr; }
 .naming-rows li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
@@ -605,7 +605,7 @@ ul.rows.billing-issued .ways { color: var(--muted); }
 
 /* Zeiten: the week as a strip of days, a booking in one row, the week by project. */
 .times-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: -4px 0 8px; }
-.times-top label { font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.times-top label { font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; align-items: center; } /* as .grid label, in a row */
 .week-strip { display: grid; grid-template-columns: repeat(7, 1fr) 1.15fr; border: 1px solid var(--rule); touch-action: pan-y; }
 .week-strip > button, .week-strip > .week-total {
   box-shadow: none; border: 0; border-right: 1px dotted var(--rule); background: none; padding: 8px 10px; text-align: left;
@@ -637,7 +637,6 @@ button.times-track { width: 100%; padding: 12px; font-size: 13px; }
 dialog.times-dialog { width: min(520px, calc(100vw - 24px)); }
 dialog.times-dialog h3 { margin: 0 0 14px; }
 #times-form { display: grid; gap: 10px; }
-#times-form label { display: grid; gap: 4px; font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
 #times-form select, #times-form input, #times-form textarea { width: 100%; box-sizing: border-box; }
 #times-form [hidden] { display: none; }
 .times-span { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: center; }

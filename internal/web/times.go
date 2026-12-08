@@ -2,8 +2,6 @@ package web
 
 import (
 	"cmp"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"maps"
@@ -185,9 +183,7 @@ func checkProjects(r *http.Request, old, in *config.Config) error {
 		p := &in.Projects[i]
 		p.Name, p.Code, p.Client = strings.TrimSpace(p.Name), strings.TrimSpace(p.Code), strings.TrimSpace(p.Client)
 		for p.ID == "" || ids[p.ID] {
-			b := make([]byte, 4)
-			_, _ = rand.Read(b)
-			p.ID = "p" + hex.EncodeToString(b)
+			p.ID = "p" + timesheet.NewID()
 		}
 		ids[p.ID] = true
 		if p.Name == "" {

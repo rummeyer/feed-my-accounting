@@ -209,13 +209,18 @@ func (l *Ledger) Checked(source string, month time.Time) error {
 
 // markChecked notes that source looked at month at at.
 func markChecked(d *LedgerData, source, month string, at time.Time) {
-	if d.Checked == nil {
-		d.Checked = map[string]map[string]time.Time{}
+	mark(&d.Checked, source, month, at)
+}
+
+// mark sets m[source][month], making the maps as wanted.
+func mark(m *map[string]map[string]time.Time, source, month string, at time.Time) {
+	if *m == nil {
+		*m = map[string]map[string]time.Time{}
 	}
-	if d.Checked[source] == nil {
-		d.Checked[source] = map[string]time.Time{}
+	if (*m)[source] == nil {
+		(*m)[source] = map[string]time.Time{}
 	}
-	d.Checked[source][month] = at
+	(*m)[source][month] = at
 }
 
 // SetNone says a month has nothing from source, or takes that back.
@@ -229,13 +234,7 @@ func (l *Ledger) SetNone(source string, month time.Time, none bool) error {
 			}
 			return
 		}
-		if d.None == nil {
-			d.None = map[string]map[string]time.Time{}
-		}
-		if d.None[source] == nil {
-			d.None[source] = map[string]time.Time{}
-		}
-		d.None[source][key] = time.Now()
+		mark(&d.None, source, key, time.Now())
 	})
 }
 

@@ -206,9 +206,7 @@ func remoteNames(remote string) (map[string]bool, error) {
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "rclone", "lsf", "--files-only", remote).Output()
 	if err != nil {
-		var exit *exec.ExitError
-		// rclone's code for a folder not found: copy makes it.
-		if errors.As(err, &exit) && exit.ExitCode() == 3 {
+		if ledger.RcloneMissing(err) { // copy makes it
 			return map[string]bool{}, nil
 		}
 		return nil, fmt.Errorf("rclone lsf %s: %v", remote, err)

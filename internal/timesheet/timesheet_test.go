@@ -54,7 +54,7 @@ func TestBookLockBill(t *testing.T) {
 		t.Errorf("another's week is not locked: %v", err)
 	}
 	_ = s.SetLocked("Max", "2026-W49", false)
-	if err := s.MarkBilled([]string{e.ID}, "0204"); err != nil {
+	if err := s.MarkBilled(map[string]bool{e.ID: true}, "0204"); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.Delete(e.ID); !errors.Is(err, ErrBilled) {

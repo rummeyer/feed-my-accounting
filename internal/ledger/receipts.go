@@ -43,8 +43,8 @@ func MonthReceipts(ac config.ArchiveConfig, month time.Time) ([]email.Attachment
 	defer cancel()
 	ArchiveLog.Printf("Fetching the receipts of %s from \"%s://%s\"...", month.Format("01/2006"), ac.Remote, folder)
 	out, err := exec.CommandContext(ctx, "rclone", append(append([]string{"copy"}, include...), ac.Remote+":"+folder, dir)...).CombinedOutput()
-	// rclone's code for a folder not found: the month's not made yet, nothing in it.
-	if exit := (*exec.ExitError)(nil); errors.As(err, &exit) && exit.ExitCode() == 3 {
+	// The month's folder not made yet: nothing in it.
+	if RcloneMissing(err) {
 		ArchiveLog.Printf("No folder for %s in the storage yet", month.Format("01/2006"))
 		return nil, nil
 	}
@@ -94,4 +94,11 @@ func ArchiveFolder(folder, name string, now time.Time) string {
 func LastLine(out string) string {
 	lines := strings.Split(strings.TrimSpace(out), "\n")
 	return strings.TrimSpace(lines[len(lines)-1])
+}
+
+// RcloneMissing says rclone failed for a folder not found (its exit code 3): not there yet, which
+// is no fault of the storage.
+func RcloneMissing(err error) bool {
+	var exit *exec.ExitError
+	return errors.As(err, &exit) && exit.ExitCode() == 3
 }

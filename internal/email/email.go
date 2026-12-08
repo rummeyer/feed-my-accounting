@@ -124,11 +124,17 @@ func SendPDFs(cfg MailConfig, vendor string, attachments []Attachment) error {
 		logger.Printf("No %s PDFs to send", vendor)
 		return nil
 	}
+	return Deliver(cfg, vendor, "Deine PDF-Rechnungen von "+vendor, attachments)
+}
+
+// Deliver sends receipts already sorted out the way all go: each on its own way if one is
+// set, else in one mail under subject — then noted in the ledger and kept in the archive.
+func Deliver(cfg MailConfig, vendor, subject string, attachments []Attachment) error {
 	if cfg.Deliver != nil {
 		return deliverEach(cfg, vendor, attachments)
 	}
 	logger.Printf("Sending %d %s PDF(s)...", len(attachments), vendor)
-	if err := Send(cfg, "Deine PDF-Rechnungen von "+vendor, attachments...); err != nil {
+	if err := Send(cfg, subject, attachments...); err != nil {
 		return err
 	}
 	if cfg.Ledger != nil {
@@ -570,13 +576,9 @@ func extractHTMLBody(r io.Reader) (string, error) {
 	return "", fmt.Errorf("no text/html part found")
 }
 
-// DeliverEach hands receipts to the books one by one by cfg.Deliver: each noted as sent once it
+// deliverEach hands receipts to the books one by one by cfg.Deliver: each noted as sent once it
 // is through, so that one failing leaves the others done, and none goes twice the next time; those
 // through kept in the archive too.
-func DeliverEach(cfg MailConfig, vendor string, attachments []Attachment) error {
-	return deliverEach(cfg, vendor, attachments)
-}
-
 func deliverEach(cfg MailConfig, vendor string, attachments []Attachment) error {
 	logger.Printf("Uploading %d %s PDF(s) to DATEV...", len(attachments), vendor)
 	var done []Attachment

@@ -739,26 +739,7 @@ func Send(cfg Config, year int, month time.Month, r *Result, again bool) error {
 		logger.Printf("Nothing to send: the month's travel expenses are done with")
 		return nil
 	}
-	if cfg.Mail.Deliver != nil {
-		return email.DeliverEach(cfg.Mail, "Reisekosten", attachments)
-	}
-	logger.Printf("Sending email with %d travel expense PDF attachment(s)...", len(attachments))
-	subject := fmt.Sprintf("Deine Reisekostenabrechnung %02d/%d", month, year)
-	if err := email.Send(cfg.Mail, subject, attachments...); err != nil {
-		return err
-	}
-	if ledger := cfg.Mail.Ledger; ledger != nil {
-		if err := ledger.Record("Reisekosten", attachments); err != nil {
-			logger.Printf("WARNING: sent, but not noted as sent: %v", err)
-		}
-	}
-	// Mailed: kept in the storage and Paperless too, as the other receipts.
-	if cfg.Mail.Archive != nil {
-		if err := cfg.Mail.Archive("Reisekosten", attachments); err != nil {
-			return fmt.Errorf("sent by mail; rclone: %w", err)
-		}
-	}
-	return nil
+	return email.Deliver(cfg.Mail, "Reisekosten", fmt.Sprintf("Deine Reisekostenabrechnung %02d/%d", month, year), attachments)
 }
 
 // ---------------------------------------------------------------------------

@@ -66,9 +66,9 @@ func MarkInvoiced(cfg *config.Config, month time.Time, what string) error {
 	if err != nil {
 		return err
 	}
-	ids := make([]string, 0, len(own))
+	ids := make(map[string]bool, len(own))
 	for _, e := range own {
-		ids = append(ids, e.ID)
+		ids[e.ID] = true
 	}
 	return timesheet.Of(cfg.Dir).MarkBilled(ids, what)
 }

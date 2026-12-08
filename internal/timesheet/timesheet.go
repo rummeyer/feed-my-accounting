@@ -5,12 +5,14 @@
 package timesheet
 
 import (
+	"cmp"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -162,24 +164,18 @@ func check(e Entry) error {
 func minutes(s string) (int, error) {
 	s = strings.TrimSpace(strings.ReplaceAll(s, ".", ":"))
 	var h, m int
-	switch {
-	case strings.Contains(s, ":"):
-		if _, err := fmt.Sscanf(s, "%d:%d", &h, &m); err != nil {
-			return 0, fmt.Errorf("keine Uhrzeit: %q", s)
+	var err error
+	if hs, ms, ok := strings.Cut(s, ":"); ok {
+		h, err = strconv.Atoi(hs)
+		if err == nil {
+			m, err = strconv.Atoi(ms)
 		}
-	case len(s) == 3 || len(s) == 4:
-		if _, err := fmt.Sscanf(s, "%d", &h); err != nil {
-			return 0, fmt.Errorf("keine Uhrzeit: %q", s)
-		}
+	} else if h, err = strconv.Atoi(s); err == nil && (len(s) == 3 || len(s) == 4) {
 		h, m = h/100, h%100
-	case len(s) == 1 || len(s) == 2:
-		if _, err := fmt.Sscanf(s, "%d", &h); err != nil {
-			return 0, fmt.Errorf("keine Uhrzeit: %q", s)
-		}
-	default:
-		return 0, fmt.Errorf("keine Uhrzeit: %q", s)
+	} else if len(s) > 4 {
+		err = errors.New("too long")
 	}
-	if h < 0 || m < 0 || m > 59 || h > 24 || h == 24 && m > 0 {
+	if err != nil || h < 0 || m < 0 || m > 59 || h > 24 || h == 24 && m > 0 {
 		return 0, fmt.Errorf("keine Uhrzeit: %q", s)
 	}
 	return h*60 + m, nil
@@ -194,7 +190,8 @@ func Clock(s string) string {
 	return fmt.Sprintf("%02d:%02d", m/60, m%60)
 }
 
-func newID() string {
+// NewID is a new random id, for a booking or a project.
+func NewID() string {
 	b := make([]byte, 6)
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
@@ -206,7 +203,7 @@ func (s *Store) Add(e Entry) (Entry, error) {
 	if err := check(e); err != nil {
 		return Entry{}, err
 	}
-	e.ID = newID()
+	e.ID = NewID()
 	return e, s.change(func(d *Data) error {
 		if d.IsLocked(e.Person, Week(e.Day())) {
 			return ErrLocked
@@ -224,42 +221,42 @@ func (s *Store) Update(e Entry) (Entry, error) {
 		return Entry{}, err
 	}
 	return e, s.change(func(d *Data) error {
-		for i, old := range d.Entries {
-			if old.ID != e.ID {
-				continue
-			}
-			if old.Billed != "" {
-				return ErrBilled
-			}
-			if d.IsLocked(old.Person, Week(old.Day())) || d.IsLocked(e.Person, Week(e.Day())) {
-				return ErrLocked
-			}
-			e.Billed = ""
-			d.Entries[i] = e
-			return nil
+		i, err := d.editable(e.ID)
+		if err != nil {
+			return err
 		}
-		return errors.New("Buchung nicht gefunden")
+		if d.IsLocked(e.Person, Week(e.Day())) {
+			return ErrLocked
+		}
+		e.Billed = ""
+		d.Entries[i] = e
+		return nil
 	})
 }
 
 // Delete takes a booking out: not one invoiced, nor in a locked week.
 func (s *Store) Delete(id string) error {
 	return s.change(func(d *Data) error {
-		for i, old := range d.Entries {
-			if old.ID != id {
-				continue
-			}
-			if old.Billed != "" {
-				return ErrBilled
-			}
-			if d.IsLocked(old.Person, Week(old.Day())) {
-				return ErrLocked
-			}
+		i, err := d.editable(id)
+		if err == nil {
 			d.Entries = slices.Delete(d.Entries, i, i+1)
-			return nil
 		}
-		return errors.New("Buchung nicht gefunden")
+		return err
 	})
+}
+
+// editable finds the booking of id, if it may still be changed: not invoiced, its week open.
+func (d *Data) editable(id string) (int, error) {
+	i := slices.IndexFunc(d.Entries, func(e Entry) bool { return e.ID == id })
+	switch {
+	case i < 0:
+		return 0, errors.New("Buchung nicht gefunden")
+	case d.Entries[i].Billed != "":
+		return 0, ErrBilled
+	case d.IsLocked(d.Entries[i].Person, Week(d.Entries[i].Day())):
+		return 0, ErrLocked
+	}
+	return i, nil
 }
 
 // SetLocked locks a person's week, or opens it again.
@@ -295,18 +292,20 @@ func (d Data) Between(from, to time.Time, keep func(Entry) bool) []Entry {
 			out = append(out, e)
 		}
 	}
-	slices.SortStableFunc(out, func(a, b Entry) int { return strings.Compare(a.Date+a.Start, b.Date+b.Start) })
+	slices.SortStableFunc(out, func(a, b Entry) int {
+		return cmp.Or(strings.Compare(a.Date, b.Date), strings.Compare(a.Start, b.Start))
+	})
 	return out
 }
 
 // MarkBilled notes the bookings of ids as invoiced by what: locked from then on.
-func (s *Store) MarkBilled(ids []string, what string) error {
+func (s *Store) MarkBilled(ids map[string]bool, what string) error {
 	if len(ids) == 0 {
 		return nil
 	}
 	return s.change(func(d *Data) error {
 		for i := range d.Entries {
-			if slices.Contains(ids, d.Entries[i].ID) && d.Entries[i].Billed == "" {
+			if ids[d.Entries[i].ID] && d.Entries[i].Billed == "" {
 				d.Entries[i].Billed = what
 			}
 		}

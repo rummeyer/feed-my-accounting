@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-08
+
 ### Added
 
 - **Time tracking** (Zeiterfassung): built in, a tab of its own, instead of [Harvest](https://www.getharvest.com/).
@@ -68,6 +70,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   without a word; now a red line at the top says what failed and where.
 - **A phone's photo on its side**: an uploaded photo is turned the way it was held, by its Exif
   orientation, and made smaller when larger than 2400 pixels.
+
+### Changed
+
+- Code tidied after a review: receipts and travel expenses go one way (sending, noting, keeping);
+  one check for a storage folder not made yet; one helper for the chart's hover; bookings found
+  and checked in one place; times read without `Sscanf`.
+- Typing in *Rechnungsangaben* no longer risks losing the focus: the box is moved only when it is
+  out of place.
 
 ## [2.0.0] - 2026-12-07
 

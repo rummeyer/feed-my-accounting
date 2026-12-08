@@ -123,6 +123,8 @@ const tell = (text) => ask(text, { no: null });
 })();
 
 /** An amount in euros as German write it: 14,00 €. */
+/** The invoice's hours come from Zeiterfassung, not from Harvest. */
+const fromTimesheet = (cfg) => cfg?.HarvestInvoice?.Source === 'timesheet';
 const euro = (v) => `${(v ?? 0).toFixed(2).replace('.', ',')} €`;
 /** Hours as the page writes them: 41,25 in German, 41.25 in English. */
 const hoursText = (h) => T(String(h).replace('.', ','), String(h));
@@ -1710,6 +1712,8 @@ async function loadSettings() {
     // would count the settings as changed.
     if (settings.config.Mail) settings.config.Mail.Mailboxes ??= [];
     settings.saved = JSON.stringify(settings.config);
+    // Where the invoice's hours come from, as saved: the Zeiterfassung tab only with it.
+    settings.timesheet = fromTimesheet(settings.config);
   } catch (err) {
     for (const form of document.querySelectorAll('form.part')) form.replaceChildren(el('p', 'badge failed', err.message));
     return;
@@ -2026,15 +2030,21 @@ function renderNeeds() {
   if (!invoicesOff) billingLoaded = '';
   // Zeiterfassung only when the invoice's hours come from it; else its tab is away, and what the
   // invoice says of the work is set on Rechnung — with DATEV beside the invoice written there.
-  const timesheet = JSON.parse(settings.saved || '{}').HarvestInvoice?.Source === 'timesheet';
+  const timesheet = !!settings.timesheet;
   document.querySelector('nav.tabs a[href="#times"]').hidden = !timesheet;
   if (!timesheet && location.hash === '#times') location.hash = '#customers';
   const items = $('invoice-items');
   items.hidden = timesheet;
-  if (invoicesOff) $('billing').insertBefore(items, $('billing').querySelector('details.part-box'));
-  else $('upload-form').closest('details').after(items); // after the manual entry
+  // Moved only when out of place: moving it would take the focus from a field being typed in.
+  if (invoicesOff) {
+    const before = $('billing').querySelector('details.part-box');
+    if (items.nextElementSibling !== before) before.before(items);
+  } else {
+    const manual = $('upload-form').closest('details'); // after the manual entry
+    if (items.previousElementSibling !== manual) manual.after(items);
+  }
   // From Zeiten no Harvest token wanted.
-  const token = set[3] || cfg.HarvestInvoice?.Source === 'timesheet';
+  const token = set[3] || fromTimesheet(cfg);
   const sevdesk = has(cfg.HarvestInvoice?.SevDesk?.Username) && set[2];
   const noToken = T('Harvest-API-Token fehlt (Kunden › Monatsrechnung)', "No Harvest API token (Clients › The month's invoice)");
   const noSevdesk = T('sevDesk-Login fehlt (Einstellungen › Buchhaltung)', 'No sevDesk login (Settings › Accounting)');
@@ -2578,7 +2588,7 @@ function renderClients(cfg) {
         .map((f) => field(c, f))),
       el('h4', '', T('Kundenrechnung', 'Customer invoice')),
       el('div', 'grid', ...INVOICE_FIELDS.map((f) => field(c, f))),
-      el('p', 'muted', cfg.HarvestInvoice?.Source === 'timesheet'
+      el('p', 'muted', fromTimesheet(cfg)
         ? T('Was berechnet wird – Position, Text, Stundensatz, Bestellnummer – steht beim Projekt unter Zeiterfassung › Projekte.',
           'What is invoiced – item, text, hourly rate, order number – is with the project under Time tracking › Projects.')
         : T('Was berechnet wird – Position, Text, Stundensatz, Bestellnummer – steht unter Rechnung › Rechnungsangaben.',
@@ -2642,7 +2652,7 @@ $('customers-template').addEventListener('click', async (e) => {
     // From Harvest to the invoice details on Rechnung, from Zeiterfassung to the project. The
     // order number is the buyer reference (Leitweg-ID) too.
     let p;
-    if (cfg.HarvestInvoice?.Source === 'timesheet') {
+    if (fromTimesheet(cfg)) {
       p = c.ID ? cfg.Projects.find((x) => x.Client === c.ID && !x.Archived) : null;
       if (!p) {
         p = { Name: t.itemName || b2.name || '', Client: c.ID || '', Tasks: [] };
@@ -3343,7 +3353,20 @@ function chartFrame(label, max) {
   }
   const tip = el('div', 'chart-tip');
   tip.hidden = true;
-  return { svg, mk, y, W, H, L, R, B, tip, box: el('div', 'chart-box', svg, tip) };
+  /** On hover: the index under the pointer (from its x in the chart's units), shown by show(i)
+   * with text(i) as the tip at x(i); all hidden again by hide() on leaving. */
+  const hover = (indexAt, x, text, show, hide) => {
+    svg.addEventListener('pointermove', (e) => {
+      const rect = svg.getBoundingClientRect();
+      const i = indexAt(((e.clientX - rect.left) / rect.width) * W);
+      show(i);
+      tip.hidden = false;
+      tip.textContent = text(i);
+      tip.style.left = `${(x(i) / W) * 100}%`;
+    });
+    svg.addEventListener('pointerleave', () => { hide(); tip.hidden = true; });
+  };
+  return { svg, mk, y, W, H, L, R, B, tip, hover, box: el('div', 'chart-box', svg, tip) };
 }
 
 /** The months along the bottom of a chart, at the first week of each. */
@@ -3377,15 +3400,8 @@ function weeksChart(r) {
     return f.mk('path', { d, class: 'week-bar' });
   });
   monthTicks(f, r.weeks, x);
-  f.svg.addEventListener('pointermove', (e) => {
-    const rect = f.svg.getBoundingClientRect();
-    const i = Math.max(0, Math.min(n - 1, Math.floor((((e.clientX - rect.left) / rect.width) * f.W - f.L) / span)));
-    bars.forEach((b, j) => b.classList.toggle('on', j === i));
-    f.tip.hidden = false;
-    f.tip.textContent = weekTip(r.weeks[i]);
-    f.tip.style.left = `${(x(i) / f.W) * 100}%`;
-  });
-  f.svg.addEventListener('pointerleave', () => { bars.forEach((b) => b.classList.remove('on')); f.tip.hidden = true; });
+  f.hover((px) => Math.max(0, Math.min(n - 1, Math.floor((px - f.L) / span))), x, (i) => weekTip(r.weeks[i]),
+    (i) => bars.forEach((b, j) => b.classList.toggle('on', j === i)), () => bars.forEach((b) => b.classList.remove('on')));
   return f.box;
 }
 
@@ -3403,16 +3419,9 @@ function budgetChart(r) {
   f.mk('polyline', { points: r.weeks.map((w, i) => `${x(i)},${f.y(w.total)}`).join(' '), class: 'spent-line' });
   // Hover: a dot and the week's figures.
   const dot = f.mk('circle', { r: 5, class: 'spent-dot', visibility: 'hidden' });
-  f.svg.addEventListener('pointermove', (e) => {
-    const rect = f.svg.getBoundingClientRect();
-    const px = ((e.clientX - rect.left) / rect.width) * f.W;
-    const i = Math.max(0, Math.min(n - 1, Math.round(((px - f.L) / (f.W - f.L - f.R)) * (n - 1))));
-    dot.setAttribute('cx', x(i)); dot.setAttribute('cy', f.y(r.weeks[i].total)); dot.setAttribute('visibility', 'visible');
-    f.tip.hidden = false;
-    f.tip.textContent = weekTip(r.weeks[i]);
-    f.tip.style.left = `${(x(i) / f.W) * 100}%`;
-  });
-  f.svg.addEventListener('pointerleave', () => { dot.setAttribute('visibility', 'hidden'); f.tip.hidden = true; });
+  f.hover((px) => Math.max(0, Math.min(n - 1, Math.round(((px - f.L) / (f.W - f.L - f.R)) * (n - 1)))), x, (i) => weekTip(r.weeks[i]),
+    (i) => { dot.setAttribute('cx', x(i)); dot.setAttribute('cy', f.y(r.weeks[i].total)); dot.setAttribute('visibility', 'visible'); },
+    () => dot.setAttribute('visibility', 'hidden'));
   return f.box;
 }
 
