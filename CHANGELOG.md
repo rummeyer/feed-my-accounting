@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Docker image** `ghcr.io/rummeyer/feed-my-accounting` (amd64, arm64) with Chromium and a
+  current rclone; everything kept in the volume `/data`. Built with each release.
+- **The program built** for Linux (amd64, arm64) and macOS (Intel, Apple silicon), attached to
+  each release with `SHA256SUMS`.
+- Website: *Buy now* opens Paddle's checkout, once its token and price are set; the e-invoice
+  duty (2025 receive, 2027/2028 send) said where the invoice is.
+
 ## [2.1.1] - 2026-12-08
 
 ### Changed

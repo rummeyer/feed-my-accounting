@@ -1,0 +1,7 @@
+.git
+.github
+docs
+*.log
+config.yaml
+feed-my-accounting
+feed-my-accounting-*

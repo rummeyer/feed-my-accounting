@@ -103,6 +103,7 @@
   .plan .price { font-size: 30px; font-weight: 700; margin: 4px 0 14px; letter-spacing: -.01em; }
   .plan .price s { font-size: 20px; font-weight: 400; opacity: .5; margin-left: 8px; }
   .plan .offer { display: inline-block; align-self: flex-start; width: fit-content; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border: 1px solid currentColor; margin-bottom: 6px; }
+  .plan p.small { font-size: 12px; opacity: .75; margin: 12px 0 0; }
   .plan .price .per { display: block; font-size: 13px; font-weight: 400; letter-spacing: 0; opacity: .7; margin-top: 2px; }
   .plan ul { padding-left: 18px; margin: 0 0 22px; color: #3a3d42; flex: 1; }
   .plan .btn { align-self: flex-start; }
@@ -156,11 +157,11 @@
       <p class="kicker"><span lang="de">Belege · Reisekosten · Rechnungen</span><span lang="en">Receipts · Travel expenses · Invoices</span></p>
       <h1><span lang="de">Die Buchhaltung füttert sich selbst.</span><span lang="en">Your accounting feeds itself.</span></h1>
       <p class="lead">
-        <span lang="de">feed-my-accounting holt jeden Monat deine Belege ab, rechnet die Reisekosten, schreibt die Kundenrechnung als E-Rechnung – und liefert alles an sevDesk oder DATEV. Nichts doppelt, nichts vergessen, und der Steuerberater weiß Bescheid. Auf deinem eigenen Raspberry Pi.</span>
-        <span lang="en">Every month feed-my-accounting collects your receipts, works out your travel expenses, writes the customer invoice as an e-invoice – and delivers it all to sevDesk or DATEV. Nothing twice, nothing forgotten, and your tax adviser is told. On your own Raspberry Pi.</span>
+        <span lang="de">Für Freiberufler und kleine GmbHs, die nach Stunden abrechnen: feed-my-accounting holt jeden Monat deine Belege ab, rechnet die Reisekosten, schreibt die Kundenrechnung als E-Rechnung – und liefert alles an sevDesk oder DATEV. Nichts doppelt, nichts vergessen, und der Steuerberater weiß Bescheid. Auf deinem eigenen Raspberry Pi.</span>
+        <span lang="en">For freelancers and small companies billing by the hour: every month feed-my-accounting collects your receipts, works out your travel expenses, writes the customer invoice as an e-invoice – and delivers it all to sevDesk or DATEV. Nothing twice, nothing forgotten, and your tax adviser is told. On your own Raspberry Pi.</span>
       </p>
       <div class="cta">
-        <a class="btn dark" href="#license"><span lang="de">Lizenz anfragen</span><span lang="en">Get a license</span></a>
+        <a class="btn dark" href="#license"><span lang="de">Lizenz kaufen</span><span lang="en">Buy a license</span></a>
         <a class="btn light" href="https://github.com/rummeyer/feed-my-accounting"><span lang="de">Code auf GitHub</span><span lang="en">Code on GitHub</span></a>
       </div>
       <div class="chips">
@@ -201,7 +202,7 @@
         <div class="feature">
           <span class="tag"><span lang="de">Kundenrechnung</span><span lang="en">Customer invoice</span></span>
           <h4><span lang="de">Von den Stunden zur E-Rechnung</span><span lang="en">From hours to e-invoice</span></h4>
-          <p><span lang="de">Die Stunden des Monats aus <a href="https://www.getharvest.com/">Harvest</a> oder aus der eingebauten Zeiterfassung – Von/Bis je Buchung, Woche für Woche, Projekte mit Tätigkeiten –, ein Zeitnachweis dazu, die Rechnung als ZUGFeRD/XRechnung in PDF/A-3 – geprüft mit KoSIT und veraPDF. Ausgestellt wird erst auf deinen Klick.</span><span lang="en">The month's hours from <a href="https://www.getharvest.com/">Harvest</a> or from the time tracking built in – from and to per booking, week by week, projects with their tasks –, a work log with them, the invoice as ZUGFeRD/XRechnung in PDF/A-3 – validated with KoSIT and veraPDF. Issued only when you press the button.</span></p>
+          <p><span lang="de">Die Stunden des Monats aus <a href="https://www.getharvest.com/">Harvest</a> oder aus der eingebauten Zeiterfassung – Von/Bis je Buchung, Woche für Woche, Projekte mit Tätigkeiten –, ein Zeitnachweis dazu, die Rechnung als ZUGFeRD/XRechnung in PDF/A-3 – geprüft mit KoSIT und veraPDF. Ausgestellt wird erst auf deinen Klick. Passend zur E-Rechnungspflicht: Empfangen können müssen sie alle Unternehmen seit 2025, verschicken ab 2027 alle mit mehr als 800.000 € Vorjahresumsatz, ab 2028 alle – ein PDF per Mail reicht dann zwischen Unternehmen nicht mehr.</span><span lang="en">The month's hours from <a href="https://www.getharvest.com/">Harvest</a> or from the time tracking built in – from and to per booking, week by week, projects with their tasks –, a work log with them, the invoice as ZUGFeRD/XRechnung in PDF/A-3 – validated with KoSIT and veraPDF. Issued only when you press the button. Ready for the German e-invoice duty: every company must be able to receive them since 2025; from 2027 those with more than €800,000 turnover the year before must send them, from 2028 all – a PDF by mail no longer does between businesses.</span></p>
         </div>
         <div class="feature">
           <span class="tag">sevDesk · DATEV</span>
@@ -293,19 +294,20 @@
       <h3 class="big"><span lang="de">Deine Finanzen bleiben bei dir.</span><span lang="en">Your finances stay with you.</span></h3>
       <div class="split">
         <ul class="list">
-          <li><span lang="de">Läuft auf deinem Raspberry Pi oder Linux-Server – kein Cloud-Dienst dazwischen</span><span lang="en">Runs on your Raspberry Pi or Linux server – no cloud service in between</span></li>
+          <li><span lang="de">Läuft auf deinem Raspberry Pi, Linux-Server oder Mac – als Docker-Container oder fertiges Programm, kein Cloud-Dienst dazwischen</span><span lang="en">Runs on your Raspberry Pi, Linux server or Mac – as a Docker container or a ready-built program, no cloud service in between</span></li>
           <li><span lang="de">Ein einzelnes Go-Programm, eine <code>config.yaml</code></span><span lang="en">A single Go binary, one <code>config.yaml</code></span></li>
           <li><span lang="de">Passwörter und Tokens verlassen den Server nie</span><span lang="en">Passwords and tokens never leave the server</span></li>
           <li><span lang="de">Quellcode offen einsehbar – du siehst, was es tut</span><span lang="en">Source code open to read – you see what it does</span></li>
         </ul>
-        <pre><span class="c"># <span lang="de">bauen</span><span lang="en">build</span></span>
-go build -o feed-my-accounting .
+        <pre><span class="c"># <span lang="de">mit Docker – die Weboberfläche auf :8595</span><span lang="en">with Docker – the web interface on :8595</span></span>
+docker run -d --name feed-my-accounting \
+  --network host --restart unless-stopped \
+  -v fma-data:/data \
+  ghcr.io/rummeyer/feed-my-accounting
 
-<span class="c"># <span lang="de">starten – die Weboberfläche auf :8595</span><span lang="en">start – the web interface on :8595</span></span>
-./feed-my-accounting
-
-<span class="c"># <span lang="de">als Dienst</span><span lang="en">as a service</span></span>
-sudo systemctl enable --now feed-my-accounting</pre>
+<span class="c"># <span lang="de">oder das Programm aus dem Release</span><span lang="en">or the program from the release</span></span>
+tar xzf feed-my-accounting-*-linux-arm64.tar.gz
+./feed-my-accounting-*/feed-my-accounting</pre>
       </div>
     </section>
 
@@ -328,12 +330,13 @@ sudo systemctl enable --now feed-my-accounting</pre>
           <div class="offer"><span lang="de">Einführungsangebot</span><span lang="en">Introductory offer</span></div>
           <div class="price">99 €<s>149 €</s><span class="per"><span lang="de">einmalig je Installation, zzgl. USt. – solange Version 2 aktuell ist</span><span lang="en">once per installation, plus VAT – while version 2 is current</span></span></div>
           <ul>
-            <li><span lang="de">Freiberufler, Selbstständige, GmbHs</span><span lang="en">Freelancers, self-employed, companies</span></li>
+            <li><span lang="de">Freiberufler und kleine GmbHs</span><span lang="en">Freelancers and small companies</span></li>
             <li><span lang="de">Für die eigene Buchhaltung oder die der Mandanten – eine Installation je Firma</span><span lang="en">For your own books or your clients' – one installation per company</span></li>
             <li><span lang="de">Keine Laufzeit, kein Abo</span><span lang="en">No term, no subscription</span></li>
             <li><span lang="de">Alle Updates der Version 2.x inklusive; ab 3.0 eine neue Lizenz</span><span lang="en">All 2.x updates included; from 3.0 on a new license</span></li>
           </ul>
-          <a class="btn dark" href="mailto:oliver@rummeyer.com?subject=feed-my-accounting%20%E2%80%93%20Lizenzanfrage"><span lang="de">Lizenz anfragen</span><span lang="en">Get a license</span></a>
+          <a class="btn dark" id="buy" href="mailto:oliver@rummeyer.com?subject=feed-my-accounting%20%E2%80%93%20Lizenzanfrage"><span lang="de">Jetzt kaufen</span><span lang="en">Buy now</span></a>
+          <p class="small"><span lang="de">Bezahlt über Paddle, unseren Händler: Karte, PayPal, Apple Pay; die Rechnung kommt von Paddle. Fragen? Siehe <a href="impressum.html">Kontakt</a>.</span><span lang="en">Paid through Paddle, our reseller: card, PayPal, Apple Pay; the invoice comes from Paddle. Questions? See the <a href="impressum.html">contact</a>.</span></p>
         </div>
       </div>
       <p class="note">
@@ -353,6 +356,24 @@ sudo systemctl enable --now feed-my-accounting</pre>
 </footer>
 
 <script>
+  // Buying: Paddle's checkout over the page. Its client-side token and the license's price, as
+  // Paddle shows them (Developer tools › Authentication; Catalog › Products). Without them the
+  // button writes a mail instead.
+  const PADDLE = { token: '', priceId: '' };
+  if (PADDLE.token && PADDLE.priceId) {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.paddle.com/paddle/v2/paddle.js';
+    s.onload = () => {
+      if (PADDLE.token.startsWith('test_')) Paddle.Environment.set('sandbox');
+      Paddle.Initialize({ token: PADDLE.token });
+      document.getElementById('buy').addEventListener('click', (e) => {
+        e.preventDefault();
+        Paddle.Checkout.open({ items: [{ priceId: PADDLE.priceId, quantity: 1 }], settings: { locale: document.documentElement.lang === 'en' ? 'en' : 'de' } });
+      });
+    };
+    document.head.append(s);
+  }
+
   // The language: the visitor's, kept once chosen.
   const root = document.documentElement;
   const alts = [...document.querySelectorAll('img[data-en-alt]')].map((img) => [img, img.alt]);

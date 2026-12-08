@@ -13,7 +13,9 @@ A commercial license is for one installation — one running feed-my-accounting 
 one per client. It covers every 2.x version; version 3.0 and later need a new one.
 
 Feeding a business's accounting is commercial use, even by a freelancer for their own books: it
-needs a commercial license. To ask for one, mail
+needs a commercial license: bought on the
+[website](https://rummeyer.github.io/feed-my-accounting/#license), paid through Paddle, the
+reseller, which sends the invoice. For questions, or an offer for several, mail
 [oliver@rummeyer.com](mailto:oliver@rummeyer.com?subject=feed-my-accounting%20%E2%80%93%20Lizenzanfrage)
 (Rummeyer Consulting GmbH), or open a public
 [license request](https://github.com/rummeyer/feed-my-accounting/issues/new?template=commercial-license.yml).

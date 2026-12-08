@@ -18,7 +18,7 @@
 
 One web app on your own Pi that closes your books for the month.
 
-Every month, freelancers and small businesses juggle the same ritual: collect invoices from Amazon, Apple, Vodafone and whoever else mails them, generate travel expense reports, turn Harvest timesheets into outgoing invoices, feed everything into the accounting system — none of it twice — and tell the tax adviser once the month is booked. **feed-my-accounting** automates all of it — from source to [sevDesk](https://sevdesk.de) or [DATEV](https://www.datev.de).
+Every month, freelancers and small GmbHs billing by the hour juggle the same ritual: collect invoices from Amazon, Apple, Vodafone and whoever else mails them, generate travel expense reports, turn Harvest timesheets into outgoing invoices, feed everything into the accounting system — none of it twice — and tell the tax adviser once the month is booked. **feed-my-accounting** automates all of it — from source to [sevDesk](https://sevdesk.de) or [DATEV](https://www.datev.de).
 
 It connects its sources — mailboxes, Amazon Business, MeinVodafone, [Harvest](https://www.getharvest.com/) (time tracking) or the hours booked on *Time tracking*, your calendar and receipts uploaded by hand — to your sevDesk account or to DATEV's Belege online, each handled by a dedicated module:
 
@@ -47,10 +47,44 @@ Start the program and open the **web interface**: first the month's **closing** 
 
 ## Requirements
 
-- Go 1.25+
-- Google Chrome or Chromium (required by `amazon-invoice`, `apple-invoice`, `vodafone-invoice`, and `harvest-invoice`)
+- Google Chrome or Chromium (required by `amazon-invoice`, `apple-invoice`, `vodafone-invoice`, and `harvest-invoice`) — in the Docker image already
+- [rclone](https://rclone.org/) for the storage, if wanted (1.69 or later for iCloud) — in the Docker image already
+- Go 1.26+ only to build it yourself
 
 ## Installation
+
+### Docker
+
+```bash
+docker run -d --name feed-my-accounting --network host --restart unless-stopped \
+  -v fma-data:/data ghcr.io/rummeyer/feed-my-accounting
+```
+
+Then `http://<host>:8595`. The image (amd64 and arm64 — a Raspberry Pi too) has Chromium and
+rclone; everything kept — `config.yaml`, the ledger, the bookings, rclone's login
+(`/data/rclone.conf`) — is in the volume `/data`, so an update is `docker pull` and a new
+container. On the first start the configuration is empty: all is set on the web interface.
+`--network host` so that the page sees the browser's real address — the home network is let in
+without a password; behind Docker's own network every visitor would look like a stranger, and be
+turned away until a password is set. On Docker Desktop (Mac, Windows) `-p 8595:8595` instead.
+
+A password from the terminal: `docker exec -it feed-my-accounting /app/feed-my-accounting
+--config /data/config.yaml --set-password "Max Mustermann"`; rclone's login likewise:
+`docker exec -it feed-my-accounting rclone config`.
+
+### The program from the release
+
+Each [release](https://github.com/rummeyer/feed-my-accounting/releases) has it built for Linux
+(amd64, arm64 — the Pi) and macOS (Intel, Apple silicon), with `SHA256SUMS`:
+
+```bash
+tar xzf feed-my-accounting-v*-linux-arm64.tar.gz
+cd feed-my-accounting-v*-linux-arm64 && ./feed-my-accounting
+```
+
+Chromium and rclone are installed beside it (`sudo apt install chromium`, rclone from rclone.org).
+
+### Built from the source
 
 ```bash
 go build -o feed-my-accounting .
@@ -434,6 +468,12 @@ accounting:
 
 With either DATEV, feed-my-accounting writes the customer invoice itself — DATEV has no way to
 write one. With sevDesk this card is off, sevDesk drafts it.
+
+It is an e-invoice as Germany's e-invoice duty wants it between businesses: every company must
+be able to receive one since 1 January 2025; from 2027 those with more than €800,000 turnover in
+the year before must send them, from 2028 all — a PDF by mail no longer counts as an invoice then.
+What is written here is ZUGFeRD (EN 16931) with its XRechnung inside, PDF/A-3, checked in CI by
+KoSIT's validator and veraPDF.
 
 <p align="center"><img src="docs/einvoice.png" alt="Write the invoice on the Invoice card, with made-up data: the month 12/2026 and Create draft; the draft for Acme GmbH, 01.11.2026 – 30.11.2026, 165 hours, 41,250.00 EUR net and 49,087.50 EUR gross, going to rechnung@acme.example, number 0001 when issued; View preview and Issue &amp; send" width="620"></p>
 
@@ -1042,4 +1082,6 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for private,
 non-commercial use; **for a business — your own books as a freelancer too — a commercial license
-is needed**, see [LICENSING.md](LICENSING.md). Versions up to 1.38.1 were MIT and stay so.
+is needed**, see [LICENSING.md](LICENSING.md) — bought on the
+[website](https://rummeyer.github.io/feed-my-accounting/#license), through Paddle. Versions up to
+1.38.1 were MIT and stay so.
