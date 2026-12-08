@@ -152,18 +152,24 @@ func TestInvoiceMail(t *testing.T) {
 	}
 }
 
-// The invoice's item, rate and order number come from the client's project, since they moved
-// there from Kunden.
-func TestClientTakesProject(t *testing.T) {
+// What the invoice says of the work comes from the Harvest settings with Harvest, from the
+// client's project with Zeiterfassung — never the other's.
+func TestClientInvoiceFields(t *testing.T) {
 	cfg := &config.Config{
 		TravelExpense: config.TravelExpenseConfig{Clients: []config.Client{{ID: "1", Name: "Acme GmbH"}}},
 		Projects:      []config.Project{{ID: "p1", Client: "1", Item: "Beratung", ArticleNo: "0102", Rate: 250, OrderRef: "4500012345"}},
 	}
+	cfg.HarvestInvoice.ClientID = "1"
+	cfg.HarvestInvoice.Item, cfg.HarvestInvoice.Rate = "Architektur", 180
 	c, err := Client(cfg, "Acme GmbH")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Rate != 250 || c.Item != "Beratung" || c.ArticleNo != "0102" || c.OrderRef != "4500012345" {
-		t.Errorf("client without its project's fields: %+v", c)
+	if c.Rate != 180 || c.Item != "Architektur" || c.ArticleNo != "" {
+		t.Errorf("from Harvest: %+v", c)
+	}
+	cfg.HarvestInvoice.Source = "timesheet"
+	if c, _ = Client(cfg, "Acme GmbH"); c.Rate != 250 || c.Item != "Beratung" || c.ArticleNo != "0102" || c.OrderRef != "4500012345" {
+		t.Errorf("from Zeiterfassung: %+v", c)
 	}
 }

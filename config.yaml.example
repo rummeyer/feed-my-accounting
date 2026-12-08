@@ -84,6 +84,12 @@ vodafone-invoice:
 harvest-invoice:
   skipExisting: true               # optional, default: true (skip if sevDesk already has invoice for same period)
   source: ""                       # where the hours come from: "" Harvest, timesheet the bookings on Time tracking
+  # What the invoice says of the work with the hours from Harvest (from Time tracking: the project's)
+  item: "Beratung"
+  articleNo: "0102"
+  rate: 250                        # net per hour; with sevDesk its article's price counts
+  orderRef: "4500012345"
+  itemText: "Software-Architektur & Projektleitung"
   harvest:
     token: "123456.pt.your-personal-access-token"   # id.getharvest.com/developers
     client: "Acme GmbH"                  # optional: the client in Harvest, default sevdesk.clientName

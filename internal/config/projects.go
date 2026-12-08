@@ -111,6 +111,23 @@ func withProject(cl Client, p Project) Client {
 	return cl
 }
 
+// fields is what the invoice from Harvest says of the work, as a project would.
+func (h HarvestInvoiceConfig) fields() Project {
+	return Project{OrderRef: h.OrderRef, ArticleNo: h.ArticleNo, Item: h.Item, ItemText: h.ItemText, Rate: h.Rate}
+}
+
+// harvestFields gives the invoice from Harvest what it says of the work, once: the invoice
+// project's, where they had gone from Kunden — from Harvest, Zeiterfassung's are not used.
+func harvestFields(cfg *Config) {
+	h := &cfg.HarvestInvoice
+	if h.OrderRef != "" || h.ArticleNo != "" || h.Item != "" || h.ItemText != "" || h.Rate != 0 {
+		return
+	}
+	if p, ok := cfg.invoiceProject(h.ClientID); ok {
+		h.OrderRef, h.ArticleNo, h.Item, h.ItemText, h.Rate = p.OrderRef, p.ArticleNo, p.Item, p.ItemText, p.Rate
+	}
+}
+
 // clientsToProjects moves what a client's invoice said of the work — the position, its text and
 // number, the rate, the order number — to a project of its own: what is invoiced belongs to the
 // order, the client keeps its address. Done once, for a client with none of its projects yet.

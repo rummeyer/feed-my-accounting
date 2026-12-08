@@ -32,7 +32,12 @@ harvest-invoice:
 	if !ok || c.Item != "Beratung" || c.ArticleNo != "0102" || c.ItemText != "Architektur" || c.OrderRef != "4500012345" || c.Rate != 250 {
 		t.Errorf("invoice client %+v", c)
 	}
-	// An archived project is passed over for the next.
+	// From Harvest the invoice keeps them in its own settings, taken from the project once.
+	if h := cfg.HarvestInvoice; h.Item != "Beratung" || h.Rate != 250 || h.OrderRef != "4500012345" {
+		t.Errorf("harvest fields %+v", h)
+	}
+	// From Zeiterfassung, an archived project is passed over for the next.
+	cfg.HarvestInvoice.Source = "timesheet"
 	cfg.Projects[0].Archived = true
 	cfg.Projects = append(cfg.Projects, Project{ID: "p2", Name: "Neu", Client: "1", Item: "Workshop", Rate: 180})
 	if c, _ := cfg.InvoiceClient(); c.Item != "Workshop" || c.Rate != 180 {

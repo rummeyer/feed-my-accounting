@@ -860,10 +860,14 @@ needed. Once the invoice is issued (or the draft made in sevDesk), the month's b
 invoiced and locked. A month without bookings counts as *no hours*, as with Harvest.
 
 The bookings are kept beside the configuration in `feed-my-accounting-times.json`; the projects in
-`config.yaml` (`projects:`, the tasks in `tasks:`). Switching from Harvest is done by hand: *Hours from* on *Clients*, from the first month booked here. What is invoiced — item, text, rate, article and order number — belongs
-to the project; the client keeps address, VAT ID, where the invoice goes and the payment terms.
-The invoice takes the first project of its client not archived. A config from before has these on
-the client: they move to a project of that client by themselves.
+`config.yaml` (`projects:`, the tasks in `tasks:`). Switching from Harvest is done by hand: *Hours from* on *Clients*, from the first month booked here. The *Time tracking* tab is shown only then.
+What is invoiced — item, text, rate, article and order number — the client does not hold; it
+keeps address, VAT ID, where the invoice goes and the payment terms. With the hours from Harvest
+it is under *Invoice › Invoice details* (in the Harvest block; with DATEV beside *Write the
+invoice*), and nothing of *Time tracking* is used. With the hours from *Time tracking* it belongs
+to the project: the invoice takes the first project of its client not archived. A config from
+before has these on the client: they move to the invoice details and a project by themselves.
+With sevDesk the article number picks sevDesk's article, and its price is sevDesk's.
 
 ### The client's fields in sevDesk
 

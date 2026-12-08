@@ -379,8 +379,15 @@ type HarvestInvoiceConfig struct {
 	// article number and reference make sevDesk's draft, and the invoice written here.
 	ClientID string `yaml:"clientId,omitempty"`
 	// Source is where the month's hours come from: empty for Harvest, "timesheet" for Zeiterfassung.
-	Source  string `yaml:"source,omitempty"`
-	Harvest struct {
+	Source string `yaml:"source,omitempty"`
+	// What the invoice says of the work when the hours come from Harvest; from Zeiterfassung
+	// the project's say it.
+	OrderRef  string  `yaml:"orderRef,omitempty"`
+	ArticleNo string  `yaml:"articleNo,omitempty"`
+	Item      string  `yaml:"item,omitempty"`
+	ItemText  string  `yaml:"itemText,omitempty"`
+	Rate      float64 `yaml:"rate,omitempty"`
+	Harvest   struct {
 		Token     string `yaml:"token"`     // personal access token for the Harvest API v2
 		AccountID string `yaml:"accountId"` // empty: the token's Harvest account
 		Client    string `yaml:"client"`    // client in Harvest; empty: sevdesk.clientName
@@ -602,6 +609,7 @@ func ReadConfig(path string) (*Config, error) {
 	anthropicToRule(&cfg)
 	invoiceClient(&cfg)
 	clientsToProjects(&cfg)
+	harvestFields(&cfg)
 	taskList(&cfg)
 	receiptsAddresses(&cfg)
 	naming.Use(cfg.Naming)
@@ -780,12 +788,15 @@ func (c *Config) InvoiceClient() (Client, bool) {
 	if !ok {
 		return Client{}, false
 	}
-	return c.WithProject(cl), true
+	return c.WithInvoiceFields(cl), true
 }
 
-// WithProject is the client with the invoice fields of its project — item, text, rate, article
-// and order number — where the project has them.
-func (c *Config) WithProject(cl Client) Client {
+// WithInvoiceFields is the client with what the invoice says of the work — item, text, rate,
+// article and order number: from Zeiterfassung its project's, from Harvest those set there.
+func (c *Config) WithInvoiceFields(cl Client) Client {
+	if !c.FromTimesheet() {
+		return withProject(cl, c.HarvestInvoice.fields())
+	}
 	if p, ok := c.invoiceProject(cl.ID); ok {
 		return withProject(cl, p)
 	}

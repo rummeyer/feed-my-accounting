@@ -1486,6 +1486,14 @@ const PARTS = {
     ['Company.NextInvoice', T('Nächste Rechnungsnummer', 'Next invoice number')],
     ['HarvestInvoice.Harvest.Token', T('Harvest-API-Token', 'Harvest API token'), 'secret', 3],
   ]], [CLIENTS, []]],
+  // What the invoice says of the work, with the hours from Harvest; from Zeiterfassung the project's.
+  invoiceitems: [['', [
+    ['HarvestInvoice.Item', T('Position', 'Item')],
+    ['HarvestInvoice.ArticleNo', T('Artikelnummer', 'Article number')],
+    ['HarvestInvoice.Rate', T('Stundensatz netto (€)', 'Hourly rate net (€)'), 'money'],
+    ['HarvestInvoice.OrderRef', T('Bestellnummer', 'Order number')],
+    ['HarvestInvoice.ItemText', T('Text darunter', 'Text beneath'), 'textarea', undefined, { rows: 3 }],
+  ]]],
   projects: [['', []]],
   tasks: [[T('Tätigkeiten', 'Tasks'), []]],
   travel: [[INLAND, [
@@ -2015,6 +2023,15 @@ function renderNeeds() {
   $('billing').hidden = !invoicesOff;
   if (invoicesOff && billingLoaded !== provider) { billingLoaded = provider; loadBilling(); }
   if (!invoicesOff) billingLoaded = '';
+  // Zeiterfassung only when the invoice's hours come from it; else its tab is away, and what the
+  // invoice says of the work is set on Rechnung — with DATEV beside the invoice written there.
+  const timesheet = JSON.parse(settings.saved || '{}').HarvestInvoice?.Source === 'timesheet';
+  document.querySelector('nav.tabs a[href="#times"]').hidden = !timesheet;
+  if (!timesheet && location.hash === '#times') location.hash = '#customers';
+  const items = $('invoice-items');
+  items.hidden = timesheet;
+  if (invoicesOff) $('billing').insertBefore(items, $('billing').querySelector('details.part-box'));
+  else document.querySelector('[data-console="harvest"]').after(items);
   // From Zeiten no Harvest token wanted.
   const token = set[3] || cfg.HarvestInvoice?.Source === 'timesheet';
   const sevdesk = has(cfg.HarvestInvoice?.SevDesk?.Username) && set[2];
@@ -2562,8 +2579,11 @@ function renderClients(cfg) {
         .map((f) => field(c, f))),
       el('h4', '', T('Kundenrechnung', 'Customer invoice')),
       el('div', 'grid', ...INVOICE_FIELDS.map((f) => field(c, f))),
-      el('p', 'muted', T('Was berechnet wird – Position, Text, Stundensatz, Bestellnummer – steht beim Projekt unter Zeiterfassung › Projekte.',
-        'What is invoiced – item, text, hourly rate, order number – is with the project under Time tracking › Projects.')));
+      el('p', 'muted', cfg.HarvestInvoice?.Source === 'timesheet'
+        ? T('Was berechnet wird – Position, Text, Stundensatz, Bestellnummer – steht beim Projekt unter Zeiterfassung › Projekte.',
+          'What is invoiced – item, text, hourly rate, order number – is with the project under Time tracking › Projects.')
+        : T('Was berechnet wird – Position, Text, Stundensatz, Bestellnummer – steht unter Rechnung › Rechnungsangaben.',
+          'What is invoiced – item, text, hourly rate, order number – is under Invoice › Invoice details.')));
     box.append(card);
   });
   box.append(el('div', 'actions', button(T('Kunde hinzufügen', 'Add client'), '', () => {

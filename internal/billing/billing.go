@@ -98,7 +98,7 @@ func Client(cfg *config.Config, harvestName string) (config.Client, error) {
 			h = c.Name
 		}
 		if want != "" && (strings.ToLower(strings.TrimSpace(h)) == want || strings.ToLower(strings.TrimSpace(c.Name)) == want) {
-			return cfg.WithProject(c), nil
+			return cfg.WithInvoiceFields(c), nil
 		}
 	}
 	return config.Client{}, fmt.Errorf("kein Kunde „%s“ unter Kunden – dort anlegen, oder bei ihm „Name in Harvest“ eintragen", harvestName)
