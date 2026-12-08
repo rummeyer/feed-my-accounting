@@ -239,6 +239,9 @@ func (c *Config) DraftPush() bool {
 // the mailbox: with DATEV, the invoice is written here instead.
 func (c *Config) InvoicesOff() bool { return c.UsesDatev() }
 
+// ModuleOff says whether a module, by its job, is switched off.
+func (c *Config) ModuleOff(job string) bool { return slices.Contains(c.Off, job) }
+
 // ErrInvoicesOff is a customer invoice asked for with DATEV chosen.
 var ErrInvoicesOff = errors.New("mit DATEV aus – die Kundenrechnung entsteht hier (Kundenrechnung › Rechnung schreiben)")
 
@@ -496,6 +499,9 @@ type Config struct {
 	InvoiceMail InvoiceMailConfig `yaml:"invoice-mail,omitempty"`
 	// Experimental shows what is not tried with real data yet: DATEV's APIs. Off by default.
 	Experimental bool `yaml:"experimental,omitempty"`
+	// Off are the modules not used, by their jobs (vodafone-invoice, travel-expense, …): not
+	// run by the schedule, not waited for at the closing, not shown. Empty: all used.
+	Off []string `yaml:"off,omitempty"`
 	// LoginTest lifts the login gate for logins by hand, to test them: Amazon's and Vodafone's
 	// send buttons on, and the logins not noted — the schedule's runs go on as planned. Only
 	// in config.yaml, switched off again after the test: Vodafone blocks logins too often.

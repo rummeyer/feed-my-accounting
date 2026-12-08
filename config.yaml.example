@@ -103,3 +103,4 @@ invoice-mail:                      # the mail with an invoice written here; empt
   subject: "Rechnung Nr. {Nr} von {Firma}[ zur Bestellung Nr. {Bestellung}]"
 
 experimental: false                # Settings › Advanced: offers DATEV (API)
+off: []                            # sources not used, by job (vodafone-invoice, …): the "use" tick on Receipts

@@ -161,6 +161,14 @@ h2 {
   border-bottom: 2px dotted var(--rule); padding-bottom: 10px; margin: 40px 0 16px;
 }
 .tab > h2:first-child, .tab > .month-nav:first-child { margin-top: 8px; }
+/* A module's heading with its switch: unticked, the module below hidden. */
+.module-head {
+  display: flex; align-items: flex-end; gap: 12px;
+  border-bottom: 2px dotted var(--rule); padding-bottom: 10px; margin: 40px 0 16px;
+}
+.module-head h2 { flex: 1; border: 0; margin: 0; padding: 0; }
+.module-head label.check { font-size: 12px; color: var(--muted); }
+.tab > .module-head:first-child { margin-top: 8px; }
 
 ul.arrows { list-style: none; padding: 0; margin: 0; }
 ul.arrows li { padding-left: 28px; position: relative; margin: 6px 0; }

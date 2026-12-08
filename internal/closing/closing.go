@@ -34,13 +34,13 @@ type closingRow struct {
 func closingSources(cfg *config.Config) [][2]string {
 	out := [][2]string{}
 	for _, job := range []string{"travel-expense", "harvest-invoice", "amazon-invoice", "apple-invoice", "vodafone-invoice"} {
-		if job == "harvest-invoice" && cfg.InvoicesOff() {
-			continue // no customer invoice with DATEV yet: none expected
+		if cfg.ModuleOff(job) || job == "harvest-invoice" && cfg.InvoicesOff() {
+			continue // not used, or with DATEV not drafted in sevDesk: not listed, not waited for
 		}
 		out = append(out, [2]string{ledger.JobSources[job], job})
 	}
 	for _, r := range cfg.MailReceipts.Rules {
-		if !r.Off && r.Name != "" {
+		if !r.Off && r.Name != "" && !cfg.ModuleOff("mail-receipts") {
 			out = append(out, [2]string{r.Name, "mail-receipts"})
 		}
 	}

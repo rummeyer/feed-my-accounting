@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its own icon and name (a web app manifest, icons of 192 and 512 pixels). On a narrow screen the
   picture at the top is smaller and the lists wrap beneath.
 - **Take a photo** on *Receipts › Upload a receipt*, on a phone or tablet: the camera at once.
+- **Sources switched off**: on *Receipts*, a *use* tick beside Apple, Amazon, Vodafone and
+  Further invoices. Unticked, the source is hidden there, left out of the schedule and its job
+  choice, and not listed at the closing — no push that it is missing. Its schedule entries are
+  kept, back when it is ticked again (`off:` in config.yaml).
 
 ### Fixed
 

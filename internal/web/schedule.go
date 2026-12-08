@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"feed-my-accounting/internal/archive"
-	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/jobs"
 	"feed-my-accounting/internal/ledger"
 	"feed-my-accounting/internal/logins"
@@ -53,9 +52,9 @@ func (s *server) scheduler() {
 				continue
 			}
 			if spec.Matches(now) {
-				// sevDesk's alone, DATEV chosen: skipped, said so, no failure pushed.
+				// Switched off, or sevDesk's alone with DATEV chosen: skipped, said so, no failure pushed.
 				if jobs.Hidden(cfg, entry.Job) {
-					log.Printf("schedule: %s skipped: %v", entry.Job, config.ErrInvoicesOff)
+					log.Printf("schedule: %s skipped: %v", entry.Job, jobs.HiddenWhy(cfg, entry.Job))
 					continue
 				}
 				// A login the gate holds back is skipped, not started to fail.

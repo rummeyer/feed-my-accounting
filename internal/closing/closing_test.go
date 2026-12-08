@@ -59,6 +59,21 @@ func TestClosingSaysWhatAMonthWaitsFor(t *testing.T) {
 	}
 }
 
+// A module switched off: not listed, not waited for — the further senders with theirs.
+func TestClosingLeavesOutModulesOff(t *testing.T) {
+	cfg := &config.Config{Dir: t.TempDir(), Off: []string{"vodafone-invoice", "mail-receipts", "travel-expense"}}
+	cfg.Schedule = []config.ScheduleEntry{{Job: "vodafone-invoice", Cron: "0 7 21 * *", Enabled: true}}
+	cfg.MailReceipts.Rules = []mailreceipts.Rule{{Name: "Strato", From: "strato.de"}}
+	d, _ := ledger.LedgerOf(cfg).Data()
+	var names []string
+	for _, r := range Closing(cfg, d, time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local), nil, time.Date(2026, 12, 5, 9, 0, 0, 0, time.Local)) {
+		names = append(names, r.Source)
+	}
+	if got := strings.Join(names, ","); got != "Kundenrechnung,Amazon,Apple" {
+		t.Errorf("sources: %s", got)
+	}
+}
+
 func TestReminderNamesWhatIsOpen(t *testing.T) {
 	var got []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

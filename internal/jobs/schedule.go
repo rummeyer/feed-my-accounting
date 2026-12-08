@@ -389,8 +389,21 @@ func noFiles(run func(*config.Config) error) func(*config.Config) ([]File, error
 // mailbox: skipped, and left off the schedule's page, while DATEV is chosen.
 var SevDeskOnly = map[string]bool{"invoice-mails": true}
 
-// Hidden says whether a scheduled job is of no use with the provider chosen.
-func Hidden(cfg *config.Config, job string) bool { return SevDeskOnly[job] && cfg.InvoicesOff() }
+// Hidden says whether a scheduled job is not shown nor run: its module switched off, or of no use
+// with the provider chosen.
+func Hidden(cfg *config.Config, job string) bool {
+	return cfg.ModuleOff(job) || SevDeskOnly[job] && cfg.InvoicesOff()
+}
+
+// HiddenWhy is why a scheduled job is skipped, as the log says it.
+func HiddenWhy(cfg *config.Config, job string) error {
+	if cfg.ModuleOff(job) {
+		return errModuleOff
+	}
+	return config.ErrInvoicesOff
+}
+
+var errModuleOff = errors.New("switched off (Einstellungen › Funktionen)")
 
 // gatedJobs are the scheduled jobs that log in to a site the login gate holds, by that site.
 var GatedJobs = map[string]string{"amazon-invoice": "amazon", "vodafone-invoice": "vodafone"}

@@ -1739,9 +1739,32 @@ const NOTES = {
 };
 
 /** Fills every settings part on the page from the one configuration they all edit. */
+// The modules' switches on their pages: a module unticked is switched off — hidden below its
+// heading, left out of the schedule and the closing — once saved.
+function renderModules(cfg) {
+  const show = () => {
+    for (const box of document.querySelectorAll('input[data-use]')) {
+      for (const body of document.querySelectorAll(`[data-module="${box.dataset.use}"]`)) body.hidden = !box.checked;
+    }
+  };
+  for (const box of document.querySelectorAll('input[data-use]')) {
+    const job = box.dataset.use;
+    box.checked = !(cfg.Off || []).includes(job);
+    box.onchange = () => {
+      const off = (cfg.Off || []).filter((j) => j !== job);
+      if (!box.checked) off.push(job);
+      cfg.Off = off.length ? off : null; // none off as the server sends it: nothing to save
+      show();
+      refreshSave();
+    };
+  }
+  show();
+}
+
 function renderSettings() {
   if (!settings) return;
   const cfg = settings.config;
+  renderModules(cfg);
   for (const form of document.querySelectorAll('form.part')) {
     const part = form.dataset.part;
     const children = [];
@@ -2081,9 +2104,9 @@ $('save-all').addEventListener('click', async () => {
   try {
     // The settings first: an assignment may name a client added just now.
     if (parts.includes('settings')) await api('PUT', '/api/settings', settings.config);
-    // With the provider the list was loaded under: its hidden entries kept by that, not the one
-    // saved a moment before.
-    if (parts.includes('schedule')) await api('PUT', `/api/schedule?provider=${encodeURIComponent(schedule?.provider ?? '')}`, JSON.parse(scheduleJSON()));
+    // With the jobs the list left out when loaded: kept by those, not by the settings saved a
+    // moment before.
+    if (parts.includes('schedule')) await api('PUT', `/api/schedule?hidden=${encodeURIComponent((schedule?.hidden ?? []).join(','))}`, JSON.parse(scheduleJSON()));
     if (parts.includes('logo')) {
       if (logoDraft) {
         const form = new FormData();

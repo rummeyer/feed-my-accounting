@@ -367,9 +367,14 @@ func (s *server) getSchedule(w http.ResponseWriter, r *http.Request) {
 		Last  *jobs.Job `json:"last,omitempty"`
 	}
 	entries := []entry{}
+	hidden := []string{}
 	for _, e := range cfg.Schedule {
-		// sevDesk's alone, DATEV chosen: not shown — kept, and back once sevDesk is.
+		// Switched off, or sevDesk's alone with DATEV chosen: not shown — kept, and back once
+		// it is on again.
 		if jobs.Hidden(cfg, e.Job) {
+			if !slices.Contains(hidden, e.Job) {
+				hidden = append(hidden, e.Job)
+			}
 			continue
 		}
 		out := entry{ScheduleEntry: e, Title: jobs.ScheduledJobs[e.Job].Title, Next: []string{}}
@@ -392,8 +397,8 @@ func (s *server) getSchedule(w http.ResponseWriter, r *http.Request) {
 			js[name] = jobs.ScheduledJobs[name].Title
 		}
 	}
-	// The provider the list was made for: the page sends it back with its save.
-	reply(w, map[string]any{"entries": entries, "jobs": js, "provider": cfg.Accounting.Provider})
+	// The jobs left out of the list: the page sends them back with its save.
+	reply(w, map[string]any{"entries": entries, "jobs": js, "hidden": hidden})
 }
 
 // putSchedule saves the schedule's entries, each cron expression checked first.
@@ -413,19 +418,16 @@ func (s *server) putSchedule(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	done(w, s.change(func(cfg *config.Config) error {
-		// The entries not shown — sevDesk's alone, with DATEV — kept as they were: hidden as the
-		// list was loaded, under the provider the page names, not the one saved since — the
-		// provider and the schedule saved at one press. One the page sent along is not doubled.
-		shown := *cfg
-		if p := r.URL.Query().Get("provider"); r.URL.Query().Has("provider") {
-			shown.Accounting.Provider = p
-		}
+		// The entries not shown kept as they were: those the list left out when the page loaded
+		// it, not by the settings saved since — they and the schedule saved at one press. One
+		// the page sent along is not doubled.
+		hidden := strings.Split(r.URL.Query().Get("hidden"), ",")
 		sent := map[string]bool{}
 		for _, e := range in {
 			sent[e.Job] = true
 		}
 		for _, e := range cfg.Schedule {
-			if jobs.Hidden(&shown, e.Job) && !sent[e.Job] {
+			if slices.Contains(hidden, e.Job) && !sent[e.Job] {
 				in = append(in, e)
 			}
 		}
