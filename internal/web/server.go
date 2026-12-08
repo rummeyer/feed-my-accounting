@@ -191,6 +191,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("GET /zone.js", zoneScript)
 	mux.HandleFunc("DELETE /api/sent", s.forgetSent)
 	mux.HandleFunc("POST /api/sent/private", s.privateSent)
+	mux.HandleFunc("POST /api/closing/none", s.closingNone)
 	mux.HandleFunc("POST /api/notify/test", s.testNotify)
 	mux.HandleFunc("POST /api/advisor/send", s.advisorSend)
 	mux.HandleFunc("GET /api/jobs", s.listJobs)
@@ -1469,6 +1470,30 @@ func (s *server) getClosing(w http.ResponseWriter, r *http.Request) {
 		"notify":     notify.NotifyOn(cfg),
 		"advisor":    map[string]any{"to": mail.To, "subject": mail.Subject, "text": mail.Text, "informed": d.Informed[month.Format("2006-01")], "zip": cfg.Archive.Enabled && cfg.Archive.Remote != ""},
 	})
+}
+
+// closingNone says a month has nothing from a source — no customer invoice this month — or
+// takes that back: not waited for at the closing, nor pushed as missing.
+func (s *server) closingNone(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Source string `json:"source"`
+		Month  string `json:"month"` // 2026-11
+		None   bool   `json:"none"`
+	}
+	if !read(w, r, &in) {
+		return
+	}
+	month, err := time.ParseInLocation("2006-01", in.Month, time.Local)
+	if err != nil || in.Source == "" {
+		fail(w, http.StatusBadRequest, errors.New(say(r, "Quelle und Monat (2026-11) fehlen", "source and month (2026-11) missing")))
+		return
+	}
+	cfg, err := s.config()
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	done(w, ledger.LedgerOf(cfg).SetNone(in.Source, month, in.None))
 }
 
 // forgetSent takes a receipt out of the ledger: the next run may send it again.

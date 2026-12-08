@@ -54,6 +54,9 @@ type LedgerData struct {
 	Again []SentDoc `json:"again,omitempty"`
 	// Informed is when the tax adviser was told a month is booked, by month: 2026-11.
 	Informed map[string]time.Time `json:"informed,omitempty"`
+	// None is when a month was said to have nothing from a source — no customer invoice this
+	// month — by source and month.
+	None map[string]map[string]time.Time `json:"none,omitempty"`
 }
 
 // Ledger is the ledger in its file.
@@ -213,6 +216,27 @@ func markChecked(d *LedgerData, source, month string, at time.Time) {
 		d.Checked[source] = map[string]time.Time{}
 	}
 	d.Checked[source][month] = at
+}
+
+// SetNone says a month has nothing from source, or takes that back.
+func (l *Ledger) SetNone(source string, month time.Time, none bool) error {
+	key := month.Format("2006-01")
+	return l.change(func(d *LedgerData) {
+		if !none {
+			delete(d.None[source], key)
+			if len(d.None[source]) == 0 {
+				delete(d.None, source)
+			}
+			return
+		}
+		if d.None == nil {
+			d.None = map[string]map[string]time.Time{}
+		}
+		if d.None[source] == nil {
+			d.None[source] = map[string]time.Time{}
+		}
+		d.None[source][key] = time.Now()
+	})
 }
 
 // Inform notes that the tax adviser was told the month is booked, now.

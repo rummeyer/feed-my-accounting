@@ -10,12 +10,14 @@ import (
 	"os"
 
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 	"time"
 
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/invoices"
+	"feed-my-accounting/internal/ledger"
 	"feed-my-accounting/internal/logins"
 	"feed-my-accounting/internal/modules"
 	"feed-my-accounting/internal/pdfdoc"
@@ -335,6 +337,11 @@ var ScheduledJobs = map[string]scheduledJob{
 	"invoice-mails":    {"Kundenrechnungen aus dem Postfach ablegen", noFiles(invoices.RunInvoiceMails)},
 	"harvest-invoice": {"Kundenrechnung: Entwurf aus Harvest (laufender Monat)", func(cfg *config.Config) ([]File, error) {
 		now := time.Now()
+		// Said on the closing: no customer invoice this month — no draft made.
+		if d, err := ledger.LedgerOf(cfg).Data(); err == nil && !d.None[ledger.JobSources["harvest-invoice"]][now.Format("2006-01")].IsZero() {
+			log.Printf("harvest-invoice: %s marked as without a customer invoice: no draft", now.Format("01/2006"))
+			return nil, nil
+		}
 		if cfg.InvoicesOff() {
 			return draftInvoice(cfg, now)
 		}

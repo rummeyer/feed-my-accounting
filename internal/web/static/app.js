@@ -2674,6 +2674,21 @@ function planeIcon() {
 }
 
 /** (paper plane): the receipt out of the ledger, at once — several in a row, the next run sends them all. */
+/** Says a month has nothing from a row's source, or takes that back. */
+function noneButton(row, month) {
+  const none = !never(row.none);
+  const b = button(none ? T('Doch erwartet', 'Expected after all') : T('Diesen Monat keine', 'None this month'), 'link none-toggle', async () => {
+    b.disabled = true;
+    try {
+      await api('POST', '/api/closing/none', { source: row.source, month, none: !none });
+    } catch (err) {
+      tell(err.message);
+    }
+    loadClosing();
+  });
+  return b;
+}
+
 function unsendButton(row, doc, id) {
   const b = button('', 'link unsend', async () => {
     b.disabled = true;
@@ -2778,6 +2793,7 @@ function renderClosing(data) {
     const booked = sent - filed - priv;
     const counted = [booked && T(`${booked} gesendet`, `${booked} sent`), filed && T(`${filed} von Hand`, `${filed} by hand`), priv && T(`${priv} privat`, `${priv} private`)].filter(Boolean).join(', ');
     const state = sent ? el('span', 'badge ok', r.source === 'Kundenrechnung' ? T('Entwurf angelegt', 'draft created') : counted)
+      : !never(r.none) ? el('span', 'badge ok', T('diesen Monat keine', 'none this month'))
       : !never(r.checked) ? el('span', 'badge ok', T('nichts gefunden', 'nothing found'))
         : r.open ? el('span', 'badge failed', T('offen', 'open'))
           : el('span', 'badge', r.expected ? '—' : T('ohne Zeitplan', 'no schedule'));
@@ -2799,7 +2815,9 @@ function renderClosing(data) {
     }
     if (!sent && !never(r.checked)) lines.push(el('div', 'muted', T(`Nachgesehen ${shortWhen(r.checked)}, kein Beleg für den Monat.`, `Looked ${shortWhen(r.checked)}, no receipt for the month.`)));
     if (r.failed) lines.push(el('div', 'badge failed', `${T('Letzter Lauf fehlgeschlagen', 'Last run failed')} ${never(r.failedAt) ? '' : shortWhen(r.failedAt)}: ${r.failed}`));
-    if (r.expected && !never(r.next)) lines.push(el('div', 'muted', `${T('Nächster Lauf', 'Next run')}: ${shortWhen(r.next)}`));
+    if (r.expected && !never(r.next) && never(r.none)) lines.push(el('div', 'muted', `${T('Nächster Lauf', 'Next run')}: ${shortWhen(r.next)}`));
+    // Nothing from it this month — no customer invoice, say: said so, not waited for; or taken back.
+    if (!sent && (r.open || !never(r.none))) lines.push(noneButton(r, data.month));
     const link = el('a', 'source', sourceName(r.source));
     link.href = r.job === 'travel-expense' ? '#travel' : r.job === 'harvest-invoice' ? '#invoice' : '#receipts';
     return el('li', r.open ? 'open' : '', el('div', 'closing-head', link, state), lines.length > 0 && el('div', 'closing-lines small', ...lines));

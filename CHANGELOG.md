@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Further invoices. Unticked, the source is hidden there, left out of the schedule and its job
   choice, and not listed at the closing — no push that it is missing. Its schedule entries are
   kept, back when it is ticked again (`off:` in config.yaml).
+- **A month without**: on *Closing*, *None this month* beneath an open source — no customer
+  invoice this month, say: done, not pushed as missing, and no draft made by the schedule for that
+  month; *Expected after all* takes it back. The travel expenses are listed only for a month with
+  days away.
 
 ### Fixed
 

@@ -10,7 +10,9 @@ import (
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/jobs"
 	"feed-my-accounting/internal/ledger"
+	"feed-my-accounting/internal/modules"
 	"feed-my-accounting/internal/notify"
+	"feed-my-accounting/internal/travelexpense"
 )
 
 // closingRow is one source of a month's books, as the closing shows it: the receipts sent, when
@@ -23,6 +25,7 @@ type closingRow struct {
 	Expected bool             `json:"expected"`         // the schedule runs it
 	Docs     []ledger.SentDoc `json:"docs"`             // what it sent for the month
 	Checked  time.Time        `json:"checked,omitzero"` // when it last looked at the month
+	None     time.Time        `json:"none,omitzero"`    // when the month was said to have nothing from it
 	Open     bool             `json:"open"`             // expected, and nothing yet
 	Next     time.Time        `json:"next,omitzero"`    // the schedule's next run of it
 	Failed   string           `json:"failed,omitempty"` // its last run's error, if that failed
@@ -74,13 +77,18 @@ func Closing(cfg *config.Config, d ledger.LedgerData, month time.Time, last map[
 			}
 		}
 		r.Checked = d.Checked[source][key]
-		r.Open = r.Expected && len(r.Docs) == 0 && r.Checked.IsZero()
+		r.None = d.None[source][key]
+		r.Open = r.Expected && len(r.Docs) == 0 && r.Checked.IsZero() && r.None.IsZero()
 		if j, ok := last[job]; ok && j.Status == "failed" {
 			r.Failed, r.FailedAt = j.Error, j.Ended
 		}
 		rows = append(rows, r)
 	}
 	for _, s := range closingSources(cfg) {
+		// No days away in the month: no travel expenses to wait for — unless sent all the same.
+		if s[1] == "travel-expense" && !travels(cfg, month) && !sentFor(d, s[0], key) {
+			continue
+		}
 		add(s[0], s[1], s[1] == "mail-receipts")
 	}
 	// What was sent by a rule since removed: shown all the same.
@@ -96,6 +104,26 @@ func Closing(cfg *config.Config, d ledger.LedgerData, month time.Time, last map[
 	return rows
 }
 
+// travels says whether the travel calendar has days away in the month. A calendar not to be
+// worked out — no employee — counts as yes: waited for, as before.
+func travels(cfg *config.Config, month time.Time) bool {
+	tc, err := modules.TravelConfig(cfg)
+	if err != nil {
+		return true
+	}
+	for _, day := range travelexpense.Plan(tc, month.Year(), month.Month()) {
+		if day.Kind == travelexpense.DayTravel || day.Kind == travelexpense.DayAway {
+			return true
+		}
+	}
+	return false
+}
+
+// sentFor says whether source sent anything for the month.
+func sentFor(d ledger.LedgerData, source, key string) bool {
+	return slices.ContainsFunc(d.Docs, func(doc ledger.SentDoc) bool { return doc.Source == source && doc.Month == key })
+}
+
 // closingState is a month's state at a glance: "done" when nothing is open and the invoice is
 // drafted in sevDesk; "none" while nothing has happened for it yet — nothing sent, nothing looked
 // at; else "progress".
@@ -103,10 +131,10 @@ func ClosingState(rows []closingRow) string {
 	open, drafted, begun := false, true, false // without an invoice's row — DATEV — none to wait for
 	for _, r := range rows {
 		open = open || r.Open
-		did := len(r.Docs) > 0 || !r.Checked.IsZero()
+		did := len(r.Docs) > 0 || !r.Checked.IsZero() || !r.None.IsZero()
 		begun = begun || did
 		if r.Job == "harvest-invoice" {
-			drafted = len(r.Docs) > 0
+			drafted = len(r.Docs) > 0 || !r.None.IsZero()
 		}
 	}
 	switch {

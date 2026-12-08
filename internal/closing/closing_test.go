@@ -99,3 +99,45 @@ func TestReminderNamesWhatIsOpen(t *testing.T) {
 		t.Error("switched off, nothing is sent")
 	}
 }
+
+// No days away in the month: no travel expenses waited for. A month said to have no customer
+// invoice: not open, and done without one.
+func TestClosingWithoutTravelOrInvoice(t *testing.T) {
+	cfg := &config.Config{Dir: t.TempDir()}
+	cfg.Staff.Current = "Max Mustermann"
+	cfg.Schedule = []config.ScheduleEntry{{Job: "travel-expense", Cron: "0 7 5 * *", Enabled: true}, {Job: "harvest-invoice", Cron: "0 16 LW * *", Enabled: true}}
+	month := time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local)
+	now := time.Date(2026, 12, 5, 9, 0, 0, 0, time.Local)
+	l := ledger.LedgerOf(cfg)
+	sources := func() (string, []closingRow) {
+		d, _ := l.Data()
+		rows := Closing(cfg, d, month, nil, now)
+		var names []string
+		for _, r := range rows {
+			names = append(names, r.Source)
+		}
+		return strings.Join(names, ","), rows
+	}
+	if got, _ := sources(); strings.Contains(got, "Reisekosten") {
+		t.Errorf("no client, no days away: %s", got)
+	}
+	cfg.TravelExpense.Clients = []config.Client{{ID: "1", Name: "Globex", Distance: 20}}
+	if got, _ := sources(); !strings.HasPrefix(got, "Reisekosten,") {
+		t.Errorf("days away: %s", got)
+	}
+	cfg.TravelExpense.Clients = nil
+	_, rows := sources()
+	if !rows[0].Open || ClosingState(rows) == "done" {
+		t.Fatalf("invoice open: %+v", rows)
+	}
+	if err := l.SetNone("Kundenrechnung", month, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, rows = sources(); rows[0].Open || rows[0].None.IsZero() || ClosingState(rows) != "done" {
+		t.Errorf("no invoice this month: %+v %s", rows[0], ClosingState(rows))
+	}
+	_ = l.SetNone("Kundenrechnung", month, false)
+	if _, rows = sources(); !rows[0].Open {
+		t.Errorf("taken back: %+v", rows[0])
+	}
+}
