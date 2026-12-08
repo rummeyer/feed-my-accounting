@@ -6,6 +6,7 @@
 <title>Datenschutz – feed-my-accounting</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="logo.png">
+<script src="theme.js"></script>
 <style>
   :root {
     --paper: #fafaf8; --page: #ededeb; --ink: #1b1b1b; --soft: #5f6368; --line: #d9d9d4;
@@ -113,16 +114,21 @@
     .show.flip .text { order: 0; }
     section { padding: 56px 0; }
   }
-  @media (prefers-color-scheme: dark) {
-    :root { --paper: #17191d; --page: #101114; --ink: #ececea; --soft: #9aa0a8; --line: #2c3036; --card: #1d2025; --green: #5cbf86; --red: #e0605a; }
-    header.top { background: rgba(23,25,29,.9); }
-    .lead, p.intro, .feature p, .show p, .show ul, .plan ul { color: #c9ccd1; }
-    .btn.dark { background: #ececea; color: #111; box-shadow: 3px 3px 0 #555; }
-    .btn.light:hover { background: #22252b; }
-    .plan.main { box-shadow: 6px 6px 0 #333; }
-    .show .frame::after { background: linear-gradient(transparent, var(--paper)); }
-    .hero img, .flow img { filter: brightness(.94); }
-  }
+  /* Dark: chosen with the switch, or the system's (theme.js). */
+  :root[data-theme="dark"] { --paper: #17191d; --page: #101114; --ink: #ececea; --soft: #9aa0a8; --line: #2c3036; --card: #1d2025; --green: #5cbf86; --red: #e0605a; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  [data-theme="dark"] header.top { background: rgba(23,25,29,.9); }
+  [data-theme="dark"] .lead, [data-theme="dark"] p.intro, [data-theme="dark"] .feature p, [data-theme="dark"] .show p, [data-theme="dark"] .show ul, [data-theme="dark"] .plan ul { color: #c9ccd1; }
+  [data-theme="dark"] .btn.dark { background: #ececea; color: #111; box-shadow: 3px 3px 0 #555; }
+  [data-theme="dark"] .btn.light:hover { background: #22252b; }
+  [data-theme="dark"] .plan.main { box-shadow: 6px 6px 0 #333; }
+  [data-theme="dark"] .show .frame::after { background: linear-gradient(transparent, var(--paper)); }
+  [data-theme="dark"] .hero img, [data-theme="dark"] .flow img { filter: brightness(.94); }
+  .theme-switch { background: none; border: 0; padding: 4px; cursor: pointer; color: var(--soft); line-height: 0; }
+  .theme-switch:hover { color: var(--ink); }
+  .theme-switch:focus-visible { outline: 1px dotted var(--ink); outline-offset: 2px; }
+  .theme-icon { display: none; shape-rendering: crispEdges; }
+  [data-theme-pref="light"] .theme-icon-light, [data-theme-pref="dark"] .theme-icon-dark, [data-theme-pref="auto"] .theme-icon-auto { display: block; }
 </style>
 
 <style>
@@ -138,6 +144,11 @@
     <a class="brand" href="./">feed-my-accounting</a>
     <nav class="links"><a href="./"><span lang="de">Zur Startseite</span><span lang="en">Home</span></a></nav>
     <div class="langs"><button type="button" data-set="de">DE</button>|<button type="button" data-set="en">EN</button></div>
+    <button class="theme-switch" id="theme" type="button">
+      <svg class="theme-icon theme-icon-light" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M5 6h6v4H5z M6 5h4v6H6z M7 2h2v2H7z M7 12h2v2H7z M2 7h2v2H2z M12 7h2v2h-2z M3 3h2v2H3z M11 3h2v2h-2z M3 11h2v2H3z M11 11h2v2h-2z"/></svg>
+      <svg class="theme-icon theme-icon-dark" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M5 3h5v1H5z M4 4h5v1H4z M3 5h5v1H3z M2 6h5v4H2z M3 10h5v1H3z M4 11h5v1H4z M5 12h5v1H5z"/></svg>
+      <svg class="theme-icon theme-icon-auto" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 2h4v1H6z M4 3h8v1H4z M3 4h2v2H3z M8 4h5v2H8z M2 6h2v4H2z M8 6h6v4H8z M3 10h2v2H3z M8 10h5v2H8z M4 12h8v1H4z M6 13h4v1H6z"/></svg>
+    </button>
   </div>
 </header>
 <main class="sheet">
