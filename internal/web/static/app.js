@@ -1556,13 +1556,19 @@ const PARTS = {
     ['TravelExpense.ChristmasWeekOff', T('Weihnachtswoche frei (24. und 27.–31.12.)', 'Christmas week off (Dec 24 and 27–31)'), 'bool', true],
   ]]],
   // The month's invoice: for which client — its data make sevDesk's draft and the
-  // invoice written here — the Harvest token, and the next number.
+  // invoice written here — and the next number.
   customers: [[T('Monatsrechnung', "The month's invoice"), [
     ['HarvestInvoice.ClientID', T('Kunde', 'Client'), 'client'],
-    ['HarvestInvoice.Source', T('Stunden aus', 'Hours from'), 'choice', [['', 'Harvest'], ['timesheet', T('Zeiterfassung', 'Time tracking')]]],
     ['Company.NextInvoice', T('Nächste Rechnungsnummer', 'Next invoice number')],
-    ['HarvestInvoice.Harvest.Token', T('Harvest-API-Token', 'Harvest API token'), 'secret', 3],
   ]], [CLIENTS, []]],
+  // Where the hours come from, for all clients alike: Harvest, by its token, or the time tracking
+  // built in, its tab shown then.
+  timetracking: [['', [
+    ['HarvestInvoice.Source', T('Zeiterfassung', 'Time tracking'), 'choice', [['', 'Harvest'], ['timesheet', T('Eingebaut (Reiter Zeiterfassung)', 'Built in (Time tracking tab)')]], { rerender: true }],
+    ...onlyIf((cfg) => !cfg.HarvestInvoice?.Source, [
+      ['HarvestInvoice.Harvest.Token', T('Harvest-API-Token', 'Harvest API token'), 'secret', 3],
+    ]),
+  ]]],
   // What the invoice says of the work, with the hours from Harvest; from Zeiterfassung the project's.
   invoiceitems: [['', [
     ['HarvestInvoice.Harvest.Client', T('Kunde in Harvest', 'Client in Harvest'), 'text', T('der Name beim Kunden', "the client's name")],
@@ -2154,7 +2160,7 @@ function renderNeeds() {
   // From Zeiten no Harvest token wanted.
   const token = set[3] || fromTimesheet(cfg);
   const sevdesk = has(cfg.HarvestInvoice?.SevDesk?.Username) && set[2];
-  const noToken = T('Harvest-API-Token fehlt (Kunden › Monatsrechnung)', "No Harvest API token (Clients › The month's invoice)");
+  const noToken = T('Harvest-API-Token fehlt (Einstellungen › Zeiterfassung)', 'No Harvest API token (Settings › Time tracking)');
   const noSevdesk = T('sevDesk-Login fehlt (Einstellungen › Buchhaltung)', 'No sevDesk login (Settings › Accounting)');
   need('harvest', [$('harvest-run'), $('harvest-worklog')], (b) => invoicesOff ? offNote : !token ? noToken : b.id === 'harvest-run' && !sevdesk ? noSevdesk : '');
   need('draft', [document.querySelector('#draft-form button[type=submit]')], () => invoicesOff ? offNote : !sevdesk ? noSevdesk : '');

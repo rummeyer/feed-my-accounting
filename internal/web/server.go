@@ -749,7 +749,7 @@ func (s *server) harvestRun(logOnly bool) http.HandlerFunc {
 			return
 		}
 		if cfg.HarvestInvoice.Harvest.Token == "" && !cfg.FromTimesheet() {
-			fail(w, http.StatusBadRequest, errors.New(say(r, "kein Harvest-API-Token: unter „Einstellungen Kundenrechnung“ eintragen", "no Harvest API token: enter it under “Invoice settings”")))
+			fail(w, http.StatusBadRequest, errors.New(say(r, "kein Harvest-API-Token: unter Einstellungen › Zeiterfassung eintragen", "no Harvest API token: enter it under Settings › Time tracking")))
 			return
 		}
 		title := fmt.Sprintf("Kundenrechnung %d/%d aus Harvest", month, year)

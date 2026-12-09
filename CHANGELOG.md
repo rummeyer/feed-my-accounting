@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Settings › Time tracking**: Harvest or the time tracking built in, chosen there for all
+  clients — with Harvest's API token beside it —, no longer on *Clients*.
 - **Receipts booked, not drafts** (with sevDesk (API)): what fma reads — its sums checked — or
   makes is booked as an open voucher, for sevDesk to link to its payment; no draft to complete.
 - **Invoice copies**: a work log as a file of its own is known by its first page
