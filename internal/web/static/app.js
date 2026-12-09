@@ -272,6 +272,8 @@ async function loadOverview() {
   }
 
   for (const span of document.querySelectorAll('[data-mail-to]')) span.textContent = mailTo();
+  // With sevDesk's API and a booking account set, Vodafone's invoices are drafts there, not mails.
+  for (const span of document.querySelectorAll('[data-vodafone-to]')) span.textContent = overview.mail?.vodafoneDrafts ? T('sevDesk, als Belegentwurf', 'sevDesk, as draft vouchers') : mailTo();
   // The send buttons by whose books it is: "An sevDesk senden", "An DATEV senden".
   const books = overview.mail?.books;
   if (books) for (const span of document.querySelectorAll('[data-send-to]')) span.textContent = span.dataset.sendTo === 'en' ? `Send to ${books}` : `An ${books} senden`;
@@ -1484,8 +1486,6 @@ const PARTS = {
   ]], ['sevdesk-api', [
     ['Accounting.Sevdesk.Token', T('API-Token', 'API token'), 'secret', 10],
     ['Accounting.Autobox', T('Adresse der Autobox', "The Autobox's address")],
-    BREAK, ['Accounting.Sevdesk.VodafoneMobile', T('Konto Vodafone Mobilfunk', 'Account Vodafone mobile')],
-    ['Accounting.Sevdesk.VodafoneCable', T('Konto Vodafone Kabel', 'Account Vodafone cable')],
     BREAK, ['HarvestInvoice.SevDesk.Username', T('sevDesk-Benutzer', 'sevDesk user')], ['HarvestInvoice.SevDesk.Password', T('sevDesk-Passwort', 'sevDesk password'), 'secret', 2],
     BREAK, ['HarvestInvoice.SkipExisting', T('Entwurf nicht doppelt anlegen', 'No duplicate drafts'), 'bool', true],
     BREAK, ['Accounting.ReceiptsCopy', T('Belege in Kopie an mich', 'Receipts in copy to me'), 'bool', false],
@@ -1610,6 +1610,12 @@ const PARTS = {
     ['VodafoneInvoice.Username', T('Benutzer', 'User')], ['VodafoneInvoice.Password', T('Passwort', 'Password'), 'secret', 1],
     ['VodafoneInvoice.FallbackToLastMonth', T('Sonst die Rechnung vom Vormonat', 'Else the previous month\'s invoice'), 'bool', true],
     ['VodafoneInvoice.StayLoggedIn', T('Eingeloggt bleiben (bis 180 Tage)', 'Stay logged in (up to 180 days)'), 'bool', true],
+    // With sevDesk's API, the booking accounts the invoices are filed on as drafts.
+    ...onlyIf((cfg) => cfg.Accounting?.Provider === 'sevdesk-api', [
+      BREAK,
+      ['Accounting.Sevdesk.VodafoneMobile', T('Buchungskonto Mobilfunk', 'Booking account mobile'), 'text', T('keins – per Mail', 'none – by mail')],
+      ['Accounting.Sevdesk.VodafoneCable', T('Buchungskonto Kabel', 'Booking account cable'), 'text', T('keins – per Mail', 'none – by mail')],
+    ]),
   ]]],
 };
 const CLIENT_FIELDS = [
@@ -1636,7 +1642,7 @@ function setPath(obj, path, value) {
 function field(obj, [path, label, type, extra, opts = {}]) {
   // A default the server knows, not the page: taken from the settings it sent.
   if (opts.defaultFrom) extra = (typeof opts.defaultFrom === 'function' ? opts.defaultFrom(settings) : settings?.[opts.defaultFrom]) ?? extra;
-  if (opts.onlyIf && !getPath(obj, opts.onlyIf)) return null;
+  if (opts.onlyIf && !(typeof opts.onlyIf === 'function' ? opts.onlyIf(obj) : getPath(obj, opts.onlyIf))) return null;
   if (type === 'break') return el('div', 'break');
   const value = getPath(obj, path);
   let input;
@@ -1793,8 +1799,8 @@ const NOTES = {
   accounting: {
     sevdesk: ['Belege (Apple, Amazon, Vodafone, Weitere Rechnungen, Reisekosten) gehen per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier. Kopie an mich: an die E-Mail unter Firma.',
       'Receipts (Apple, Amazon, Vodafone, further invoices, travel expenses) are mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here. Copy to me: to the e-mail under Company.'],
-    'sevdesk-api': ['Mit dem API-Token (Einstellungen › Benutzer in sevDesk, Tarif Pro): Vodafone-Rechnungen werden als Belegentwurf auf dem Buchungskonto angelegt, das du hier einträgst (SKR04 z. B. 6805), die PDF angehängt. Du schließt sie in sevDesk ab. Ohne Konto und alle anderen Belege: per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier.',
-      'With the API token (Settings › Users in sevDesk, Pro plan): Vodafone invoices are created as draft vouchers on the booking account you enter here (SKR04 e.g. 6805), the PDF attached. You complete them in sevDesk. Without an account, and all other receipts: mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here.'],
+    'sevdesk-api': ['Mit dem API-Token (Einstellungen › Benutzer in sevDesk, Tarif Pro): Vodafone-Rechnungen werden als Belegentwurf auf dem Buchungskonto angelegt, das du unter Belege › Vodafone einträgst (SKR04 z. B. 6805), die PDF angehängt. Du schließt sie in sevDesk ab. Ohne Konto und alle anderen Belege: per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier.',
+      'With the API token (Settings › Users in sevDesk, Pro plan): Vodafone invoices are created as draft vouchers on the booking account you enter under Receipts › Vodafone (SKR04 e.g. 6805), the PDF attached. You complete them in sevDesk. Without an account, and all other receipts: mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here.'],
     'datev-mail': ['Belege gehen per Mail an die Adresse für Rechnungseingang deines Mandanten in Belege online, statt an die sevDesk-Autobox. Die Kundenrechnung entsteht hier (Kundenrechnung › Rechnung schreiben) und geht an den Kunden und an die Adresse für Rechnungsausgang. Deine Absenderadresse muss bei DATEV für den Mandanten freigeschaltet sein. Kopie an mich: an die E-Mail unter Firma.',
       'Receipts are mailed to your client\'s address for invoices received in Belege online, instead of the sevDesk Autobox. The customer invoice is written here (Invoice › Write the invoice) and goes to the customer and to the address for invoices sent. Your sender address must be allowed at DATEV for the client. Copy to me: to the e-mail under Company.'],
     datev: ['Experimentell, nur in der Testumgebung erprobt. Belege gehen per Schnittstelle in Belege online des gewählten Mandanten. Die Weiterleitungs-URL genau wie im DATEV Developer Portal. Kopie an mich: an die E-Mail unter Firma.',
