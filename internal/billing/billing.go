@@ -204,7 +204,7 @@ func Build(cfg *config.Config, d *Draft, number string, issued time.Time) (einvo
 	}
 	inv.Texts = append(inv.Texts, "Vielen Dank.")
 	if c.Rate <= 0 {
-		return inv, fmt.Errorf("für %s fehlt der Stundensatz (Zeiten › Projekte)", c.Name)
+		return inv, fmt.Errorf("für %s fehlt der Stundensatz (Zeiterfassung › Projekte)", c.Name)
 	}
 	return inv, nil
 }
@@ -366,9 +366,9 @@ func Issue(cfg *config.Config, configPath string) (Issued, error) {
 		}
 	}
 	mu.Unlock()
-	// Its bookings in Zeiten locked: invoiced.
+	// Its bookings in Zeiterfassung locked: invoiced.
 	if err := modules.MarkInvoiced(cfg, month, number); err != nil {
-		Log.Printf("WARNING: Zeiten: %v", err)
+		Log.Printf("WARNING: Zeiterfassung: %v", err)
 	}
 	Log.Printf("Invoice %s issued: %s, %s", number, c.Name, einvoice.Euro(inv.Gross()))
 	return Send(cfg, number)

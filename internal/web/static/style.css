@@ -87,7 +87,7 @@ a:hover { color: var(--headline); border-bottom-color: var(--headline); }
 code, pre { font-family: var(--mono); }
 
 main {
-  max-width: 1000px;
+  max-width: 1080px;
   margin: 0 auto;
   background: var(--panel);
   border: 1px solid var(--panel-edge);
@@ -130,6 +130,12 @@ button.storage-warn:disabled { opacity: 0.4; cursor: wait; }
 [data-theme-pref="auto"] .theme-icon-auto { display: block; }
 
 .masthead { text-align: center; margin-bottom: 32px; }
+/* The app's icon and name above the big picture, as on the website. */
+.masthead .appname {
+  display: inline-flex; align-items: center; gap: 10px; margin: 0 0 14px;
+  font: 600 14px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--headline);
+}
+.masthead .appname img { width: 26px; height: 26px; border-radius: 5px; image-rendering: pixelated; }
 .masthead h1 {
   font-family: var(--mono); font-weight: 700; font-size: clamp(26px, 5vw, 46px);
   letter-spacing: 2px; margin: 0; color: var(--headline);

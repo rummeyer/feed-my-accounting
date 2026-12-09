@@ -126,7 +126,7 @@ const tell = (text) => ask(text, { no: null });
 })();
 
 /** An amount in euros as German write it: 14,00 €. */
-/** The invoice's hours come from Zeiten, not from Harvest. */
+/** The invoice's hours come from Zeiterfassung, not from Harvest. */
 const fromTimesheet = (cfg) => cfg?.HarvestInvoice?.Source === 'timesheet';
 /** An amount in euro, as the page's language writes it: 88.375,00 € — €88,375.00 in English. */
 const EURO = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR' });
@@ -1543,11 +1543,11 @@ const PARTS = {
   // invoice written here — the Harvest token, and the next number.
   customers: [[T('Monatsrechnung', "The month's invoice"), [
     ['HarvestInvoice.ClientID', T('Kunde', 'Client'), 'client'],
-    ['HarvestInvoice.Source', T('Stunden aus', 'Hours from'), 'choice', [['', 'Harvest'], ['timesheet', T('Zeiten', 'Times')]]],
+    ['HarvestInvoice.Source', T('Stunden aus', 'Hours from'), 'choice', [['', 'Harvest'], ['timesheet', T('Zeiterfassung', 'Time tracking')]]],
     ['Company.NextInvoice', T('Nächste Rechnungsnummer', 'Next invoice number')],
     ['HarvestInvoice.Harvest.Token', T('Harvest-API-Token', 'Harvest API token'), 'secret', 3],
   ]], [CLIENTS, []]],
-  // What the invoice says of the work, with the hours from Harvest; from Zeiten the project's.
+  // What the invoice says of the work, with the hours from Harvest; from Zeiterfassung the project's.
   invoiceitems: [['', [
     ['HarvestInvoice.Harvest.Client', T('Kunde in Harvest', 'Client in Harvest'), 'text', T('der Name beim Kunden', "the client's name")],
     ['HarvestInvoice.Item', T('Position', 'Item')],
@@ -1777,7 +1777,7 @@ async function loadSettings() {
     // would count the settings as changed.
     if (settings.config.Mail) settings.config.Mail.Mailboxes ??= [];
     settings.saved = JSON.stringify(settings.config);
-    // Where the invoice's hours come from, as saved: the Zeiten tab only with it.
+    // Where the invoice's hours come from, as saved: the Zeiterfassung tab only with it.
     settings.timesheet = fromTimesheet(settings.config);
   } catch (err) {
     for (const form of document.querySelectorAll('form.part')) form.replaceChildren(el('p', 'badge failed', err.message));
@@ -2107,7 +2107,7 @@ function renderNeeds() {
   $('billing').hidden = !invoicesOff;
   if (invoicesOff && billingLoaded !== provider) { billingLoaded = provider; loadBilling(); }
   if (!invoicesOff) billingLoaded = '';
-  // Zeiten only when the invoice's hours come from it; else its tab is away, and what the
+  // Zeiterfassung only when the invoice's hours come from it; else its tab is away, and what the
   // invoice says of the work is set on Rechnung — with DATEV beside the invoice written there.
   const timesheet = !!settings.timesheet;
   document.querySelector('nav.tabs a[href="#times"]').hidden = !timesheet;
@@ -2668,8 +2668,8 @@ function renderClients(cfg) {
       el('h4', '', T('Kundenrechnung', 'Customer invoice')),
       el('div', 'grid', ...INVOICE_FIELDS.map((f) => field(c, f))),
       el('p', 'muted', fromTimesheet(cfg)
-        ? T('Was berechnet wird – Position, Text, Stundensatz, Bestellnummer – steht beim Projekt unter Zeiten › Projekte.',
-          'What is invoiced – item, text, hourly rate, order number – is with the project under Times › Projects.')
+        ? T('Was berechnet wird – Position, Text, Stundensatz, Bestellnummer – steht beim Projekt unter Zeiterfassung › Projekte.',
+          'What is invoiced – item, text, hourly rate, order number – is with the project under Time tracking › Projects.')
         : T('Was berechnet wird – Position, Text, Stundensatz, Bestellnummer – steht unter Rechnung › Rechnungsangaben.',
           'What is invoiced – item, text, hourly rate, order number – is under Invoice › Invoice details.')));
     box.append(card);
@@ -2728,7 +2728,7 @@ $('customers-template').addEventListener('click', async (e) => {
       ['PaymentDays', t.paymentDays]]) fill(c, k, v);
     // What was invoiced: to the client's project, one made if it has none.
     cfg.Projects ??= [];
-    // From Harvest to the invoice details on Rechnung, from Zeiten to the project. The
+    // From Harvest to the invoice details on Rechnung, from Zeiterfassung to the project. The
     // order number is the buyer reference (Leitweg-ID) too.
     let p;
     if (fromTimesheet(cfg)) {
