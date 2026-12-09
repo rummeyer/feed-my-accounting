@@ -455,10 +455,23 @@ the PDF attached, for sevDesk to link to the payment: no draft to complete — a
 booked when its sums add up. Both of sevDesk's bookkeeping systems: on 2.0 by DATEV's account and tax rule,
 on 1.0 by the category with the account's number, or its name.
 
-The travel expenses need no reading: made here, their totals are known. With a booking account
-set for each kind (*Travel expenses › Settings*) — 6668 Kilometergelderstattung, 6664
-Verpflegungsmehraufwand, 6660 Übernachtungspauschale for an employee's in SKR04, say — each PDF
-is a voucher booked on it, at 0 %, its number and day as the PDF has them, the PDF attached.
+The travel expenses need no reading: made here, their totals are known — each PDF is a voucher
+at 0 %, its number and day as the PDF has them.
+
+**Where the booking accounts are set** — the account's number as the books keep it (SKR04 below),
+or on sevDesk's bookkeeping 1.0 a category's name; a field left empty, that source's receipts
+are mailed to the Autobox as before:
+
+| Source | Where | Field | SKR04, say |
+|---|---|---|---|
+| Vodafone | *Receipts › Vodafone settings* | Booking account mobile / cable | 6805 / 6810 |
+| Apple | *Receipts › Apple settings* | Booking account | 6837 |
+| Amazon | *Receipts › Amazon settings* | Booking account | 6815 |
+| Further senders | *Receipts › Further invoices*, per rule | Account | 6810 Strato, 6827 tax adviser |
+| Travel expenses | *Travel expenses › Settings* | Booking account mileage / meals / overnight | 6668 / 6664 / 6660 |
+| Recurring bookings | *Receipts › Recurring bookings*, per rule | Account | 3820 VAT, 3730 wage tax |
+
+<p align="center"><img src="docs/accounts.png" alt="The Vodafone card with sevDesk's API: Send to sevDesk, booked as vouchers; beneath, Vodafone settings opened — user, password, and the booking accounts mobile 6805 and cable 6810" width="760"></p>
 
 sevDesk reads nothing sent by its API — a voucher uploaded without its figures stays empty —, so
 what fma cannot read itself, an upload by hand say, and what has no account set, still goes to
