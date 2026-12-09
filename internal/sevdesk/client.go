@@ -230,7 +230,7 @@ func (c *Client) Filed(description string) (bool, error) {
 		ID          json.Number `json:"id"`
 		Description string      `json:"description"`
 	}
-	if err := c.call(http.MethodGet, "/Voucher", url.Values{"descriptionLike": {description}, "limit": {"10"}}, nil, "", &vouchers); err != nil {
+	if err := c.call(http.MethodGet, "/Voucher", url.Values{"descriptionLike": {description}, "limit": {"1000"}}, nil, "", &vouchers); err != nil {
 		return false, err
 	}
 	for _, v := range vouchers {

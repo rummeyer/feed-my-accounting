@@ -1,7 +1,6 @@
 package travelexpense
 
 import (
-	"crypto/rand"
 	"fmt"
 	"strings"
 	"time"
@@ -26,15 +25,10 @@ const (
 // Helpers
 // ---------------------------------------------------------------------------
 
-// documentID is a document's number: RK-2026-11- and four random characters.
-func documentID(year int, month time.Month) string {
-	const charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-	b := make([]byte, 4)
-	rand.Read(b)
-	for i := range b {
-		b[i] = charset[int(b[i])%len(charset)]
-	}
-	return fmt.Sprintf("RK-%d-%02d-%s", year, month, string(b))
+// documentID is a document's number: RK-2026-11- and its kind, KM, VP or UE — the same each
+// time the month's document is made, so a document sent again is known as the one before.
+func documentID(year int, month time.Month, kind string) string {
+	return fmt.Sprintf("RK-%d-%02d-%s", year, month, kind)
 }
 
 // formatDate is a day as German write it: 30.11.2026.

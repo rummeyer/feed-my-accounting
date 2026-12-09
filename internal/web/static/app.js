@@ -2159,7 +2159,8 @@ function renderNeeds() {
   }
   // From Zeiten no Harvest token wanted.
   const token = set[3] || fromTimesheet(cfg);
-  const sevdesk = has(cfg.HarvestInvoice?.SevDesk?.Username) && set[2];
+  // sevDesk by its API: the token; else the login on its pages.
+  const sevdesk = cfg.Accounting?.Provider === 'sevdesk-api' ? set[10] : has(cfg.HarvestInvoice?.SevDesk?.Username) && set[2];
   const noToken = T('Harvest-API-Token fehlt (Einstellungen › Zeiterfassung)', 'No Harvest API token (Settings › Time tracking)');
   const noSevdesk = T('sevDesk-Login fehlt (Einstellungen › Buchhaltung)', 'No sevDesk login (Settings › Accounting)');
   need('harvest', [$('harvest-run'), $('harvest-worklog')], (b) => invoicesOff ? offNote : !token ? noToken : b.id === 'harvest-run' && !sevdesk ? noSevdesk : '');

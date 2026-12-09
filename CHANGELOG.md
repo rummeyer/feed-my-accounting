@@ -7,59 +7,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-09
+
 ### Added
 
-- **The customer invoice by sevDesk's API** (with sevDesk (API)): the draft made and found by
-  the API, no browser and no login — the client's last invoice its template, the article's
-  position with the month's hours, the service period, today's date and the next number of
-  sevDesk's number range, as its page gives a draft. The work log is no longer attached — the
-  API cannot —: attach it on sending from sevDesk.
-- **Travel expenses as vouchers** (with sevDesk (API)): with a booking account set for
-  each — Kilometergelderstattung, Verpflegungsmehraufwand, Übernachtungspauschale, under
-  *Travel expenses › Settings* — the PDFs are booked in sevDesk, their totals as made here,
-  not read, at 0 %, the PDF attached; one without an account is mailed to the Autobox as before.
-
-### Changed
-
-- **Settings › Time tracking**: Harvest or the time tracking built in, chosen there for all
-  clients — with Harvest's API token beside it —, no longer on *Clients*.
-- **Receipts booked, not drafts** (with sevDesk (API)): what fma reads — its sums checked — or
-  makes is booked as an open voucher, for sevDesk to link to its payment; no draft to complete.
-- **Invoice copies**: a work log as a file of its own is known by its first page
-  ("Zeitnachweis 11/2026"), whatever its name, and stored with the mail's one invoice — as one
-  in the invoice's PDF is taken apart.
-
-- **Recurring bookings** (sevDesk (API) only, on *Receipts*; job `bank-bookings`), taxes and salaries from the bank:
-  the bank's open transactions of the last 45 days that a rule fits — words in payee or purpose
-  on a booking account, the usual ones (VAT, wage tax, corporate tax, capital gains tax, trade
-  tax, social insurance, salaries) one press away — are booked in sevDesk as by hand: a voucher
-  without PDF at 0 % on the rule's account, numbered by the day (`20261209-1`), its text the
-  rule and the period read from the purpose (*LSt 10/2026*, *KSt Q3/2026*), paid by the
-  transaction. A voucher whose payment fails is deleted again. On bookkeeping 1.0 an account
-  can be given as a category's name, and a number also finds the categories of the same name
-  sevDesk made on booking without a receipt.
 - **sevDesk (API)** as a provider under Settings › Accounting: with the API token of
-  sevDesk's Pro plan, Vodafone's invoices (mobile and cable) are read — number, date, net,
-  VAT, gross — and created in sevDesk as draft vouchers on the booking account set for each
-  (6805 Mobilfunk in SKR04, say; set under Receipts › Vodafone), the PDF attached; not again when sevDesk has one with the
-  invoice's number. Receipts without an account, and all others, are mailed to the Autobox
-  as before.
-  Booking accounts can be set with Apple, Amazon and each further sender's rule too, shown with
-  sevDesk (API) only. Read are Vodafone's, Apple's (App Store and Apple Store), Amazon's (one
-  VAT rate per invoice; 0 % from another EU country as an intra-EU acquisition), Anthropic's
-  (reverse charge from Ireland; free of VAT from the US, as it billed before), STRATO's (its PDFs unlocked first) and a tax adviser's by
-  DATEV's layout — by the PDF's text, wherever it came from. Each must add up — net and VAT
-  making the gross — or it is mailed to the Autobox as before.
-  Both of sevDesk's bookkeeping systems, as the account says: on 2.0 by DATEV's account and the
-  tax rule; on 1.0 by the category with the account's number booked on most so far (6805 Mobil,
-  not Festnetz), the tax type, and for receipts without German VAT the tax set — *Reverse
-  Charge gem. §13b UStG*, or the latest set named *innergemeinschaftliche Lieferungen 19%*.
+  sevDesk's Pro plan, the receipts fma can read are booked in sevDesk as open vouchers on the
+  booking account set for each source, the PDF attached, for sevDesk to link to the payment;
+  not again when sevDesk has one with the receipt's number. Read are Vodafone's (mobile and
+  cable), Apple's (App Store and Apple Store), Amazon's (one VAT rate per invoice; 0 % from
+  another EU country as an intra-EU acquisition), Anthropic's (reverse charge from Ireland; free
+  of VAT from the US), STRATO's (its PDFs unlocked first) and a tax adviser's by DATEV's layout.
+  Each must add up — net and VAT making the gross. What is not read, or has no account, is
+  mailed to the Autobox as before: sevDesk reads nothing uploaded by its API.
+  Both of sevDesk's bookkeeping systems: on 2.0 by DATEV's account and the tax rule; on 1.0 by
+  the category with the account's number booked on most so far, or its name, and for receipts
+  without German VAT the tax set.
+- **Travel expenses booked** (with sevDesk (API)): with a booking account set for each kind —
+  Kilometergelderstattung, Verpflegungsmehraufwand, Übernachtungspauschale, under *Travel
+  expenses › Settings* — the PDFs are booked with their totals as made here, not read, at 0 %.
+  Their numbers are the month's and kind's (`RK-2026-11-VP`), the same each time: sent again,
+  one is not booked twice.
+- **Recurring bookings** (sevDesk (API) only, on *Receipts*; job `bank-bookings`): the bank's
+  open transactions of the last 45 days that a rule fits — words in payee or purpose, a booking
+  account; the usual ones (VAT, wage tax, corporate tax, capital gains tax, trade tax, social
+  insurance, salaries) one press away — are booked as by hand: a voucher without PDF at 0 %,
+  numbered by the day (`20261209-1`), its text the rule and the period read from the purpose
+  (*LSt 10/2026*, *KSt Q3/2026*), paid by the transaction.
+- **The customer invoice by sevDesk's API** (with sevDesk (API)): the draft made and found by
+  the API, no browser and no login — the client's last invoice its template, the month's hours,
+  the service period, today's date and the next number of sevDesk's number range. The API
+  attaches nothing: attach the work log on sending from sevDesk.
+- **Invoice copies**: a work log as a file of its own is known by its first page
+  ("Zeitnachweis 11/2026"), whatever its name, and stored with the mail's one invoice.
+- **Settings › Time tracking**: Harvest or the time tracking built in, for all clients, with
+  Harvest's API token beside it — no longer on *Clients*.
 
 ### Changed
 
 - **The send buttons say where it goes**: *An sevDesk senden* or *An DATEV senden* (*Send to
-  sevDesk*, *Send to DATEV*) by Settings › Accounting, instead of *Per Mail senden* — on
-  Receipts, the receipt brought by hand and Travel.
+  sevDesk*, *Send to DATEV*) by Settings › Accounting, instead of *Per Mail senden*.
+- **Settings open at their first part** each time, not the one last looked at.
+- **Shorter hints** on the web interface; the details are in the README.
 
 ### Fixed
 

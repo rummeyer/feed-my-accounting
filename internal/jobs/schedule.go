@@ -428,10 +428,15 @@ func HiddenWhy(cfg *config.Config, job string) error {
 	if cfg.ModuleOff(job) {
 		return errModuleOff
 	}
+	if APIOnly[job] && cfg.Accounting.Provider != config.ProviderSevdeskAPI {
+		return errAPIOnly
+	}
 	return config.ErrInvoicesOff
 }
 
 var errModuleOff = errors.New("switched off (Einstellungen › Funktionen)")
+
+var errAPIOnly = errors.New("only with sevDesk (API) (Einstellungen › Buchhaltung)")
 
 // gatedJobs are the scheduled jobs that log in to a site the login gate holds, by that site.
 var GatedJobs = map[string]string{"amazon-invoice": "amazon", "vodafone-invoice": "vodafone"}

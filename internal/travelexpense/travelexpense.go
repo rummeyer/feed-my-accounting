@@ -612,7 +612,7 @@ type Result struct {
 
 // make makes a document of the month: its number, the day it is dated and its total known.
 func (r *Result) make(cfg Config, year int, month time.Month, kind, title, filename, date, first string, blocks []string, total float64) (*Document, error) {
-	id := documentID(year, month)
+	id := documentID(year, month, map[string]string{email.KindMileage: "KM", email.KindMeals: "VP", email.KindLodging: "UE"}[kind])
 	header := buildDocumentHeader(year, month, id, date, first, date, title)
 	data, err := createPDF(cfg.Employee, header, blocks, buildDocumentFooter(total))
 	if err != nil {

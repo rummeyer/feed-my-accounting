@@ -94,24 +94,9 @@ func TestRightAlign(t *testing.T) {
 }
 
 func TestDocumentID(t *testing.T) {
-	id := documentID(2026, 2)
-
-	if !strings.HasPrefix(id, "RK-2026-02-") {
-		t.Errorf("documentID(2026, 2) = %q, want prefix RK-2026-02-", id)
-	}
-	if len(id) != 15 {
-		t.Errorf("documentID length = %d, want 15", len(id))
-	}
-	suffix := id[11:]
-	for _, c := range suffix {
-		if !((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) {
-			t.Errorf("documentID suffix %q contains invalid character %c", suffix, c)
-		}
-	}
-	// Two calls should (very likely) produce different values
-	id2 := documentID(2026, 2)
-	if id == id2 {
-		t.Logf("Warning: two documentID calls returned same value %q (possible but unlikely)", id)
+	// The same for the month and kind each time: sent again, known as the one before.
+	if id := documentID(2026, 2, "VP"); id != "RK-2026-02-VP" || documentID(2026, 2, "VP") != id {
+		t.Errorf("documentID(2026, 2, VP) = %q", id)
 	}
 }
 

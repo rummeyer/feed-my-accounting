@@ -196,7 +196,8 @@ func RunBank(cfg *config.Config) error {
 
 // BookOpen books the open transactions from BankWindow before now on that a rule has.
 func BookOpen(client *Client, rules []config.BankRule, now time.Time) error {
-	open, err := client.OpenTransactions(now.Add(-BankWindow).Truncate(24 * time.Hour))
+	from := now.Add(-BankWindow)
+	open, err := client.OpenTransactions(time.Date(from.Year(), from.Month(), from.Day(), 0, 0, 0, 0, time.Local))
 	if err != nil {
 		return err
 	}
