@@ -402,7 +402,7 @@ func RunHarvestDraft(cfg *config.Config, year int, month time.Month) (*pdfdoc.Do
 		}
 		ledger.RecordDraft(cfg, hc.Month, name)
 		if merr := MarkInvoiced(cfg, hc.Month, "Entwurf "+hc.Month.Format("01/2006")); merr != nil {
-			ledger.ArchiveLog.Printf("WARNING: Zeiterfassung: %v", merr)
+			ledger.ArchiveLog.Printf("WARNING: Zeiten: %v", merr)
 		}
 		// The work log kept beside the invoices, named after its own.
 		if doc != nil {

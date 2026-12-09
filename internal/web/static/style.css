@@ -87,7 +87,7 @@ a:hover { color: var(--headline); border-bottom-color: var(--headline); }
 code, pre { font-family: var(--mono); }
 
 main {
-  max-width: 1200px;
+  max-width: 1000px;
   margin: 0 auto;
   background: var(--panel);
   border: 1px solid var(--panel-edge);
@@ -145,8 +145,8 @@ button.storage-warn:disabled { opacity: 0.4; cursor: wait; }
   display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px dotted var(--rule); margin-bottom: 28px;
 }
 .tabs a {
-  font-family: var(--mono); font-size: 12px; letter-spacing: 2px; text-transform: uppercase;
-  color: var(--muted); border: 1px solid transparent; border-bottom: 0; padding: 10px 14px 8px;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 1px; text-transform: uppercase;
+  color: var(--muted); border: 1px solid transparent; border-bottom: 0; padding: 10px 10px 8px;
   position: relative; top: 2px;
 }
 .tabs a:hover { color: var(--headline); }
@@ -322,7 +322,7 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .client .remove { position: absolute; top: 6px; right: 6px; }
 
 footer {
-  max-width: 1200px; margin: 16px auto 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  max-width: 1000px; margin: 16px auto 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
 }
 

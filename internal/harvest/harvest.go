@@ -171,7 +171,7 @@ func WorkLogOnly(cfg Config) (*pdfdoc.Document, error) {
 }
 
 // monthReport is the month's report — the client's hours in it — and its work log: from the
-// bookings given (Zeiterfassung's) if any, else from the Harvest API with its budgets. Before the
+// bookings given (Zeiten's) if any, else from the Harvest API with its budgets. Before the
 // sevDesk check, which is slower, so that an empty month stops early.
 func monthReport(cfg Config) (*ReportData, *pdfdoc.Document, error) {
 	month := cfg.Month
@@ -191,7 +191,7 @@ func monthReport(cfg Config) (*ReportData, *pdfdoc.Document, error) {
 			return nil, nil, err
 		}
 		if len(entries) == 0 {
-			return nil, nil, fmt.Errorf("no bookings for %q in %s in Zeiterfassung: %w", report.ClientName, from.Format("01/2006"), ErrNoHours)
+			return nil, nil, fmt.Errorf("no bookings for %q in %s in Zeiten: %w", report.ClientName, from.Format("01/2006"), ErrNoHours)
 		}
 	} else {
 		if cfg.Harvest.Token == "" {
@@ -225,7 +225,7 @@ func monthReport(cfg Config) (*ReportData, *pdfdoc.Document, error) {
 
 	days := bookedDays(entries)
 	short := days > 0 && booked < float64(days*hoursPerWorkday)
-	where := "in Zeiterfassung"
+	where := "in Zeiten"
 	var account Company
 	var over, ours []Budget
 	if !own {
