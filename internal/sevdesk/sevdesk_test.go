@@ -2,9 +2,11 @@ package sevdesk
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -55,6 +57,14 @@ type fakeSevdesk struct {
 	uploaded string
 	saved    string
 	legacy   bool // on bookkeeping system 1.0
+	// The bank's: its transactions as sevDesk sends them, the vouchers paid by one — "5 by 77"
+	// — and deleted, and whether paying fails.
+	transactions string
+	booked       []string
+	deleted      []string
+	bookFails    bool
+	drafted      []string
+	saves        []string
 }
 
 func (f *fakeSevdesk) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -79,10 +89,13 @@ func (f *fakeSevdesk) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, `{"objects":{"version":"`+version+`"}}`)
 	case r.Method == http.MethodGet && r.URL.Path == "/AccountingType":
 		_, _ = io.WriteString(w, `{"objects":[{"id":"88","name":"Festnetz","skr04":"6805","active":"1"},{"id":"90","name":"Mobil","skr04":"6805","active":"1"},
-			{"id":"91","name":"Alt","skr04":"6805","active":"0"},{"id":"72","name":"Bürobedarf","skr04":"6815","active":"1"}]}`)
+			{"id":"91","name":"Alt","skr04":"6805","active":"0"},{"id":"72","name":"Bürobedarf","skr04":"6815","active":"1"},
+			{"id":"25230","name":"Verbindlichkeiten aus Lohn- und Kirchensteuer","skr04":"3730","active":"1"},
+			{"id":"1164580","name":"Verbindlichkeiten aus Lohn- und Kirchensteuer","skr04":null,"active":"1"},
+			{"id":"1185022","name":"Körperschaftsteuer","skr04":null,"active":"1"}]}`)
 	case r.Method == http.MethodGet && r.URL.Path == "/VoucherPos":
 		// How often each category was booked on: Mobil most.
-		total := map[string]string{"88": "0", "90": "25", "91": "99", "72": "39"}[r.URL.Query().Get("accountingType[id]")]
+		total := map[string]string{"88": "0", "90": "25", "91": "99", "72": "39", "25230": "0", "1164580": "12", "1185022": "3"}[r.URL.Query().Get("accountingType[id]")]
 		_, _ = io.WriteString(w, `{"objects":[],"total":`+total+`}`)
 	case r.Method == http.MethodGet && r.URL.Path == "/TaxSet":
 		_, _ = io.WriteString(w, `{"objects":[{"id":"89400","text":"Reverse Charge gem. §13b UStG"},{"id":"89402","text":"Innergemeinschaftliche Lieferungen 19%"},
@@ -105,8 +118,48 @@ func (f *fakeSevdesk) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodPost && r.URL.Path == "/Voucher/Factory/saveVoucher":
 		data, _ := io.ReadAll(r.Body)
 		f.saved = string(data)
+		f.saves = append(f.saves, f.saved)
+		var v struct {
+			Voucher struct {
+				Description string `json:"description"`
+			} `json:"voucher"`
+		}
+		_ = json.Unmarshal(data, &v)
+		f.filed = append(f.filed, v.Voucher.Description) // its number known from now on
 		w.WriteHeader(http.StatusCreated)
 		_, _ = io.WriteString(w, `{"objects":{"voucher":{"id":"5"}}}`)
+	case r.Method == http.MethodGet && r.URL.Path == "/CheckAccountTransaction":
+		_, _ = io.WriteString(w, `{"objects":`+f.transactions+`}`)
+	case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/bookAmount"):
+		if f.bookFails {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = io.WriteString(w, `{"error":{"message":"no"}}`)
+			return
+		}
+		var in struct {
+			Amount                  float64 `json:"amount"`
+			CheckAccountTransaction struct {
+				ID any `json:"id"`
+			} `json:"checkAccountTransaction"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		f.booked = append(f.booked, fmt.Sprintf("%s by %s %.2f", strings.Split(r.URL.Path, "/")[2], in.CheckAccountTransaction.ID, in.Amount))
+		_, _ = io.WriteString(w, `{"objects":{}}`)
+	case r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, "/Voucher/"):
+		// As sevDesk: only a draft deleted, so one made a draft first.
+		data, _ := io.ReadAll(r.Body)
+		if strings.Contains(string(data), `"status":50`) {
+			f.drafted = append(f.drafted, strings.TrimPrefix(r.URL.Path, "/Voucher/"))
+		}
+		_, _ = io.WriteString(w, `{"objects":{}}`)
+	case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/Voucher/"):
+		id := strings.TrimPrefix(r.URL.Path, "/Voucher/")
+		if !slices.Contains(f.drafted, id) {
+			w.WriteHeader(http.StatusConflict)
+			return
+		}
+		f.deleted = append(f.deleted, id)
+		_, _ = io.WriteString(w, `{"objects":[null]}`)
 	default:
 		w.WriteHeader(http.StatusNotFound)
 	}

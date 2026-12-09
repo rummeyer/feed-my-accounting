@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Taxes and salaries from the bank** (sevDesk (API) only, on *Receipts*; job `bank-bookings`):
+  the bank's open transactions of the last 45 days that a rule fits — words in payee or purpose
+  on a booking account, the usual ones (VAT, wage tax, corporate tax, capital gains tax, trade
+  tax, social insurance, salaries) one press away — are booked in sevDesk as by hand: a voucher
+  without PDF at 0 % on the rule's account, numbered by the day (`20261209-1`), its text the
+  rule and the period read from the purpose (*LSt 10/2026*, *KSt Q3/2026*), paid by the
+  transaction. A voucher whose payment fails is deleted again. On bookkeeping 1.0 an account
+  can be given as a category's name, and a number also finds the categories of the same name
+  sevDesk made on booking without a receipt.
 - **sevDesk (API)** as a provider under Settings › Accounting: with the API token of
   sevDesk's Pro plan, Vodafone's invoices (mobile and cable) are read — number, date, net,
   VAT, gross — and created in sevDesk as draft vouchers on the booking account set for each

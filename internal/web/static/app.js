@@ -367,7 +367,7 @@ document.addEventListener('click', async (ev) => {
 // the page's language. The rules' names are the person's own, as they are.
 const SOURCE_NAMES = { Reisekosten: T('Reisekosten', 'Travel expenses'), Kundenrechnung: T('Kundenrechnung', 'Customer invoice') };
 const sourceName = (source) => SOURCE_NAMES[source] ?? source;
-const SHORT = { 'travel-expense': T('Reisekosten', 'Travel'), 'amazon-invoice': 'Amazon', 'anthropic-invoice': 'Anthropic', 'apple-invoice': 'Apple', 'vodafone-invoice': 'Vodafone', 'harvest-invoice': T('Kundenrechnung', 'Invoice'), 'mail-receipts': T('Weitere Rechnungen', 'Further invoices'), 'invoice-mails': T('Kundenrechnungen', 'Invoices') };
+const SHORT = { 'travel-expense': T('Reisekosten', 'Travel'), 'amazon-invoice': 'Amazon', 'anthropic-invoice': 'Anthropic', 'apple-invoice': 'Apple', 'vodafone-invoice': 'Vodafone', 'harvest-invoice': T('Kundenrechnung', 'Invoice'), 'mail-receipts': T('Weitere Rechnungen', 'Further invoices'), 'invoice-mails': T('Kundenrechnungen', 'Invoices'), 'bank-bookings': T('Steuern vom Konto', 'Bank bookings') };
 
 /** "nächster Lauf: Vodafone · Sa., 21.11. 07:30", from the schedule. */
 function nextText(next) {
@@ -798,6 +798,10 @@ for (const b of document.querySelectorAll('[data-send]')) {
   $('harvest-month').value = month;
   $('harvest-month').placeholder = month;
 }
+$('bank-book').addEventListener('click', async () => {
+  if (!(await ask(T('Offene Umsätze der letzten 45 Tage nach den Regeln in sevDesk buchen?', 'Book the open transactions of the last 45 days in sevDesk by the rules?'), { yes: T('Buchen', 'Book') }))) return;
+  start('bank', 'POST', '/api/bank/book', {});
+});
 $('harvest-run').addEventListener('click', () =>
   start('harvest', 'POST', '/api/harvest/run', { month: $('harvest-month').value }));
 $('harvest-worklog').addEventListener('click', () =>
@@ -1594,6 +1598,7 @@ const PARTS = {
     // Its default by the provider chosen: the server's, sevDesk's books or DATEV's.
     ['Advisor.Text', T('Text', 'Text'), 'textarea', '', { rows: 6, defaultFrom: (st) => st.defaultAdvisorText?.[(st.config.Accounting?.Provider || '').startsWith('datev') ? 'datev' : 'sevdesk'] }],
   ]]],
+  bankrules: [['', []]],
   mailrules: [['', [
     ['MailReceipts.Count', SCAN, 'number', 1000],
     ['MailReceipts.Folders', FOLDERS, 'list', 'INBOX, Rechnungen'],
@@ -1854,6 +1859,8 @@ function renderModules(cfg) {
     };
   }
   show();
+  // What needs sevDesk's API: shown only with it.
+  for (const box of document.querySelectorAll('[data-api-only]')) box.hidden = !SEVDESK_API(cfg);
 }
 
 function renderSettings() {
@@ -1906,6 +1913,7 @@ function renderPart(form) {
     if (note) children.push(el('p', 'muted', T(...note)));
     if (part === 'mail') children.push(renderMailboxes(cfg));
     if (part === 'mailrules') children.unshift(renderRules(cfg));
+    if (part === 'bankrules') children.unshift(renderBankRules(cfg));
     if (part === 'invoicerules') children.unshift(renderInvoiceRules(cfg));
     if (part === 'notify') {
       const test = button(T('Test senden', 'Send test'), 'strong', async (b) => {
@@ -2438,6 +2446,57 @@ function renderRules(cfg) {
     T('Je Regel: Mails von diesen Absender-Domains (mehrere mit Komma), deren Betreff das Wort enthält, mit ihren PDF-Anhängen – benannt wie die übrigen Belege, 11_2026_Rechnung_Strato_03112026.pdf. Was schon gesendet ist, geht nicht noch einmal. Betreff und PDF-Name leer: jede Mail, jedes PDF. Für den Zeitplan: „Weitere Rechnungen abholen“.',
       'Per rule: mails from these sender domains (several with commas) whose subject contains the word, with their PDF attachments – named as the other receipts, 11_2026_Rechnung_Strato_03112026.pdf. What was sent already does not go again. Subject and PDF name empty: any mail, any PDF. For the schedule: “Fetch further invoices”.'),
     SEVDESK_API(cfg));
+}
+
+/**
+ * The rules for the bank's transactions without a receipt: a name, the number's start ("LSt"),
+ * the words in payee or purpose, and the booking account — its number, or a category's name.
+ * Empty, the usual ones offered. Saved with the button at the bottom.
+ */
+const BANK_DEFAULTS = [
+  { Name: 'USt', Match: 'UMS.ST', Account: '3820' },
+  { Name: 'LSt', Match: 'LOHNST', Account: '3730' },
+  { Name: 'KSt', Match: 'KOERPST', Account: '7600' },
+  { Name: 'KapESt', Match: 'SKAPST', Account: '7630' },
+  { Name: 'GewSt', Match: 'Gewerbesteuer, GewSt', Account: '7610' },
+  { Name: 'SV', Match: 'Knappschaft, Rentenversicherung, Krankenkasse', Account: '3759' },
+  { Name: 'Gehalt', Match: 'Gehalt', Account: '3720' },
+];
+function renderBankRules(cfg) {
+  cfg.Accounting ??= {};
+  cfg.Accounting.Sevdesk ??= {};
+  const rules = (cfg.Accounting.Sevdesk.Bank ??= []);
+  const changed = () => { renderSettings(); refreshSave(); };
+  const input = (rule, key, cls, placeholder) => {
+    const i = el('input', cls);
+    i.value = rule[key] ?? '';
+    i.placeholder = placeholder;
+    i.autocomplete = 'off';
+    i.spellcheck = false;
+    i.setAttribute('aria-label', placeholder);
+    i.addEventListener('input', () => { rule[key] = i.value.trim(); refreshSave(); });
+    return i;
+  };
+  const list = el('ul', 'rows staff rules', ...rules.map((rule, i) => {
+    const on = el('input');
+    on.type = 'checkbox';
+    on.checked = !rule.Off;
+    on.title = T('an', 'on');
+    on.setAttribute('aria-label', T('Regel an', 'Rule on'));
+    on.addEventListener('change', () => { rule.Off = !on.checked; refreshSave(); });
+    return el('li', '', on,
+      input(rule, 'Name', 'account', T('Name', 'Name')),
+      input(rule, 'Match', 'grow', T('Wörter in Empfänger oder Verwendungszweck', 'Words in payee or purpose')),
+      input(rule, 'Account', 'grow', T('Buchungskonto oder Kategorie', 'Booking account or category')),
+      removeX(T('Regel entfernen', 'Remove rule'), () => { rules.splice(i, 1); changed(); }));
+  }));
+  return el('div', '',
+    el('p', 'muted', T('Je Regel: Umsätze, deren Empfänger oder Verwendungszweck eines der Wörter enthält (mehrere mit Komma), auf dieses Buchungskonto – die Nummer (SKR04 3820) oder, bei sevDesk-Buchhaltung 1.0, der Name einer Kategorie. Die erste passende Regel gilt. Belegnummer: Buchungstag und laufende Nummer, 20261116-1; im Text der Name links und der Zeitraum aus dem Verwendungszweck, „LSt 10/2026“.',
+      'Per rule: transactions whose payee or purpose contains one of the words (several with commas), on this booking account – its number (SKR04 3820) or, on sevDesk bookkeeping 1.0, a category\'s name. The first rule that fits applies. Voucher number: the day booked and a running number, 20261116-1; in its text the name on the left and the period from the purpose, “LSt 10/2026”.')),
+    rules.length ? list : el('p', 'muted', T('Noch keine Regel.', 'No rule yet.')),
+    el('div', 'actions',
+      button(T('Regel hinzufügen', 'Add rule'), '', () => { rules.push({ Name: '', Match: '', Account: '' }); changed(); }),
+      rules.length ? null : button(T('Übliche Regeln eintragen (SKR04)', 'Add the usual rules (SKR04)'), '', () => { rules.push(...BANK_DEFAULTS.map((r) => ({ ...r }))); changed(); })));
 }
 
 /**

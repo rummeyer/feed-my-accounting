@@ -178,6 +178,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("POST /api/mail/view", s.mailReceiptsRun(false))
 	mux.HandleFunc("POST /api/mail/send", s.mailReceiptsRun(true))
 	mux.HandleFunc("POST /api/receipts/upload", s.receiptUpload)
+	mux.HandleFunc("POST /api/bank/book", s.bankBook)
 	mux.HandleFunc("POST /api/rechnungen/view", s.invoicesOn(s.invoiceMailsRun(false)))
 	mux.HandleFunc("POST /api/rechnungen/store", s.invoicesOn(s.invoiceMailsRun(true)))
 	mux.HandleFunc("POST /api/harvest/run", s.invoicesOn(s.harvestRun(false)))
@@ -1662,4 +1663,17 @@ func zoneName() string {
 		return after
 	}
 	return ""
+}
+
+// bankBook books the bank's open transactions that a rule has, as the schedule's "Steuern und
+// Gehälter vom Konto buchen" does.
+func (s *server) bankBook(w http.ResponseWriter, _ *http.Request) {
+	cfg, err := s.config()
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	s.start(w, "bank-bookings", "Steuern und Gehälter vom Konto buchen", func() ([]jobs.File, error) {
+		return nil, sevdesk.RunBank(cfg)
+	})
 }

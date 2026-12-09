@@ -243,54 +243,66 @@ func (c *Client) Filed(description string) (bool, error) {
 
 // Draft files a receipt as a draft voucher on the account, the uploaded file attached.
 func (c *Client) Draft(r Receipt, account Account, file, comment string) error {
-	type ref struct {
-		ID         any    `json:"id"`
-		ObjectName string `json:"objectName"`
+	_, err := c.saveVoucher(map[string]any{
+		"voucherDate":  r.Date.Format("02.01.2006"),
+		"supplierName": r.Supplier,
+		"description":  r.Number,
+		"status":       50,
+		"creditDebit":  "C",
+	}, r.Rate, r.Net, r.Gross, account, comment, file)
+	return err
+}
+
+// ref is a reference to another of sevDesk's objects.
+type ref struct {
+	ID         any    `json:"id"`
+	ObjectName string `json:"objectName"`
+}
+
+// saveVoucher saves a voucher of one position on the account — head its date, supplier,
+// number, status and side — the uploaded file attached, if any: the voucher's id.
+func (c *Client) saveVoucher(head map[string]any, rate int, net, gross float64, account Account, comment, file string) (string, error) {
+	head["objectName"], head["mapAll"], head["voucherType"] = "Voucher", true, "VOU"
+	pos := map[string]any{
+		"objectName":   "VoucherPos",
+		"mapAll":       true,
+		"accountDatev": ref{account.ID, "AccountDatev"},
+		"taxRate":      rate,
+		"net":          false,
+		"sumNet":       net,
+		"sumGross":     gross,
+		"comment":      comment,
+	}
+	switch {
+	case account.Category == "":
+		head["taxRule"] = ref{account.TaxRule, "TaxRule"}
+	case account.TaxSet != "":
+		head["taxType"], head["taxSet"] = "custom", ref{account.TaxSet, "TaxSet"}
+		pos["accountingType"] = ref{account.Category, "AccountingType"}
+		delete(pos, "accountDatev")
+	default:
+		head["taxType"] = "default"
+		pos["accountingType"] = ref{account.Category, "AccountingType"}
+		delete(pos, "accountDatev")
 	}
 	// The order matters to sevDesk: voucherPosDelete, then filename, last.
 	body := struct {
 		Voucher          map[string]any   `json:"voucher"`
 		VoucherPosSave   []map[string]any `json:"voucherPosSave"`
 		VoucherPosDelete any              `json:"voucherPosDelete"`
-		Filename         string           `json:"filename"`
-	}{
-		Voucher: map[string]any{
-			"objectName":   "Voucher",
-			"mapAll":       true,
-			"voucherDate":  r.Date.Format("02.01.2006"),
-			"supplierName": r.Supplier,
-			"description":  r.Number,
-			"status":       50,
-			"creditDebit":  "C",
-			"voucherType":  "VOU",
-		},
-		VoucherPosSave: []map[string]any{{
-			"objectName":   "VoucherPos",
-			"mapAll":       true,
-			"accountDatev": ref{account.ID, "AccountDatev"},
-			"taxRate":      r.Rate,
-			"net":          false,
-			"sumNet":       r.Net,
-			"sumGross":     r.Gross,
-			"comment":      comment,
-		}},
-		Filename: file,
-	}
-	switch pos := body.VoucherPosSave[0]; {
-	case account.Category == "":
-		body.Voucher["taxRule"] = ref{account.TaxRule, "TaxRule"}
-	case account.TaxSet != "":
-		body.Voucher["taxType"], body.Voucher["taxSet"] = "custom", ref{account.TaxSet, "TaxSet"}
-		pos["accountingType"] = ref{account.Category, "AccountingType"}
-		delete(pos, "accountDatev")
-	default:
-		body.Voucher["taxType"] = "default"
-		pos["accountingType"] = ref{account.Category, "AccountingType"}
-		delete(pos, "accountDatev")
-	}
+		Filename         string           `json:"filename,omitempty"`
+	}{head, []map[string]any{pos}, nil, file}
 	data, err := json.Marshal(body)
 	if err != nil {
-		return err
+		return "", err
 	}
-	return c.call(http.MethodPost, "/Voucher/Factory/saveVoucher", nil, bytes.NewReader(data), "application/json", nil)
+	var saved struct {
+		Voucher struct {
+			ID json.Number `json:"id"`
+		} `json:"voucher"`
+	}
+	if err := c.call(http.MethodPost, "/Voucher/Factory/saveVoucher", nil, bytes.NewReader(data), "application/json", &saved); err != nil {
+		return "", err
+	}
+	return saved.Voucher.ID.String(), nil
 }

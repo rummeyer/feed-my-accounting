@@ -422,6 +422,7 @@ writes the customer invoice.
 | Provider | State | Receipts | Customer invoice |
 |---|---|---|---|
 | **sevDesk** | In daily use | Mailed to sevDesk's Autobox | Drafted in sevDesk from Harvest; sevDesk sends it |
+| **sevDesk (API)** | New — needs sevDesk's Pro plan | Those read filed as draft vouchers by the API, the others mailed to the Autobox; taxes and salaries booked from the bank | As with sevDesk |
 | **DATEV (E-Mail)** | Ready — new in 2.0, no approval by DATEV needed | Mailed to the client's address for *Rechnungseingang* at Belege online | Written here, mailed to the customer and to the address for *Rechnungsausgang* |
 | **DATEV (API)** | **Experimental** — tried in DATEV's sandbox only, hidden unless switched on | Uploaded by DATEV's API | Written here, uploaded by the API |
 
@@ -442,6 +443,38 @@ accounting:
   provider: sevdesk
   autobox: "autobox@sevdesk.email"
   receiptsCopy: false                # the receipts in copy to company.email; default off
+```
+
+#### sevDesk (API)
+
+As sevDesk, and with the API token of sevDesk's Pro plan (*Settings › Accounting*) the receipts
+it reads — Vodafone's, Apple's, Amazon's, Anthropic's, STRATO's, a tax adviser's by DATEV's
+layout — are filed as draft vouchers on the booking account set with each source on *Receipts*,
+the PDF attached. Both of sevDesk's bookkeeping systems: on 2.0 by DATEV's account and tax rule,
+on 1.0 by the category with the account's number, or its name.
+
+**Taxes and salaries from the bank** (*Receipts › Taxes and salaries from the bank*, job
+`bank-bookings`): debits without an invoice — VAT, wage tax, corporate tax, trade tax, social
+insurance, salaries — are booked as by hand. Each open transaction of the last 45 days whose payee
+or purpose has one of a rule's words gets a voucher without PDF on the rule's account, at 0 %,
+numbered by the day booked (`20261116-1`), its text the rule's name and the period read from the
+purpose (*LSt 10/2026*, *KSt Q3/2026*), and is paid by the transaction. The first rule that fits
+applies; a transaction no rule fits is left alone. *Add the usual rules (SKR04)* fills in the
+common ones.
+
+```yaml
+accounting:
+  provider: sevdesk-api
+  sevdesk:
+    token: "…"                       # sevDesk › Settings › Users › API token
+    vodafoneMobile: "6805"
+    bank:
+      - name: USt
+        match: UMS.ST                # words in payee or purpose, several with commas
+        account: "3820"              # the number, or on bookkeeping 1.0 a category's name
+      - name: Gehalt
+        match: Gehalt
+        account: "3720"
 ```
 
 #### DATEV (E-Mail)

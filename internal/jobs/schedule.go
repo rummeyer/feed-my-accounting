@@ -21,6 +21,7 @@ import (
 	"feed-my-accounting/internal/logins"
 	"feed-my-accounting/internal/modules"
 	"feed-my-accounting/internal/pdfdoc"
+	"feed-my-accounting/internal/sevdesk"
 )
 
 // cronSpec is a parsed five-field cron expression: minute, hour, day of month, month, day of
@@ -335,6 +336,7 @@ var ScheduledJobs = map[string]scheduledJob{
 	"vodafone-invoice": {"Vodafone-Rechnungen abholen", noFiles(modules.RunVodafoneInvoice)},
 	"mail-receipts":    {"Weitere Rechnungen abholen", noFiles(modules.RunMailReceipts)},
 	"invoice-mails":    {"Kundenrechnungen aus dem Postfach ablegen", noFiles(invoices.RunInvoiceMails)},
+	"bank-bookings":    {"Steuern und Gehälter vom Konto buchen", noFiles(sevdesk.RunBank)},
 	"harvest-invoice": {"Kundenrechnung Entwurf (laufender Monat)", func(cfg *config.Config) ([]File, error) {
 		now := time.Now()
 		// Said on the closing: no customer invoice this month — no draft made.
@@ -415,8 +417,11 @@ var SevDeskOnly = map[string]bool{"invoice-mails": true}
 // Hidden says whether a scheduled job is not shown nor run: its module switched off, or of no use
 // with the provider chosen.
 func Hidden(cfg *config.Config, job string) bool {
-	return cfg.ModuleOff(job) || SevDeskOnly[job] && cfg.InvoicesOff()
+	return cfg.ModuleOff(job) || SevDeskOnly[job] && cfg.InvoicesOff() || APIOnly[job] && cfg.Accounting.Provider != config.ProviderSevdeskAPI
 }
+
+// APIOnly are the scheduled jobs that need sevDesk's API: bookings from the bank's transactions.
+var APIOnly = map[string]bool{"bank-bookings": true}
 
 // HiddenWhy is why a scheduled job is skipped, as the log says it.
 func HiddenWhy(cfg *config.Config, job string) error {

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 )
 
 // sevDesk's bookkeeping systems: an account on 1.0 books by its own categories (accounting
@@ -50,8 +51,10 @@ func (c *Client) Account(number string, rate int, rule string) (Account, error) 
 	return account, nil
 }
 
-// Category is the category (accounting type) of a 1.0 account with that SKR04 number. Several
-// have one — 6805 is both Festnetz and Mobil — so it is the one booked on most so far.
+// Category is the category (accounting type) of a 1.0 account with that SKR04 number, or that
+// name. Several may be meant — 6805 is both Festnetz and Mobil, and a category sevDesk made on
+// booking without a receipt has the name of one with a number but no number — so it is the one
+// booked on most so far.
 func (c *Client) Category(number string) (Account, error) {
 	var types []struct {
 		ID     json.Number `json:"id"`
@@ -62,10 +65,17 @@ func (c *Client) Category(number string) (Account, error) {
 	if err := c.call(http.MethodGet, "/AccountingType", url.Values{"limit": {"5000"}}, nil, "", &types); err != nil {
 		return Account{}, err
 	}
+	number = strings.TrimSpace(number)
+	names := map[string]bool{strings.ToLower(number): true}
+	for _, t := range types {
+		if t.Skr04 == number && t.Active != "0" {
+			names[strings.ToLower(t.Name)] = true
+		}
+	}
 	var best Account
 	most := -1
 	for _, t := range types {
-		if t.Skr04 != number || t.Active == "0" {
+		if t.Skr04 != number && !names[strings.ToLower(t.Name)] || t.Active == "0" {
 			continue
 		}
 		var used struct {
@@ -80,7 +90,7 @@ func (c *Client) Category(number string) (Account, error) {
 		}
 	}
 	if most < 0 {
-		return Account{}, fmt.Errorf("sevDesk: no category with the account %s", number)
+		return Account{}, fmt.Errorf("sevDesk: no category with the account or name %s", number)
 	}
 	return best, nil
 }

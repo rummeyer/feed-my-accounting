@@ -311,6 +311,20 @@
         <details class="part-box" open><summary><span lang="de">Regeln</span><span lang="en">Rules</span></summary><form class="part" data-part="mailrules"></form></details>
       </div>
     
+      <!-- With sevDesk's API only: the bank's transactions without a receipt, booked by rule. -->
+      <div data-api-only hidden>
+      <div class="module-head"><h2><span lang="de">Steuern und Gehälter vom Konto</span><span lang="en">Taxes and salaries from the bank</span></h2><label class="check"><input type="checkbox" data-use="bank-bookings"><span lang="de">aktiviert</span><span lang="en">enabled</span></label></div>
+      <div data-module="bank-bookings">
+        <p class="muted"><span lang="de">Abbuchungen ohne Rechnung – Umsatzsteuer, Lohnsteuer, Sozialversicherung, Gehälter: Jeder offene Umsatz der letzten 45 Tage, der zu einer Regel passt, bekommt in sevDesk einen Beleg ohne PDF auf ihrem Buchungskonto, numeriert nach Buchungstag (20261116-1), im Text Regel und Zeitraum („LSt 10/2026“), und wird mit ihm verknüpft – gebucht wie von Hand. Für den Zeitplan: „Steuern und Gehälter vom Konto buchen“.</span><span lang="en">Debits without an invoice – VAT, wage tax, social insurance, salaries: each open transaction of the last 45 days that a rule fits gets a voucher without PDF in sevDesk on the rule's booking account, numbered by the day booked (20261116-1), its text the rule and period (“LSt 10/2026”), and is linked to it – booked as by hand. For the schedule: “Book taxes and salaries from the bank”.</span></p>
+        <p class="last" data-last="bank-bookings"></p>
+        <div class="actions">
+          <button type="button" id="bank-book" class="strong"><span lang="de">Jetzt buchen</span><span lang="en">Book now</span></button>
+        </div>
+        <div class="console" data-console="bank" hidden></div>
+        <details class="part-box" open><summary><span lang="de">Regeln</span><span lang="en">Rules</span></summary><form class="part" data-part="bankrules"></form></details>
+      </div>
+      </div>
+
       <h2><span lang="de">Beleg hochladen</span><span lang="en">Upload a receipt</span></h2>
       <p class="muted"><span lang="de">Ein Beleg, der nirgends abgeholt wird – eine Hotelrechnung, ein Kassenbon: PDF oder Foto. Er geht die Wege der anderen Belege: an die Buchhaltung, in die Ablage, zu Paperless, in den Monatsabschluss – nie zweimal.</span><span lang="en">A receipt fetched nowhere – a hotel's invoice, a shop's slip: PDF or photo. It goes the other receipts' ways: to the books, the storage, Paperless, the closing – never twice.</span></p>
       <form id="receipt-drop" class="drop">

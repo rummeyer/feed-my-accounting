@@ -174,6 +174,30 @@ type SevdeskAPIConfig struct {
 	VodafoneCable  string `yaml:"vodafoneCable,omitempty"`  // Vodafone's cable invoices: internet and landline
 	Apple          string `yaml:"apple,omitempty"`          // Apple's invoices: 6837 Software in SKR04, say
 	Amazon         string `yaml:"amazon,omitempty"`         // Amazon Business's, if one account fits them all
+	// Bank are the rules for the bank's transactions without a receipt — taxes, social
+	// insurance, salaries: each booked by a voucher on its account, made and paid at once.
+	Bank []BankRule `yaml:"bank,omitempty"`
+}
+
+// BankRule books a bank transaction whose payee or purpose has one of its words on an account:
+// "UMS.ST" on 3820, say. Account is the booking account's number or, on sevDesk's bookkeeping
+// 1.0, a category's name.
+type BankRule struct {
+	Name    string `yaml:"name"`
+	Match   string `yaml:"match"` // words, several with commas: any of them
+	Account string `yaml:"account"`
+	Off     bool   `yaml:"off,omitempty"`
+}
+
+// Words are the rule's words, lower-cased.
+func (r BankRule) Words() []string {
+	var out []string
+	for _, w := range strings.Split(r.Match, ",") {
+		if w = strings.ToLower(strings.TrimSpace(w)); w != "" {
+			out = append(out, w)
+		}
+	}
+	return out
 }
 
 // DatevMailConfig are the client's addresses at DATEV Unternehmen online, Belege online: the
