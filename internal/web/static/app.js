@@ -403,6 +403,7 @@ const TITLES = [
   [/^Apple-Rechnungen abholen/, 'Fetch Apple invoices'],
   [/^Vodafone-Rechnungen abholen/, 'Fetch Vodafone invoices'],
   [/^Weitere Rechnungen abholen/, 'Fetch further invoices'],
+  [/^Steuern und Gehälter vom Konto in sevDesk buchen/, 'Book taxes and salaries from the bank in sevDesk'],
   [/^Neue Absender suchen/, 'Look for new senders'],
   [/^Weitere Rechnungen (\S+) ansehen/, 'Further invoices $1, view'],
   [/^Weitere Rechnungen (\S+) senden/, 'Further invoices $1, send'],

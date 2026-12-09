@@ -1665,15 +1665,14 @@ func zoneName() string {
 	return ""
 }
 
-// bankBook books the bank's open transactions that a rule has, as the schedule's "Steuern und
-// Gehälter vom Konto buchen" does.
+// bankBook books the bank's open transactions that a rule has, as the schedule's job does.
 func (s *server) bankBook(w http.ResponseWriter, _ *http.Request) {
 	cfg, err := s.config()
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err)
 		return
 	}
-	s.start(w, "bank-bookings", "Steuern und Gehälter vom Konto buchen", func() ([]jobs.File, error) {
+	s.start(w, "bank-bookings", "Steuern und Gehälter vom Konto in sevDesk buchen", func() ([]jobs.File, error) {
 		return nil, sevdesk.RunBank(cfg)
 	})
 }
