@@ -133,9 +133,8 @@ const noRuleMapping = "Could not find mapping for the given taxRule"
 // taxSetNames are the words a tax set's name has, by the tax rule it stands for. For an
 // acquisition from another EU country the last made of those named so: a user's own, if any.
 var taxSetNames = map[string]string{
-	RuleIntraEU:       "innergemeinschaftliche lieferungen 19",
-	RuleReverseEU:     "reverse charge",
-	RuleReverseAbroad: "reverse charge",
+	RuleIntraEU:   "innergemeinschaftliche lieferungen 19",
+	RuleReverseEU: "reverse charge",
 }
 
 // TaxSet is the id of the tax set standing for a tax rule, for an account on sevDesk's tax types.

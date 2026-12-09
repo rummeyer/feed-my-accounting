@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Booking accounts can be set with Apple, Amazon and each further sender's rule too, shown with
   sevDesk (API) only. Read are Vodafone's, Apple's (App Store and Apple Store), Amazon's (one
   VAT rate per invoice; 0 % from another EU country as an intra-EU acquisition), Anthropic's
-  (reverse charge, EU or abroad), STRATO's (its PDFs unlocked first) and a tax adviser's by
+  (reverse charge from Ireland; free of VAT from the US, as it billed before), STRATO's (its PDFs unlocked first) and a tax adviser's by
   DATEV's layout — by the PDF's text, wherever it came from. Each must add up — net and VAT
   making the gross — or it is mailed to the Autobox as before.
   An account still on sevDesk's tax types (before its Update 2.0) takes no tax rule but the

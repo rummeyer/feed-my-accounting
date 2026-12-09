@@ -202,7 +202,7 @@ func TestGuideRule(t *testing.T) {
 	for _, c := range []struct {
 		rate       int
 		rule, want string
-	}{{19, "", "9"}, {0, RuleIntraEU, "8"}, {0, RuleReverseEU, "14"}, {0, RuleReverseAbroad, ""}} {
+	}{{19, "", "9"}, {0, RuleIntraEU, "8"}, {0, RuleReverseEU, "14"}, {0, RuleTaxFree, "9"}, {0, "REV_CHARGE_13B_MIT_VORST_ABZUG_0", ""}} {
 		account, err := client.Guide("6815", c.rate, c.rule)
 		if account.TaxRule != c.want || (c.want == "") != (err != nil) {
 			t.Errorf("%d %% %s: rule %q, %v", c.rate, c.rule, account.TaxRule, err)

@@ -11,9 +11,9 @@ import (
 // Tax rules in sevDesk for receipts without German VAT, by their names there. Empty: the
 // ordinary one, input tax deductible, at the receipt's rate.
 const (
-	RuleIntraEU       = "INNERGEM_ERWERB"                  // goods from another EU country: Amazon's sellers abroad
-	RuleReverseEU     = "REV_CHARGE_13B_EU_0"              // a service from another EU country: Anthropic Ireland
-	RuleReverseAbroad = "REV_CHARGE_13B_MIT_VORST_ABZUG_0" // a service from outside the EU: Anthropic, PBC
+	RuleIntraEU   = "INNERGEM_ERWERB"     // goods from another EU country: Amazon's sellers abroad
+	RuleReverseEU = "REV_CHARGE_13B_EU_0" // a service from another EU country: Anthropic Ireland
+	RuleTaxFree   = "VORST_ABZUGSF_AUFW"  // no VAT at all, at 0 %: a service from outside the EU, Anthropic, PBC
 )
 
 // money is a German amount as invoices print it: 1.234,56.
@@ -157,8 +157,8 @@ var (
 
 // readAnthropic reads Anthropic's receipt or invoice, in English and without VAT: "Invoice
 // number", "Date paid December 5, 2026" or "Date of issue", the company — Anthropic Ireland,
-// reverse charge in the EU; Anthropic, PBC, from outside it — and "Total €61.40". With any tax
-// rate but 0 % it is left alone.
+// reverse charge in the EU; Anthropic, PBC in the US, as it billed before, free of VAT — and
+// "Total €61.40". With any tax rate but 0 % it is left alone.
 func readAnthropic(text string) (Receipt, bool) {
 	if !strings.Contains(text, "Anthropic") {
 		return Receipt{}, false
@@ -173,7 +173,7 @@ func readAnthropic(text string) (Receipt, bool) {
 			return Receipt{}, false
 		}
 	}
-	rule := RuleReverseAbroad
+	rule := RuleTaxFree
 	if strings.Contains(name, "Ireland") {
 		rule = RuleReverseEU
 	}
