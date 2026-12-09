@@ -54,6 +54,7 @@ type fakeSevdesk struct {
 	filed    []string // the descriptions of vouchers it has
 	uploaded string
 	saved    string
+	legacy   bool // on bookkeeping system 1.0
 }
 
 func (f *fakeSevdesk) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -70,6 +71,22 @@ func (f *fakeSevdesk) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"objects": objects})
+	case r.Method == http.MethodGet && r.URL.Path == "/Tools/bookkeepingSystemVersion":
+		version := "2.0"
+		if f.legacy {
+			version = "1.0"
+		}
+		_, _ = io.WriteString(w, `{"objects":{"version":"`+version+`"}}`)
+	case r.Method == http.MethodGet && r.URL.Path == "/AccountingType":
+		_, _ = io.WriteString(w, `{"objects":[{"id":"88","name":"Festnetz","skr04":"6805","active":"1"},{"id":"90","name":"Mobil","skr04":"6805","active":"1"},
+			{"id":"91","name":"Alt","skr04":"6805","active":"0"},{"id":"72","name":"Bürobedarf","skr04":"6815","active":"1"}]}`)
+	case r.Method == http.MethodGet && r.URL.Path == "/VoucherPos":
+		// How often each category was booked on: Mobil most.
+		total := map[string]string{"88": "0", "90": "25", "91": "99", "72": "39"}[r.URL.Query().Get("accountingType[id]")]
+		_, _ = io.WriteString(w, `{"objects":[],"total":`+total+`}`)
+	case r.Method == http.MethodGet && r.URL.Path == "/TaxSet":
+		_, _ = io.WriteString(w, `{"objects":[{"id":"89400","text":"Reverse Charge gem. §13b UStG"},{"id":"89402","text":"Innergemeinschaftliche Lieferungen 19%"},
+			{"id":"114908","text":"innergemeinschaftliche Lieferungen 19%"}]}`)
 	case r.Method == http.MethodGet && r.URL.Path == "/ReceiptGuidance/forAccountNumber":
 		// An object, as sevDesk sends it, not the list its API's description has.
 		_, _ = io.WriteString(w, `{"objects":{"accountDatevId":4711,"accountNumber":"`+r.URL.Query().Get("accountNumber")+`","accountName":"Mobilfunk",
@@ -207,5 +224,47 @@ func TestGuideRule(t *testing.T) {
 		if account.TaxRule != c.want || (c.want == "") != (err != nil) {
 			t.Errorf("%d %% %s: rule %q, %v", c.rate, c.rule, account.TaxRule, err)
 		}
+	}
+}
+
+// On bookkeeping system 1.0: the category booked on most with the number, the tax type
+// default — and for a receipt without German VAT the rule's tax set, the latest so named.
+func TestFileDraftLegacy(t *testing.T) {
+	fake := &fakeSevdesk{legacy: true}
+	server := httptest.NewServer(fake)
+	defer server.Close()
+	client := &Client{Token: "secret-token", Base: server.URL, HTTP: server.Client()}
+	a := email.Attachment{Filename: "muster.pdf", Data: []byte("%PDF")}
+	saved := func() (map[string]any, map[string]any) {
+		var s struct {
+			Voucher        map[string]any   `json:"voucher"`
+			VoucherPosSave []map[string]any `json:"voucherPosSave"`
+		}
+		if err := json.Unmarshal([]byte(fake.saved), &s); err != nil {
+			t.Fatal(err)
+		}
+		return s.Voucher, s.VoucherPosSave[0]
+	}
+	r := Receipt{Supplier: "Muster Mobil GmbH", Number: "M-1", Date: time.Date(2026, 11, 10, 0, 0, 0, 0, time.Local), Net: 25.25, Tax: 4.80, Gross: 30.05, Rate: 19}
+	if err := File(client, r, "6805", a); err != nil {
+		t.Fatal(err)
+	}
+	v, pos := saved()
+	if v["taxType"] != "default" || v["taxRule"] != nil || v["taxSet"] != nil {
+		t.Errorf("voucher %v", v)
+	}
+	if c, _ := pos["accountingType"].(map[string]any); c == nil || c["id"] != "90" || pos["accountDatev"] != nil {
+		t.Errorf("position %v: not on Mobil", pos)
+	}
+	r = Receipt{Supplier: "Muster EU", Number: "M-2", Date: r.Date, Net: 10.07, Gross: 10.07, Rule: RuleIntraEU}
+	if err := File(client, r, "6815", a); err != nil {
+		t.Fatal(err)
+	}
+	v, pos = saved()
+	if set, _ := v["taxSet"].(map[string]any); v["taxType"] != "custom" || set == nil || set["id"] != "114908" || v["taxRule"] != nil {
+		t.Errorf("voucher %v", v)
+	}
+	if c, _ := pos["accountingType"].(map[string]any); c == nil || c["id"] != "72" || pos["taxRate"] != 0.0 {
+		t.Errorf("position %v", pos)
 	}
 }

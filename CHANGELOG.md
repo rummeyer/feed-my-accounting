@@ -21,8 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (reverse charge from Ireland; free of VAT from the US, as it billed before), STRATO's (its PDFs unlocked first) and a tax adviser's by
   DATEV's layout — by the PDF's text, wherever it came from. Each must add up — net and VAT
   making the gross — or it is mailed to the Autobox as before.
-  An account still on sevDesk's tax types (before its Update 2.0) takes no tax rule but the
-  ordinary one: there the receipts without German VAT go with the tax set instead — *Reverse
+  Both of sevDesk's bookkeeping systems, as the account says: on 2.0 by DATEV's account and the
+  tax rule; on 1.0 by the category with the account's number booked on most so far (6805 Mobil,
+  not Festnetz), the tax type, and for receipts without German VAT the tax set — *Reverse
   Charge gem. §13b UStG*, or the latest set named *innergemeinschaftliche Lieferungen 19%*.
 
 ### Changed

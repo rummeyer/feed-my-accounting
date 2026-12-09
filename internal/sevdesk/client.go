@@ -22,6 +22,8 @@ type Client struct {
 	Token string
 	Base  string // BaseURL; a test server in tests
 	HTTP  *http.Client
+
+	version string // the bookkeeping system, once asked: see Version
 }
 
 // New is a client for the token.
@@ -29,8 +31,15 @@ func New(token string) *Client {
 	return &Client{Token: token, Base: BaseURL, HTTP: &http.Client{Timeout: 60 * time.Second}}
 }
 
-// call sends a request and decodes the answer's "objects" into out, if out is given.
-func (c *Client) call(method, path string, query url.Values, body io.Reader, contentType string, out any) error {
+// callRaw sends a GET and decodes the whole answer into out: for "total", beside "objects".
+func (c *Client) callRaw(method, path string, query url.Values, out any) error {
+	var raw json.RawMessage
+	return c.call(method, path, query, nil, "", &raw, out)
+}
+
+// call sends a request and decodes the answer's "objects" into out, if out is given — and the
+// whole answer into whole, if that is given.
+func (c *Client) call(method, path string, query url.Values, body io.Reader, contentType string, out any, whole ...any) error {
 	u := c.Base + path
 	if len(query) > 0 {
 		u += "?" + query.Encode()
@@ -70,6 +79,11 @@ func (c *Client) call(method, path string, query url.Values, body io.Reader, con
 	}
 	if err := json.Unmarshal(envelope.Objects, out); err != nil {
 		return fmt.Errorf("sevDesk: %s %s: %w", method, path, err)
+	}
+	for _, w := range whole {
+		if err := json.Unmarshal(data, w); err != nil {
+			return fmt.Errorf("sevDesk: %s %s: %w", method, path, err)
+		}
 	}
 	return nil
 }
@@ -122,13 +136,11 @@ type Account struct {
 	Name     string // "Mobilfunk", say
 	TaxRule  string // the tax rule's id
 	TaxRules string // those allowed, for an error
-	// TaxSet is the tax set's id instead, for an account still on sevDesk's tax types (Update 1.0):
-	// it knows no tax rule but the ordinary one; a receipt without German VAT has a set.
-	TaxSet string
+	// On bookkeeping system 1.0: the category (accounting type) booked on instead of DATEV's
+	// account, and for a receipt without German VAT the tax set instead of the tax rule.
+	Category string
+	TaxSet   string
 }
-
-// noRuleMapping is sevDesk's answer to a tax rule an account on its tax types cannot take.
-const noRuleMapping = "Could not find mapping for the given taxRule"
 
 // taxSetNames are the words a tax set's name has, by the tax rule it stands for. For an
 // acquisition from another EU country the last made of those named so: a user's own, if any.
@@ -264,11 +276,17 @@ func (c *Client) Draft(r Receipt, account Account, file, comment string) error {
 		}},
 		Filename: file,
 	}
-	if account.TaxSet != "" {
-		body.Voucher["taxType"] = "custom"
-		body.Voucher["taxSet"] = ref{account.TaxSet, "TaxSet"}
-	} else {
+	switch pos := body.VoucherPosSave[0]; {
+	case account.Category == "":
 		body.Voucher["taxRule"] = ref{account.TaxRule, "TaxRule"}
+	case account.TaxSet != "":
+		body.Voucher["taxType"], body.Voucher["taxSet"] = "custom", ref{account.TaxSet, "TaxSet"}
+		pos["accountingType"] = ref{account.Category, "AccountingType"}
+		delete(pos, "accountDatev")
+	default:
+		body.Voucher["taxType"] = "default"
+		pos["accountingType"] = ref{account.Category, "AccountingType"}
+		delete(pos, "accountDatev")
 	}
 	data, err := json.Marshal(body)
 	if err != nil {
