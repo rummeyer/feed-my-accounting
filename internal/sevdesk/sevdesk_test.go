@@ -71,9 +71,10 @@ func (f *fakeSevdesk) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"objects": objects})
 	case r.Method == http.MethodGet && r.URL.Path == "/ReceiptGuidance/forAccountNumber":
-		_, _ = io.WriteString(w, `{"objects":[{"accountDatevId":4711,"accountNumber":"`+r.URL.Query().Get("accountNumber")+`","accountName":"Mobilfunk",
+		// An object, as sevDesk sends it, not the list its API's description has.
+		_, _ = io.WriteString(w, `{"objects":{"accountDatevId":4711,"accountNumber":"`+r.URL.Query().Get("accountNumber")+`","accountName":"Mobilfunk",
 			"allowedTaxRules":[{"name":"VORST_ABZUGSF_AUFW","description":"Vorsteuerabziehbare Aufwendungen","id":9,"taxRates":["ZERO","SEVEN","NINETEEN"]},
-				{"name":"INNERGEM_ERWERB","id":8,"taxRates":["ZERO"]},{"name":"REV_CHARGE_13B_EU_0","id":14,"taxRates":["ZERO"]}],"allowedReceiptTypes":["EXPENSE"]}]}`)
+				{"name":"INNERGEM_ERWERB","id":8,"taxRates":["ZERO"]},{"name":"REV_CHARGE_13B_EU_0","id":14,"taxRates":["ZERO"]}],"allowedReceiptTypes":["EXPENSE"]}}`)
 	case r.Method == http.MethodPost && r.URL.Path == "/Voucher/Factory/uploadTempFile":
 		file, header, err := r.FormFile("file")
 		if err != nil {

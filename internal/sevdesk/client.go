@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -121,6 +122,46 @@ type Account struct {
 	Name     string // "Mobilfunk", say
 	TaxRule  string // the tax rule's id
 	TaxRules string // those allowed, for an error
+	// TaxSet is the tax set's id instead, for an account still on sevDesk's tax types (Update 1.0):
+	// it knows no tax rule but the ordinary one; a receipt without German VAT has a set.
+	TaxSet string
+}
+
+// noRuleMapping is sevDesk's answer to a tax rule an account on its tax types cannot take.
+const noRuleMapping = "Could not find mapping for the given taxRule"
+
+// taxSetNames are the words a tax set's name has, by the tax rule it stands for. For an
+// acquisition from another EU country the last made of those named so: a user's own, if any.
+var taxSetNames = map[string]string{
+	RuleIntraEU:       "innergemeinschaftliche lieferungen 19",
+	RuleReverseEU:     "reverse charge",
+	RuleReverseAbroad: "reverse charge",
+}
+
+// TaxSet is the id of the tax set standing for a tax rule, for an account on sevDesk's tax types.
+func (c *Client) TaxSet(rule string) (string, error) {
+	name := taxSetNames[rule]
+	var sets []struct {
+		ID   json.Number `json:"id"`
+		Text string      `json:"text"`
+	}
+	if name == "" {
+		return "", fmt.Errorf("sevDesk: no tax set for %q", rule)
+	}
+	if err := c.call(http.MethodGet, "/TaxSet", nil, nil, "", &sets); err != nil {
+		return "", err
+	}
+	best := int64(-1)
+	for _, set := range sets {
+		id, err := set.ID.Int64()
+		if err == nil && id > best && strings.Contains(strings.ToLower(set.Text), name) {
+			best = id
+		}
+	}
+	if best < 0 {
+		return "", fmt.Errorf("sevDesk: no tax set named like %q", name)
+	}
+	return strconv.FormatInt(best, 10), nil
 }
 
 // Guide is the booking account by its number, with the tax rule for an expense at rate.
@@ -129,7 +170,7 @@ func (c *Client) Guide(number string, rate int, rule string) (Account, error) {
 	if err != nil {
 		return Account{}, fmt.Errorf("sevDesk: account %q is no number", number)
 	}
-	var guides []struct {
+	type guide struct {
 		AccountDatevID     int      `json:"accountDatevId"`
 		AccountName        string   `json:"accountName"`
 		AllowedReceiptType []string `json:"allowedReceiptTypes"`
@@ -139,8 +180,18 @@ func (c *Client) Guide(number string, rate int, rule string) (Account, error) {
 			TaxRates []string    `json:"taxRates"`
 		} `json:"allowedTaxRules"`
 	}
-	if err := c.call(http.MethodGet, "/ReceiptGuidance/forAccountNumber", url.Values{"accountNumber": {strconv.Itoa(n)}}, nil, "", &guides); err != nil {
+	// One account as an object, though the API's description says a list: either is taken.
+	var raw json.RawMessage
+	if err := c.call(http.MethodGet, "/ReceiptGuidance/forAccountNumber", url.Values{"accountNumber": {strconv.Itoa(n)}}, nil, "", &raw); err != nil {
 		return Account{}, err
+	}
+	var guides []guide
+	if err := json.Unmarshal(raw, &guides); err != nil {
+		var one guide
+		if err := json.Unmarshal(raw, &one); err != nil {
+			return Account{}, fmt.Errorf("sevDesk: the account's guidance: %w", err)
+		}
+		guides = []guide{one}
 	}
 	want := map[int]string{0: "ZERO", 7: "SEVEN", 19: "NINETEEN"}[rate]
 	for _, g := range guides {
@@ -199,7 +250,6 @@ func (c *Client) Draft(r Receipt, account Account, file, comment string) error {
 			"supplierName": r.Supplier,
 			"description":  r.Number,
 			"status":       50,
-			"taxRule":      ref{account.TaxRule, "TaxRule"},
 			"creditDebit":  "C",
 			"voucherType":  "VOU",
 		},
@@ -214,6 +264,12 @@ func (c *Client) Draft(r Receipt, account Account, file, comment string) error {
 			"comment":      comment,
 		}},
 		Filename: file,
+	}
+	if account.TaxSet != "" {
+		body.Voucher["taxType"] = "custom"
+		body.Voucher["taxSet"] = ref{account.TaxSet, "TaxSet"}
+	} else {
+		body.Voucher["taxRule"] = ref{account.TaxRule, "TaxRule"}
 	}
 	data, err := json.Marshal(body)
 	if err != nil {

@@ -87,7 +87,7 @@ func File(client *Client, r Receipt, number string, a email.Attachment) error {
 		return err
 	}
 	comment := fmt.Sprintf("%s %s", r.Supplier, r.Date.Format("01/2006"))
-	if err := client.Draft(r, account, file, comment); err != nil {
+	if err := draft(client, r, account, file, comment); err != nil {
 		return err
 	}
 	logger.Printf("%s: filed as a draft, %s %s, %.2f € on %s %s", a.Filename, r.Supplier, r.Number, r.Gross, number, account.Name)
@@ -126,4 +126,17 @@ func Drafts(cfg *config.Config) map[string]string {
 		drafts["mail-receipts"] = "some"
 	}
 	return drafts
+}
+
+// draft saves the draft voucher: by its tax rule, or — for an account still on sevDesk's tax
+// types, which takes no rule but the ordinary one — with the rule's tax set instead.
+func draft(client *Client, r Receipt, account Account, file, comment string) error {
+	err := client.Draft(r, account, file, comment)
+	if err == nil || r.Rule == "" || !strings.Contains(err.Error(), noRuleMapping) {
+		return err
+	}
+	if account.TaxSet, err = client.TaxSet(r.Rule); err != nil {
+		return err
+	}
+	return client.Draft(r, account, file, comment)
 }
