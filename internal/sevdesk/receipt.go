@@ -13,14 +13,15 @@ import (
 
 // Receipt is what a receipt says: who it is from, its number and date, and its sums.
 type Receipt struct {
-	Kind     string // which of the accounts set it goes to: see Accounts
+	Kind     string // which of Vodafone's accounts it goes to; the others' by their sender
 	Supplier string
 	Number   string
 	Date     time.Time
 	Net      float64
 	Tax      float64
 	Gross    float64
-	Rate     int // the VAT rate in per cent
+	Rate     int    // the VAT rate in per cent
+	Rule     string // sevDesk's tax rule, when not the ordinary one: RuleIntraEU and the like
 }
 
 // Kinds of receipts read, one booking account each.

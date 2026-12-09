@@ -272,8 +272,14 @@ async function loadOverview() {
   }
 
   for (const span of document.querySelectorAll('[data-mail-to]')) span.textContent = mailTo();
-  // With sevDesk's API and a booking account set, Vodafone's invoices are drafts there, not mails.
-  for (const span of document.querySelectorAll('[data-vodafone-to]')) span.textContent = overview.mail?.vodafoneDrafts ? T('sevDesk, als Belegentwurf', 'sevDesk, as draft vouchers') : mailTo();
+  // With sevDesk's API and a booking account set, the receipts are drafts there, not mails: all
+  // of a source's, or the further senders' with an account only.
+  for (const span of document.querySelectorAll('[data-drafts-to]')) {
+    const drafts = overview.mail?.drafts?.[span.dataset.draftsTo];
+    span.textContent = drafts === 'all' ? T('sevDesk, als Belegentwurf', 'sevDesk, as draft vouchers')
+      : drafts === 'some' ? T(`sevDesk als Belegentwurf, wo ein Buchungskonto steht, sonst ${mailTo()}`, `sevDesk as draft vouchers where a booking account is set, else ${mailTo()}`)
+        : mailTo();
+  }
   // The send buttons by whose books it is: "An sevDesk senden", "An DATEV senden".
   const books = overview.mail?.books;
   if (books) for (const span of document.querySelectorAll('[data-send-to]')) span.textContent = span.dataset.sendTo === 'en' ? `Send to ${books}` : `An ${books} senden`;
@@ -1569,7 +1575,7 @@ const PARTS = {
   ]]],
   amazon: [['', [
     ['AmazonInvoice.Username', T('E-Mail-Adresse (Amazon Business)', 'Email address (Amazon Business)')], ['AmazonInvoice.Password', T('Passwort', 'Password'), 'secret', 5],
-    ...onlyIf(SEVDESK_API, [['Accounting.Sevdesk.Amazon', T('Buchungskonto', 'Booking account'), 'text', T('keins – per Mail', 'none – by mail')]]),
+    ...onlyIf(SEVDESK_API, [BREAK, ['Accounting.Sevdesk.Amazon', T('Buchungskonto', 'Booking account'), 'text', T('keins – per Mail', 'none – by mail')]]),
   ]]],
   apple: [['', [
     ['AppleInvoice.Filter.Count', SCAN, 'number', 1000],
@@ -1804,8 +1810,8 @@ const NOTES = {
   accounting: {
     sevdesk: ['Belege (Apple, Amazon, Vodafone, Weitere Rechnungen, Reisekosten) gehen per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier. Kopie an mich: an die E-Mail unter Firma.',
       'Receipts (Apple, Amazon, Vodafone, further invoices, travel expenses) are mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here. Copy to me: to the e-mail under Company.'],
-    'sevdesk-api': ['Mit dem API-Token (Einstellungen › Benutzer in sevDesk, Tarif Pro): Belege werden als Belegentwurf auf dem Buchungskonto angelegt, das du unter Belege beim Beleg einträgst (SKR04 z. B. 6805), die PDF angehängt. Du schließt sie in sevDesk ab. Bisher liest fma die Beträge nur bei Vodafone; ohne Konto und alle anderen Belege: per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier.',
-      'With the API token (Settings › Users in sevDesk, Pro plan): receipts are created as draft vouchers on the booking account you enter with the receipt under Receipts (SKR04 e.g. 6805), the PDF attached. You complete them in sevDesk. So far fma reads the amounts of Vodafone’s only; without an account, and all other receipts: mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here.'],
+    'sevdesk-api': ['Mit dem API-Token (Einstellungen › Benutzer in sevDesk, Tarif Pro): Belege werden als Belegentwurf auf dem Buchungskonto angelegt, das du unter Belege beim Beleg einträgst (SKR04 z. B. 6805), die PDF angehängt. Du schließt sie in sevDesk ab. fma liest die Beträge bei Vodafone, Apple, Amazon, Anthropic, Strato und dem Steuerberater (DATEV); was es nicht lesen kann oder ohne Konto: per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier.',
+      'With the API token (Settings › Users in sevDesk, Pro plan): receipts are created as draft vouchers on the booking account you enter with the receipt under Receipts (SKR04 e.g. 6805), the PDF attached. You complete them in sevDesk. fma reads the amounts of Vodafone, Apple, Amazon, Anthropic, Strato and the tax adviser (DATEV); what it cannot read, or without an account: mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here.'],
     'datev-mail': ['Belege gehen per Mail an die Adresse für Rechnungseingang deines Mandanten in Belege online, statt an die sevDesk-Autobox. Die Kundenrechnung entsteht hier (Kundenrechnung › Rechnung schreiben) und geht an den Kunden und an die Adresse für Rechnungsausgang. Deine Absenderadresse muss bei DATEV für den Mandanten freigeschaltet sein. Kopie an mich: an die E-Mail unter Firma.',
       'Receipts are mailed to your client\'s address for invoices received in Belege online, instead of the sevDesk Autobox. The customer invoice is written here (Invoice › Write the invoice) and goes to the customer and to the address for invoices sent. Your sender address must be allowed at DATEV for the client. Copy to me: to the e-mail under Company.'],
     datev: ['Experimentell, nur in der Testumgebung erprobt. Belege gehen per Schnittstelle in Belege online des gewählten Mandanten. Die Weiterleitungs-URL genau wie im DATEV Developer Portal. Kopie an mich: an die E-Mail unter Firma.',

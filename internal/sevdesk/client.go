@@ -124,7 +124,7 @@ type Account struct {
 }
 
 // Guide is the booking account by its number, with the tax rule for an expense at rate.
-func (c *Client) Guide(number string, rate int) (Account, error) {
+func (c *Client) Guide(number string, rate int, rule string) (Account, error) {
 	n, err := strconv.Atoi(number)
 	if err != nil {
 		return Account{}, fmt.Errorf("sevDesk: account %q is no number", number)
@@ -145,18 +145,19 @@ func (c *Client) Guide(number string, rate int) (Account, error) {
 	want := map[int]string{0: "ZERO", 7: "SEVEN", 19: "NINETEEN"}[rate]
 	for _, g := range guides {
 		account := Account{ID: g.AccountDatevID, Name: g.AccountName}
-		for _, rule := range g.AllowedTaxRules {
-			account.TaxRules += fmt.Sprintf(" %s (%s)", rule.Name, rule.ID)
-			for _, r := range rule.TaxRates {
-				if r == want && account.TaxRule == "" {
-					account.TaxRule = rule.ID.String()
+		for _, allowed := range g.AllowedTaxRules {
+			account.TaxRules += fmt.Sprintf(" %s (%s)", allowed.Name, allowed.ID)
+			for _, r := range allowed.TaxRates {
+				// The rule named, or else the first at the rate: deductible input tax.
+				if r == want && account.TaxRule == "" && (rule == "" || allowed.Name == rule) {
+					account.TaxRule = allowed.ID.String()
 				}
 			}
 		}
 		if account.TaxRule != "" {
 			return account, nil
 		}
-		return Account{}, fmt.Errorf("sevDesk: account %s (%s) allows no tax rule at %d %%:%s", number, g.AccountName, rate, account.TaxRules)
+		return Account{}, fmt.Errorf("sevDesk: account %s (%s) allows no tax rule %s at %d %%:%s", number, g.AccountName, rule, rate, account.TaxRules)
 	}
 	return Account{}, fmt.Errorf("sevDesk: account %s not found", number)
 }

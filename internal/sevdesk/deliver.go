@@ -36,16 +36,13 @@ func accounts(cfg *config.Config) map[string]string {
 	return all
 }
 
-// Read is what a receipt from vendor says, if it is one this package reads: Vodafone's so far.
-func Read(vendor string, a email.Attachment) (Receipt, bool) {
-	if !strings.EqualFold(vendor, "Vodafone") {
-		return Receipt{}, false
-	}
+// Read is what a receipt says, if its layout is one this package reads: see readers.
+func Read(a email.Attachment) (Receipt, bool) {
 	text, err := pdfdoc.Text(a.Data, 4)
 	if err != nil {
 		return Receipt{}, false
 	}
-	return ReadVodafone(text)
+	return ReadText(text)
 }
 
 // Deliverer files the receipts it can read as draft vouchers, by the API, each on its account;
@@ -58,9 +55,13 @@ func Deliverer(cfg *config.Config, send func(vendor string, a email.Attachment) 
 	}
 	client := New(api.Token)
 	return func(vendor string, a email.Attachment) error {
-		// Only what is read is filed: Vodafone's so far; the others' accounts wait for their readers.
-		r, ok := Read(vendor, a)
-		number := accounts(cfg)[r.Kind]
+		// Only what is read is filed, on its sender's account — Vodafone's by its kind.
+		r, ok := Read(a)
+		key := r.Kind
+		if key == "" {
+			key = vendor
+		}
+		number := accounts(cfg)[key]
 		if !ok || number == "" {
 			return send(vendor, a)
 		}
@@ -77,7 +78,7 @@ func File(client *Client, r Receipt, number string, a email.Attachment) error {
 		logger.Printf("%s: in sevDesk already, as %s", a.Filename, r.Number)
 		return nil
 	}
-	account, err := client.Guide(number, r.Rate)
+	account, err := client.Guide(number, r.Rate, r.Rule)
 	if err != nil {
 		return err
 	}
@@ -93,10 +94,36 @@ func File(client *Client, r Receipt, number string, a email.Attachment) error {
 	return nil
 }
 
-// FilesVodafone says whether Vodafone's invoices are filed by the API: sevDesk's API with a token,
-// and an account for one of them at least.
-func FilesVodafone(cfg *config.Config) bool {
+// Drafts says by source on Receipts whose receipts become drafts by the API: "all", "some" —
+// the further senders, some with an account — or "" for none, mailed.
+func Drafts(cfg *config.Config) map[string]string {
+	drafts := map[string]string{}
+	if cfg.Accounting.Provider != config.ProviderSevdeskAPI || cfg.Accounting.Sevdesk.Token == "" {
+		return drafts
+	}
 	set := accounts(cfg)
-	return cfg.Accounting.Provider == config.ProviderSevdeskAPI && cfg.Accounting.Sevdesk.Token != "" &&
-		(set[KindVodafoneMobile] != "" || set[KindVodafoneCable] != "")
+	if set[KindVodafoneMobile] != "" || set[KindVodafoneCable] != "" {
+		drafts["vodafone"] = "all"
+	}
+	for _, source := range []string{"Apple", "Amazon"} {
+		if set[source] != "" {
+			drafts[strings.ToLower(source)] = "all"
+		}
+	}
+	on, with := 0, 0
+	for _, rule := range cfg.MailReceipts.Rules {
+		if rule.On() {
+			on++
+			if set[rule.Name] != "" {
+				with++
+			}
+		}
+	}
+	switch {
+	case with > 0 && with == on:
+		drafts["mail-receipts"] = "all"
+	case with > 0:
+		drafts["mail-receipts"] = "some"
+	}
+	return drafts
 }

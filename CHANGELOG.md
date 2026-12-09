@@ -16,7 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   invoice's number. Receipts without an account, and all others, are mailed to the Autobox
   as before.
   Booking accounts can be set with Apple, Amazon and each further sender's rule too, shown with
-  sevDesk (API) only; filed by the API once their amounts are read, mailed until then.
+  sevDesk (API) only. Read are Vodafone's, Apple's (App Store and Apple Store), Amazon's (one
+  VAT rate per invoice; 0 % from another EU country as an intra-EU acquisition), Anthropic's
+  (reverse charge, EU or abroad), STRATO's (its PDFs unlocked first) and a tax adviser's by
+  DATEV's layout — by the PDF's text, wherever it came from. Each must add up — net and VAT
+  making the gross — or it is mailed to the Autobox as before.
 
 ### Changed
 

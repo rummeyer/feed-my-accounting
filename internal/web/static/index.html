@@ -250,7 +250,7 @@
     <section id="tab-receipts" class="tab" hidden>
       <div class="module-head"><h2>Apple</h2><label class="check"><input type="checkbox" data-use="apple-invoice"><span lang="de">aktiviert</span><span lang="en">enabled</span></label></div>
       <div data-module="apple-invoice">
-        <p class="muted"><span lang="de">Rechnungs-Mails des Monats aus dem Posteingang als PDF umgewandelt: ansehen oder senden an</span><span lang="en">The month's invoice mails from the inbox, converted to PDF: view, or send to</span> <span data-mail-to></span>.</p>
+        <p class="muted"><span lang="de">Rechnungs-Mails des Monats aus dem Posteingang als PDF umgewandelt: ansehen oder senden an</span><span lang="en">The month's invoice mails from the inbox, converted to PDF: view, or send to</span> <span data-drafts-to="apple"></span>.</p>
         <p class="last" data-last="apple-invoice"></p>
         <div class="actions">
           <input class="month receipt-month" data-for="apple" inputmode="numeric" autocomplete="off" aria-label="Monat (M/JJJJ)" data-en-aria-label="Month (M/YYYY)">
@@ -263,7 +263,7 @@
 
       <div class="module-head"><h2>Amazon</h2><label class="check"><input type="checkbox" data-use="amazon-invoice"><span lang="de">aktiviert</span><span lang="en">enabled</span></label></div>
       <div data-module="amazon-invoice">
-        <p class="muted"><span lang="de">Rechnungen der Bestellungen des Monats von Amazon Business – am Monatsletzten des laufenden, sonst des vorigen – senden an</span><span lang="en">Send the invoices of the month's orders from Amazon Business – on its last day the current one's, else the previous one's – to</span> <span data-mail-to></span>. <span lang="de">Jeder Lauf ist eine Anmeldung – deshalb nur Senden.</span><span lang="en">Each run is a login – so sending only.</span></p>
+        <p class="muted"><span lang="de">Rechnungen der Bestellungen des Monats von Amazon Business – am Monatsletzten des laufenden, sonst des vorigen – senden an</span><span lang="en">Send the invoices of the month's orders from Amazon Business – on its last day the current one's, else the previous one's – to</span> <span data-drafts-to="amazon"></span>. <span lang="de">Jeder Lauf ist eine Anmeldung – deshalb nur Senden.</span><span lang="en">Each run is a login – so sending only.</span></p>
         <p class="last" data-last="amazon-invoice"></p>
         <div class="actions">
           <!-- The month fetched — on its last day the current one, else the one before: shown, not chosen. -->
@@ -280,7 +280,7 @@
 
       <div class="module-head"><h2>Vodafone</h2><label class="check"><input type="checkbox" data-use="vodafone-invoice"><span lang="de">aktiviert</span><span lang="en">enabled</span></label></div>
       <div data-module="vodafone-invoice">
-        <p class="muted"><span lang="de">Aktuelle Rechnungen für Mobilfunk und Kabel von MeinVodafone senden an</span><span lang="en">Send the current invoices for mobile and cable from MeinVodafone to</span> <span data-vodafone-to></span>. <span lang="de">Jeder Lauf ist eine Anmeldung – deshalb nur Senden.</span><span lang="en">Each run is a login – so sending only.</span></p>
+        <p class="muted"><span lang="de">Aktuelle Rechnungen für Mobilfunk und Kabel von MeinVodafone senden an</span><span lang="en">Send the current invoices for mobile and cable from MeinVodafone to</span> <span data-drafts-to="vodafone"></span>. <span lang="de">Jeder Lauf ist eine Anmeldung – deshalb nur Senden.</span><span lang="en">Each run is a login – so sending only.</span></p>
         <p class="last" data-last="vodafone-invoice"></p>
         <div class="actions">
           <!-- Vodafone has the current month's only: shown, not to be chosen. -->
@@ -294,7 +294,7 @@
 
       <div class="module-head"><h2><span lang="de">Weitere Rechnungen</span><span lang="en">Further invoices</span></h2><label class="check"><input type="checkbox" data-use="mail-receipts"><span lang="de">aktiviert</span><span lang="en">enabled</span></label></div>
       <div data-module="mail-receipts">
-        <p class="muted"><span lang="de">PDF-Rechnungen weiterer Absender aus den Postfächern, eine Regel je Absender – Anthropic, Strato, der Steuerberater: ansehen oder senden an</span><span lang="en">PDF invoices of further senders from the mailboxes, a rule per sender – Anthropic, Strato, the tax adviser: view, or send to</span> <span data-mail-to></span>.</p>
+        <p class="muted"><span lang="de">PDF-Rechnungen weiterer Absender aus den Postfächern, eine Regel je Absender – Anthropic, Strato, der Steuerberater: ansehen oder senden an</span><span lang="en">PDF invoices of further senders from the mailboxes, a rule per sender – Anthropic, Strato, the tax adviser: view, or send to</span> <span data-drafts-to="mail-receipts"></span>.</p>
         <p class="last" data-last="mail-receipts"></p>
         <div class="actions">
           <input class="month receipt-month" data-for="mail" inputmode="numeric" autocomplete="off" aria-label="Monat (M/JJJJ)" data-en-aria-label="Month (M/YYYY)">

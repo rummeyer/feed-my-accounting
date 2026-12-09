@@ -1,0 +1,248 @@
+package sevdesk
+
+import (
+	"math"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Tax rules in sevDesk for receipts without German VAT, by their names there. Empty: the
+// ordinary one, input tax deductible, at the receipt's rate.
+const (
+	RuleIntraEU       = "INNERGEM_ERWERB"                  // goods from another EU country: Amazon's sellers abroad
+	RuleReverseEU     = "REV_CHARGE_13B_EU_0"              // a service from another EU country: Anthropic Ireland
+	RuleReverseAbroad = "REV_CHARGE_13B_MIT_VORST_ABZUG_0" // a service from outside the EU: Anthropic, PBC
+)
+
+// money is a German amount as invoices print it: 1.234,56.
+const money = `\d{1,3}(?:\.\d{3})*,\d\d`
+
+// readers are the layouts read, each telling by the text whether it is its own. The sender's
+// rule or source does not matter: a layout is known wherever the PDF comes from.
+var readers = []func(string) (Receipt, bool){ReadVodafone, readStrato, readStBVV, readAppStore, readAppleStore, readAnthropic, readAmazon}
+
+// ReadText reads a receipt's text by the first layout that knows it: false if none does, or the
+// receipt's figures do not add up.
+func ReadText(text string) (Receipt, bool) {
+	text = strings.NewReplacer("\u00a0", " ", "\x00", " ").Replace(text)
+	for _, read := range readers {
+		if r, ok := read(text); ok {
+			return r, true
+		}
+	}
+	return Receipt{}, false
+}
+
+// sound says whether a receipt read is complete and adds up: its number and date, net and tax
+// making its gross, at 7 or 19 % — or 0 % with a rule saying why.
+func sound(r Receipt) bool {
+	rate := r.Rate == 7 || r.Rate == 19 || (r.Rate == 0 && r.Rule != "" && r.Tax == 0)
+	return r.Number != "" && !r.Date.IsZero() && rate && r.Gross != 0 && math.Abs(r.Net+r.Tax-r.Gross) <= 0.011 &&
+		(r.Net == 0 || r.Rate == 0 || math.Abs(r.Net*float64(r.Rate)/100-r.Tax) <= 0.02)
+}
+
+func checked(r Receipt) (Receipt, bool) {
+	if !sound(r) {
+		return Receipt{}, false
+	}
+	return r, true
+}
+
+var (
+	stratoNumber = regexp.MustCompile(`Rechnungsnummer:\s*(DRP\d+)`)
+	stratoDate   = regexp.MustCompile(`\s{2}(\d\d\.\d\d\.\d{4})\s{2}`)
+	stratoTax    = regexp.MustCompile(`Umsatzsteuer \((\d+),\d\d%\)\s*EUR\s*(` + money + `)`)
+	stratoNet    = regexp.MustCompile(`Summe netto\s*EUR\s*(` + money + `)`)
+	stratoGross  = regexp.MustCompile(`Summe Rechnungsbetrag\s*EUR\s*(` + money + `)`)
+)
+
+// readStrato reads STRATO's invoice: "Rechnungsnummer: DRP…", "Umsatzsteuer (19,00%) EUR 4,79",
+// "Summe netto EUR 25,21", "Summe Rechnungsbetrag EUR 30,00".
+func readStrato(text string) (Receipt, bool) {
+	if !strings.Contains(text, "STRATO") {
+		return Receipt{}, false
+	}
+	number, date, tax, net, gross := stratoNumber.FindStringSubmatch(text), stratoDate.FindStringSubmatch(text),
+		stratoTax.FindStringSubmatch(text), stratoNet.FindStringSubmatch(text), stratoGross.FindStringSubmatch(text)
+	if number == nil || date == nil || tax == nil || net == nil || gross == nil {
+		return Receipt{}, false
+	}
+	rate, _ := strconv.Atoi(tax[1])
+	return checked(Receipt{Supplier: "STRATO GmbH", Number: number[1], Date: day(date[1]),
+		Net: amount(net[1]), Tax: amount(tax[2]), Gross: amount(gross[1]), Rate: rate})
+}
+
+var (
+	stbvvNumber   = regexp.MustCompile(`(\d{3,8})Rechnungsdatum:`)
+	stbvvDate     = regexp.MustCompile(`Rechnungsdatum:\s*(\d\d\.\d\d\.\d{4})`)
+	stbvvTax      = regexp.MustCompile(`(` + money + `)(\d{1,2}),\d\d % Umsatzsteuer \(§ 15 StBVV\) von (` + money + `) (` + money + `)(` + money + `)Rechnungssumme`)
+	stbvvSupplier = regexp.MustCompile(`Leistungsdatum:\s*([^\d:]{3,80}?Steuerberater)`)
+)
+
+// readStBVV reads a tax adviser's invoice as DATEV writes it, by the fee regulation (StBVV):
+// the text runs together, "66,5019,00 % Umsatzsteuer (§ 15 StBVV) von 350,00 350,00416,50
+// Rechnungssumme netto" — tax, rate, net, net again, gross.
+func readStBVV(text string) (Receipt, bool) {
+	if !strings.Contains(text, "StBVV") {
+		return Receipt{}, false
+	}
+	number, date, tax := stbvvNumber.FindStringSubmatch(text), stbvvDate.FindStringSubmatch(text), stbvvTax.FindStringSubmatch(text)
+	if number == nil || date == nil || tax == nil || tax[3] != tax[4] {
+		return Receipt{}, false
+	}
+	supplier := "Steuerberater"
+	if s := stbvvSupplier.FindStringSubmatch(text); s != nil {
+		supplier = strings.TrimSpace(s[1])
+	}
+	rate, _ := strconv.Atoi(tax[2])
+	return checked(Receipt{Supplier: supplier, Number: number[1], Date: day(date[1]),
+		Net: amount(tax[3]), Tax: amount(tax[1]), Gross: amount(tax[5]), Rate: rate})
+}
+
+const appleSupplier = "Apple Distribution International Ltd."
+
+var (
+	appStoreNumber = regexp.MustCompile(`Bestellnummer:\s*([A-Z0-9]+)`)
+	appStoreDate   = regexp.MustCompile(`Rechnung\s*\n\s*(\d{1,2}\.? \p{L}+ \d{4})`)
+	appStoreSums   = regexp.MustCompile(`Zwischensumme\s*(` + money + `)\s*€\s*Mehrwertsteuer in Höhe\s*von\s*(\d+)\s*%\s*(` + money + `)\s*€`)
+	appStorePaid   = regexp.MustCompile(`•+\s*\d{4}\s*(` + money + `)\s*€`)
+)
+
+// readAppStore reads Apple's invoice from its mail, made a PDF here: "Bestellnummer: MNM…",
+// "Zwischensumme 29,37 €", "Mehrwertsteuer in Höhe von 19 % 5,58 €", paid "•••• 1234 34,95 €".
+func readAppStore(text string) (Receipt, bool) {
+	if !strings.Contains(text, "Apple Distribution International") {
+		return Receipt{}, false
+	}
+	number, date, sums, paid := appStoreNumber.FindStringSubmatch(text), appStoreDate.FindStringSubmatch(text),
+		appStoreSums.FindStringSubmatch(text), appStorePaid.FindStringSubmatch(text)
+	if number == nil || date == nil || sums == nil || paid == nil {
+		return Receipt{}, false
+	}
+	rate, _ := strconv.Atoi(sums[2])
+	return checked(Receipt{Supplier: appleSupplier, Number: number[1], Date: longDate(date[1]),
+		Net: amount(sums[1]), Tax: amount(sums[3]), Gross: amount(paid[1]), Rate: rate})
+}
+
+var (
+	appleStoreNumber = regexp.MustCompile(`Rechnungsnummer:\s*(UA\d+)`)
+	appleStoreDate   = regexp.MustCompile(`Rechnungsdatum:\s*(\d\d\.\d\d\.\d{4})`)
+	appleStoreSums   = regexp.MustCompile(`Netto\s*MwSt\.\s*MwSt\.-Satz\s*(` + money + `)\s*(` + money + `)\s*(\d+),\d\d\s*%\s*Gesamtpreis \(inkl\. MwSt\.\)\s*EUR\s*(` + money + `)`)
+)
+
+// readAppleStore reads the Apple Store's invoice: "Rechnungsnummer: UA…", "Netto MwSt.
+// MwSt.-Satz 83,19 15,81 19,00 %", "Gesamtpreis (inkl. MwSt.) EUR 99,00" — one rate only.
+func readAppleStore(text string) (Receipt, bool) {
+	if !strings.Contains(text, "Apple Distribution International") {
+		return Receipt{}, false
+	}
+	number, date, sums := appleStoreNumber.FindStringSubmatch(text), appleStoreDate.FindStringSubmatch(text), appleStoreSums.FindStringSubmatch(text)
+	if number == nil || date == nil || sums == nil {
+		return Receipt{}, false
+	}
+	rate, _ := strconv.Atoi(sums[3])
+	return checked(Receipt{Supplier: appleSupplier, Number: number[1], Date: day(date[1]),
+		Net: amount(sums[1]), Tax: amount(sums[2]), Gross: amount(sums[4]), Rate: rate})
+}
+
+var (
+	anthropicNumber = regexp.MustCompile(`Invoice number\s*\n\s*([^\n]+)`)
+	anthropicDate   = regexp.MustCompile(`Date (?:paid|of issue)\s*\n\s*(\p{L}+ \d{1,2}, \d{4})`)
+	anthropicName   = regexp.MustCompile(`Anthropic(?: Ireland, Limited|, PBC)`)
+	anthropicTotal  = regexp.MustCompile(`\nTotal\s*\n\s*(-?)€([\d,]*\d\.\d\d)`)
+	anthropicRates  = regexp.MustCompile(`(\d+(?:\.\d+)?)%`)
+)
+
+// readAnthropic reads Anthropic's receipt or invoice, in English and without VAT: "Invoice
+// number", "Date paid December 5, 2026" or "Date of issue", the company — Anthropic Ireland,
+// reverse charge in the EU; Anthropic, PBC, from outside it — and "Total €61.40". With any tax
+// rate but 0 % it is left alone.
+func readAnthropic(text string) (Receipt, bool) {
+	if !strings.Contains(text, "Anthropic") {
+		return Receipt{}, false
+	}
+	number, date, name, total := anthropicNumber.FindStringSubmatch(text), anthropicDate.FindStringSubmatch(text),
+		anthropicName.FindString(text), anthropicTotal.FindStringSubmatch(text)
+	if number == nil || date == nil || name == "" || total == nil {
+		return Receipt{}, false
+	}
+	for _, rate := range anthropicRates.FindAllStringSubmatch(text, -1) {
+		if v, _ := strconv.ParseFloat(rate[1], 64); v != 0 {
+			return Receipt{}, false
+		}
+	}
+	rule := RuleReverseAbroad
+	if strings.Contains(name, "Ireland") {
+		rule = RuleReverseEU
+	}
+	gross, err := strconv.ParseFloat(strings.ReplaceAll(total[2], ",", ""), 64)
+	if err != nil {
+		return Receipt{}, false
+	}
+	if total[1] == "-" {
+		gross = -gross
+	}
+	paid, _ := time.Parse("January 2, 2006", date[1])
+	return checked(Receipt{Supplier: name, Number: strings.Join(strings.Fields(number[1]), " "), Date: paid,
+		Net: gross, Gross: gross, Rule: rule})
+}
+
+var (
+	amazonNumber = regexp.MustCompile(`Rechnungsnummer\s*\n\s*([A-Z0-9]+)`)
+	amazonDate   = regexp.MustCompile(`/Lieferdatum\s*\n\s*(\d{1,2}\.? \p{L}+ \d{4})`)
+	amazonSeller = regexp.MustCompile(`Verkauft von\s*\n\s*([^\n]+?)\s*\n`)
+	amazonRows   = regexp.MustCompile(`USt\.\s*\n((?:\s*\d+%\s*\n\s*` + money + ` €\s*\n\s*` + money + ` €\s*\n)+)\s*USt\. Gesamt`)
+	amazonRow    = regexp.MustCompile(`(\d+)%\s*\n\s*(` + money + `) €\s*\n\s*(` + money + `) €`)
+	amazonGross  = regexp.MustCompile(`Gesamtpreis\s*\n\s*(` + money + `) €`)
+	amazonIntra  = regexp.MustCompile(`(?i)innergemeinschaftliche Lieferung`)
+)
+
+// readAmazon reads an invoice of Amazon's — by Amazon or a seller there: "Rechnungsnummer",
+// "Rechnungsdatum /Lieferdatum 17 November 2026", "Verkauft von", the totals by rate, "USt. %
+// Zwischensumme (ohne USt.) USt. 19% 42,30 € 8,04 € USt. Gesamt", and "Gesamtpreis 50,34 €".
+// One rate only; at 0 % a delivery from another EU country, tax free there: bought in, here.
+func readAmazon(text string) (Receipt, bool) {
+	if !strings.Contains(strings.ToLower(text), "amazon") {
+		return Receipt{}, false
+	}
+	number, date, seller, rows, gross := amazonNumber.FindStringSubmatch(text), amazonDate.FindStringSubmatch(text),
+		amazonSeller.FindStringSubmatch(text), amazonRows.FindStringSubmatch(text), amazonGross.FindStringSubmatch(text)
+	if number == nil || date == nil || seller == nil || rows == nil || gross == nil {
+		return Receipt{}, false
+	}
+	all := amazonRow.FindAllStringSubmatch(rows[1], -1)
+	if len(all) != 1 {
+		return Receipt{}, false
+	}
+	rate, _ := strconv.Atoi(all[0][1])
+	r := Receipt{Supplier: seller[1], Number: number[1], Date: longDate(date[1]),
+		Net: amount(all[0][2]), Tax: amount(all[0][3]), Gross: amount(gross[1]), Rate: rate}
+	if rate == 0 {
+		if !amazonIntra.MatchString(text) {
+			return Receipt{}, false
+		}
+		r.Rule = RuleIntraEU
+	}
+	return checked(r)
+}
+
+var months = map[string]time.Month{"januar": 1, "februar": 2, "märz": 3, "april": 4, "mai": 5, "juni": 6,
+	"juli": 7, "august": 8, "september": 9, "oktober": 10, "november": 11, "dezember": 12}
+
+// longDate is a German date with the month's name, "6. Dezember 2026" or "17 November 2026";
+// zero if it is none.
+func longDate(s string) time.Time {
+	f := strings.Fields(strings.ReplaceAll(s, ".", " "))
+	if len(f) != 3 {
+		return time.Time{}
+	}
+	d, err1 := strconv.Atoi(f[0])
+	y, err2 := strconv.Atoi(f[2])
+	m, ok := months[strings.ToLower(f[1])]
+	if err1 != nil || err2 != nil || !ok {
+		return time.Time{}
+	}
+	return time.Date(y, m, d, 0, 0, 0, 0, time.Local)
+}

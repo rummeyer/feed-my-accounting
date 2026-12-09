@@ -72,7 +72,8 @@ func (f *fakeSevdesk) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"objects": objects})
 	case r.Method == http.MethodGet && r.URL.Path == "/ReceiptGuidance/forAccountNumber":
 		_, _ = io.WriteString(w, `{"objects":[{"accountDatevId":4711,"accountNumber":"`+r.URL.Query().Get("accountNumber")+`","accountName":"Mobilfunk",
-			"allowedTaxRules":[{"name":"VORST_ABZUGSF_AUFW","description":"Vorsteuerabziehbare Aufwendungen","id":9,"taxRates":["ZERO","SEVEN","NINETEEN"]}],"allowedReceiptTypes":["EXPENSE"]}]}`)
+			"allowedTaxRules":[{"name":"VORST_ABZUGSF_AUFW","description":"Vorsteuerabziehbare Aufwendungen","id":9,"taxRates":["ZERO","SEVEN","NINETEEN"]},
+				{"name":"INNERGEM_ERWERB","id":8,"taxRates":["ZERO"]},{"name":"REV_CHARGE_13B_EU_0","id":14,"taxRates":["ZERO"]}],"allowedReceiptTypes":["EXPENSE"]}]}`)
 	case r.Method == http.MethodPost && r.URL.Path == "/Voucher/Factory/uploadTempFile":
 		file, header, err := r.FormFile("file")
 		if err != nil {
@@ -181,11 +182,29 @@ func TestAccounts(t *testing.T) {
 	if len(got) != 2 || got["Apple"] != "6837" || got["Muster Hosting"] != "6810" {
 		t.Errorf("accounts: %v", got)
 	}
-	if FilesVodafone(cfg) {
-		t.Error("Vodafone filed without an account of its own")
+	if d := Drafts(cfg); d["apple"] != "all" || d["vodafone"] != "" || d["amazon"] != "" || d["mail-receipts"] != "some" {
+		t.Errorf("drafts: %v", d)
 	}
 	cfg.Accounting.Sevdesk.VodafoneCable = "6810"
-	if !FilesVodafone(cfg) {
-		t.Error("Vodafone not filed with its cable account")
+	cfg.MailReceipts.Rules[2].Account = "6815"
+	if d := Drafts(cfg); d["vodafone"] != "all" || d["mail-receipts"] != "all" {
+		t.Errorf("drafts with Vodafone's cable account and all rules': %v", d)
+	}
+}
+
+// The tax rule by the receipt: the one named, else the first at its rate; none for a rule the
+// account does not allow.
+func TestGuideRule(t *testing.T) {
+	server := httptest.NewServer(&fakeSevdesk{})
+	defer server.Close()
+	client := &Client{Token: "secret-token", Base: server.URL, HTTP: server.Client()}
+	for _, c := range []struct {
+		rate       int
+		rule, want string
+	}{{19, "", "9"}, {0, RuleIntraEU, "8"}, {0, RuleReverseEU, "14"}, {0, RuleReverseAbroad, ""}} {
+		account, err := client.Guide("6815", c.rate, c.rule)
+		if account.TaxRule != c.want || (c.want == "") != (err != nil) {
+			t.Errorf("%d %% %s: rule %q, %v", c.rate, c.rule, account.TaxRule, err)
+		}
 	}
 }
