@@ -356,7 +356,7 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 		"clients":  clients,
 		"sevdesk":  modules.HarvestConfig(cfg).SevDesk.ClientName,
 		"mail": map[string]any{"to": cfg.ReceiptsTo(), "cc": cfg.ReceiptsCopyTo(), "api": cfg.UsesDatev() && !cfg.DatevByMail(), "books": books,
-			"vodafoneDrafts": sevdesk.Deliverer(cfg, nil) != nil},
+			"vodafoneDrafts": sevdesk.FilesVodafone(cfg)},
 		"running": s.jobs.Running(),
 		"last":    last,
 	})

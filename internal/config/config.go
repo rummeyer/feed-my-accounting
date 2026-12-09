@@ -172,6 +172,8 @@ type SevdeskAPIConfig struct {
 	Token          string `yaml:"token,omitempty"`
 	VodafoneMobile string `yaml:"vodafoneMobile,omitempty"` // Vodafone's mobile invoices: 6805 Mobilfunk in SKR04, say
 	VodafoneCable  string `yaml:"vodafoneCable,omitempty"`  // Vodafone's cable invoices: internet and landline
+	Apple          string `yaml:"apple,omitempty"`          // Apple's invoices: 6837 Software in SKR04, say
+	Amazon         string `yaml:"amazon,omitempty"`         // Amazon Business's, if one account fits them all
 }
 
 // DatevMailConfig are the client's addresses at DATEV Unternehmen online, Belege online: the

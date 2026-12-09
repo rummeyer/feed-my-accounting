@@ -13,15 +13,24 @@ import (
 
 var logger = log.New(os.Stderr, "[sevdesk] ", log.LstdFlags)
 
-// accounts are the booking accounts set, by kind of receipt.
-func accounts(api config.SevdeskAPIConfig) map[string]string {
+// accounts are the booking accounts set: by kind of receipt for Vodafone's, by vendor for the
+// others — Apple, Amazon, a further sender's rule by its name.
+func accounts(cfg *config.Config) map[string]string {
+	api := cfg.Accounting.Sevdesk
 	all := map[string]string{
-		KindVodafoneMobile: strings.TrimSpace(api.VodafoneMobile),
-		KindVodafoneCable:  strings.TrimSpace(api.VodafoneCable),
+		KindVodafoneMobile: api.VodafoneMobile,
+		KindVodafoneCable:  api.VodafoneCable,
+		"Apple":            api.Apple,
+		"Amazon":           api.Amazon,
 	}
-	for kind, number := range all {
-		if number == "" {
-			delete(all, kind)
+	for _, rule := range cfg.MailReceipts.Rules {
+		if rule.On() {
+			all[rule.Name] = rule.Account
+		}
+	}
+	for key, number := range all {
+		if all[key] = strings.TrimSpace(number); all[key] == "" {
+			delete(all, key)
 		}
 	}
 	return all
@@ -44,13 +53,14 @@ func Read(vendor string, a email.Attachment) (Receipt, bool) {
 // token and an account set.
 func Deliverer(cfg *config.Config, send func(vendor string, a email.Attachment) error) func(vendor string, a email.Attachment) error {
 	api := cfg.Accounting.Sevdesk
-	if cfg.Accounting.Provider != config.ProviderSevdeskAPI || api.Token == "" || len(accounts(api)) == 0 {
+	if cfg.Accounting.Provider != config.ProviderSevdeskAPI || api.Token == "" || len(accounts(cfg)) == 0 {
 		return nil
 	}
 	client := New(api.Token)
 	return func(vendor string, a email.Attachment) error {
+		// Only what is read is filed: Vodafone's so far; the others' accounts wait for their readers.
 		r, ok := Read(vendor, a)
-		number := accounts(api)[r.Kind]
+		number := accounts(cfg)[r.Kind]
 		if !ok || number == "" {
 			return send(vendor, a)
 		}
@@ -81,4 +91,12 @@ func File(client *Client, r Receipt, number string, a email.Attachment) error {
 	}
 	logger.Printf("%s: filed as a draft, %s %s, %.2f € on %s %s", a.Filename, r.Supplier, r.Number, r.Gross, number, account.Name)
 	return nil
+}
+
+// FilesVodafone says whether Vodafone's invoices are filed by the API: sevDesk's API with a token,
+// and an account for one of them at least.
+func FilesVodafone(cfg *config.Config) bool {
+	set := accounts(cfg)
+	return cfg.Accounting.Provider == config.ProviderSevdeskAPI && cfg.Accounting.Sevdesk.Token != "" &&
+		(set[KindVodafoneMobile] != "" || set[KindVodafoneCable] != "")
 }

@@ -538,6 +538,7 @@ ul.rows.closing li { display: block; }
 ul.rows.closing li.open .closing-head .source { color: var(--bad); }
 ul.rows.rules li { flex-wrap: wrap; }
 ul.rows.rules li input.grow { min-width: 140px; }
+ul.rows.rules li input.account { width: 7em; flex: none; }
 .closing-lines .doc .unsend { padding: 0 2px; line-height: 0; align-self: center; }
 /* (paper plane): send again — in the text's colour. */
 .closing-lines .doc .unsend svg path { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }

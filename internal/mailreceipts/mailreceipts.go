@@ -29,6 +29,7 @@ type Rule struct {
 	Subject    string `yaml:"subject,omitempty"`    // the subject contains this, whatever the case
 	Attachment string `yaml:"attachment,omitempty"` // the PDF's name contains this, whatever the case
 	Off        bool   `yaml:"off,omitempty"`        // switched off: left out
+	Account    string `yaml:"account,omitempty"`    // its booking account in sevDesk, with the API: 6837
 }
 
 // On says whether a rule is used: switched on, with a name and a sender.

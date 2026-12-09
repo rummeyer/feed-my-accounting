@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (6805 Mobilfunk in SKR04, say; set under Receipts › Vodafone), the PDF attached; not again when sevDesk has one with the
   invoice's number. Receipts without an account, and all others, are mailed to the Autobox
   as before.
+  Booking accounts can be set with Apple, Amazon and each further sender's rule too, shown with
+  sevDesk (API) only; filed by the API once their amounts are read, mailed until then.
 
 ### Changed
 

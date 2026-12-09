@@ -11,6 +11,7 @@ import (
 
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/email"
+	"feed-my-accounting/internal/mailreceipts"
 )
 
 // As the PDF library reads Vodafone's invoices, numbers made up.
@@ -164,5 +165,27 @@ func TestDeliverer(t *testing.T) {
 		if Deliverer(&config.Config{Accounting: c}, send) != nil {
 			t.Errorf("a deliverer for %+v", c)
 		}
+	}
+}
+
+// The accounts by vendor: Apple's, Amazon's and a rule's by its name, a rule off left out.
+func TestAccounts(t *testing.T) {
+	cfg := &config.Config{Accounting: config.AccountingConfig{Provider: config.ProviderSevdeskAPI,
+		Sevdesk: config.SevdeskAPIConfig{Token: "secret-token", Apple: " 6837 "}}}
+	cfg.MailReceipts.Rules = []mailreceipts.Rule{
+		{Name: "Muster Hosting", From: "example.com", Account: "6810"},
+		{Name: "Muster Steuer", From: "example.org", Account: "6827", Off: true},
+		{Name: "Muster Ohne", From: "example.net"},
+	}
+	got := accounts(cfg)
+	if len(got) != 2 || got["Apple"] != "6837" || got["Muster Hosting"] != "6810" {
+		t.Errorf("accounts: %v", got)
+	}
+	if FilesVodafone(cfg) {
+		t.Error("Vodafone filed without an account of its own")
+	}
+	cfg.Accounting.Sevdesk.VodafoneCable = "6810"
+	if !FilesVodafone(cfg) {
+		t.Error("Vodafone not filed with its cable account")
 	}
 }

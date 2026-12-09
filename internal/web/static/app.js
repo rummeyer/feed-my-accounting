@@ -1441,6 +1441,9 @@ const SIGNATURE = T('Signatur', 'Signature');
 // The settings as the config file has them, each where it is used: per part of the page, its
 // sections with field path, label, type. Only what all of them share is under Einstellungen.
 /** Fields shown only while the tick at path is on: a storage's, Paperless's, Pushover's own. */
+/** With sevDesk's API: the booking accounts by the receipts. */
+const SEVDESK_API = (cfg) => cfg.Accounting?.Provider === 'sevdesk-api';
+
 function onlyIf(path, fields) {
   return fields.map((f) => {
     const [p, label, type, extra, opts = {}] = f;
@@ -1566,12 +1569,14 @@ const PARTS = {
   ]]],
   amazon: [['', [
     ['AmazonInvoice.Username', T('E-Mail-Adresse (Amazon Business)', 'Email address (Amazon Business)')], ['AmazonInvoice.Password', T('Passwort', 'Password'), 'secret', 5],
+    ...onlyIf(SEVDESK_API, [['Accounting.Sevdesk.Amazon', T('Buchungskonto', 'Booking account'), 'text', T('keins – per Mail', 'none – by mail')]]),
   ]]],
   apple: [['', [
     ['AppleInvoice.Filter.Count', SCAN, 'number', 1000],
     ['AppleInvoice.Filter.From', T('Absender-Domain', 'Sender domain'), 'text', 'apple.com'],
     ['AppleInvoice.Filter.Subject', T('Betreff', 'Subject'), 'text', 'Deine Rechnung von Apple'],
     ['AppleInvoice.Filter.Folders', FOLDERS, 'list', 'INBOX, Rechnungen'],
+    ...onlyIf(SEVDESK_API, [['Accounting.Sevdesk.Apple', T('Buchungskonto', 'Booking account'), 'text', T('keins – per Mail', 'none – by mail')]]),
   ]]],
   advisor: [[T('Steuerberater', 'Tax adviser'), [
     ['Advisor.From', T('Absender', 'Sender'), 'text', T('der aus E-Mail', 'the one of Email')],
@@ -1611,7 +1616,7 @@ const PARTS = {
     ['VodafoneInvoice.FallbackToLastMonth', T('Sonst die Rechnung vom Vormonat', 'Else the previous month\'s invoice'), 'bool', true],
     ['VodafoneInvoice.StayLoggedIn', T('Eingeloggt bleiben (bis 180 Tage)', 'Stay logged in (up to 180 days)'), 'bool', true],
     // With sevDesk's API, the booking accounts the invoices are filed on as drafts.
-    ...onlyIf((cfg) => cfg.Accounting?.Provider === 'sevdesk-api', [
+    ...onlyIf(SEVDESK_API, [
       BREAK,
       ['Accounting.Sevdesk.VodafoneMobile', T('Buchungskonto Mobilfunk', 'Booking account mobile'), 'text', T('keins – per Mail', 'none – by mail')],
       ['Accounting.Sevdesk.VodafoneCable', T('Buchungskonto Kabel', 'Booking account cable'), 'text', T('keins – per Mail', 'none – by mail')],
@@ -1799,8 +1804,8 @@ const NOTES = {
   accounting: {
     sevdesk: ['Belege (Apple, Amazon, Vodafone, Weitere Rechnungen, Reisekosten) gehen per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier. Kopie an mich: an die E-Mail unter Firma.',
       'Receipts (Apple, Amazon, Vodafone, further invoices, travel expenses) are mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here. Copy to me: to the e-mail under Company.'],
-    'sevdesk-api': ['Mit dem API-Token (Einstellungen › Benutzer in sevDesk, Tarif Pro): Vodafone-Rechnungen werden als Belegentwurf auf dem Buchungskonto angelegt, das du unter Belege › Vodafone einträgst (SKR04 z. B. 6805), die PDF angehängt. Du schließt sie in sevDesk ab. Ohne Konto und alle anderen Belege: per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier.',
-      'With the API token (Settings › Users in sevDesk, Pro plan): Vodafone invoices are created as draft vouchers on the booking account you enter under Receipts › Vodafone (SKR04 e.g. 6805), the PDF attached. You complete them in sevDesk. Without an account, and all other receipts: mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here.'],
+    'sevdesk-api': ['Mit dem API-Token (Einstellungen › Benutzer in sevDesk, Tarif Pro): Belege werden als Belegentwurf auf dem Buchungskonto angelegt, das du unter Belege beim Beleg einträgst (SKR04 z. B. 6805), die PDF angehängt. Du schließt sie in sevDesk ab. Bisher liest fma die Beträge nur bei Vodafone; ohne Konto und alle anderen Belege: per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier.',
+      'With the API token (Settings › Users in sevDesk, Pro plan): receipts are created as draft vouchers on the booking account you enter with the receipt under Receipts (SKR04 e.g. 6805), the PDF attached. You complete them in sevDesk. So far fma reads the amounts of Vodafone’s only; without an account, and all other receipts: mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here.'],
     'datev-mail': ['Belege gehen per Mail an die Adresse für Rechnungseingang deines Mandanten in Belege online, statt an die sevDesk-Autobox. Die Kundenrechnung entsteht hier (Kundenrechnung › Rechnung schreiben) und geht an den Kunden und an die Adresse für Rechnungsausgang. Deine Absenderadresse muss bei DATEV für den Mandanten freigeschaltet sein. Kopie an mich: an die E-Mail unter Firma.',
       'Receipts are mailed to your client\'s address for invoices received in Belege online, instead of the sevDesk Autobox. The customer invoice is written here (Invoice › Write the invoice) and goes to the customer and to the address for invoices sent. Your sender address must be allowed at DATEV for the client. Copy to me: to the e-mail under Company.'],
     datev: ['Experimentell, nur in der Testumgebung erprobt. Belege gehen per Schnittstelle in Belege online des gewählten Mandanten. Die Weiterleitungs-URL genau wie im DATEV Developer Portal. Kopie an mich: an die E-Mail unter Firma.',
@@ -2425,7 +2430,8 @@ function renderRules(cfg) {
   cfg.MailReceipts.Rules ??= [];
   return ruleList(cfg.MailReceipts.Rules, T('Name', 'Name'), T('Absender-Domain', 'Sender domain'),
     T('Je Regel: Mails von diesen Absender-Domains (mehrere mit Komma), deren Betreff das Wort enthält, mit ihren PDF-Anhängen – benannt wie die übrigen Belege, 11_2026_Rechnung_Strato_03112026.pdf. Was schon gesendet ist, geht nicht noch einmal. Betreff und PDF-Name leer: jede Mail, jedes PDF. Für den Zeitplan: „Weitere Rechnungen abholen“.',
-      'Per rule: mails from these sender domains (several with commas) whose subject contains the word, with their PDF attachments – named as the other receipts, 11_2026_Rechnung_Strato_03112026.pdf. What was sent already does not go again. Subject and PDF name empty: any mail, any PDF. For the schedule: “Fetch further invoices”.'));
+      'Per rule: mails from these sender domains (several with commas) whose subject contains the word, with their PDF attachments – named as the other receipts, 11_2026_Rechnung_Strato_03112026.pdf. What was sent already does not go again. Subject and PDF name empty: any mail, any PDF. For the schedule: “Fetch further invoices”.'),
+    SEVDESK_API(cfg));
 }
 
 /**
@@ -2441,7 +2447,7 @@ function renderInvoiceRules(cfg) {
 }
 
 /** A list of mail rules, each: on, a name, the sender's domains, subject and PDF name contain. */
-function ruleList(rules, namePlaceholder, fromPlaceholder, help) {
+function ruleList(rules, namePlaceholder, fromPlaceholder, help, account = false) {
   const changed = () => { renderSettings(); refreshSave(); };
   const input = (rule, key, cls, placeholder, label) => {
     const i = el('input', cls);
@@ -2465,6 +2471,8 @@ function ruleList(rules, namePlaceholder, fromPlaceholder, help) {
       input(rule, 'From', 'grow', fromPlaceholder, T('Absender-Domains', 'Sender domains')),
       input(rule, 'Subject', 'grow', T('Betreff enthält', 'Subject contains'), T('Betreff enthält', 'Subject contains')),
       input(rule, 'Attachment', 'grow', T('PDF-Name enthält', 'PDF name contains'), T('PDF-Name enthält', 'PDF name contains')),
+      // With sevDesk's API: the sender's booking account.
+      account ? input(rule, 'Account', 'account', T('Konto', 'Account'), T('Buchungskonto', 'Booking account')) : null,
       removeX(T('Regel entfernen', 'Remove rule'), () => { rules.splice(i, 1); changed(); }));
   }));
   return el('div', '',
