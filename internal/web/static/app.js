@@ -206,9 +206,13 @@ const TABS = ['closing', 'cron', 'times', 'travel', 'receipts', 'invoice', 'cust
 const loaders = {};
 
 /** Shows the tab the address names — the closing first — and loads what it shows. */
+let shownTab = '';
 function showTab() {
   // The closing first: the overview.
   const name = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'closing';
+  // The settings opened anew: at their first part, not the one last looked at.
+  if (name === 'settings' && shownTab !== 'settings') showSetPage('');
+  shownTab = name;
   for (const t of TABS) $(`tab-${t}`).hidden = t !== name;
   // The Protokoll has nothing to save: its button empties it instead.
   for (const id of ['save-all', 'save-note', 'discard-all']) $(id).hidden = name === 'log';
@@ -218,15 +222,13 @@ function showTab() {
 }
 window.addEventListener('hashchange', showTab);
 
-// The settings: one part at a time, picked on the left (on a phone, in a row above) — the one
-// last looked at kept in this browser. The save bar stays beneath, for all parts alike.
-const SETPAGE_KEY = 'fma-settings-page';
+// The settings: one part at a time, picked on the left (on a phone, in a row above) — the first
+// each time they are opened. The save bar stays beneath, for all parts alike.
 function showSetPage(name) {
   const pages = [...document.querySelectorAll('#tab-settings .set-page')];
   if (!pages.some((p) => p.dataset.page === name)) name = pages[0].dataset.page;
   for (const p of pages) p.hidden = p.dataset.page !== name;
   for (const b of document.querySelectorAll('#set-nav button')) b.classList.toggle('on', b.dataset.page === name);
-  try { localStorage.setItem(SETPAGE_KEY, name); } catch { /* not kept then */ }
 }
 $('set-nav').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-page]');
@@ -234,11 +236,8 @@ $('set-nav').addEventListener('click', (e) => {
   showSetPage(b.dataset.page);
   if (innerWidth <= 720) b.scrollIntoView({ block: 'nearest', inline: 'center' });
 });
-{
-  let page = '';
-  try { page = localStorage.getItem(SETPAGE_KEY) || ''; } catch { /* the first then */ }
-  showSetPage(page);
-}
+// The part kept by earlier versions, no longer read.
+try { localStorage.removeItem('fma-settings-page'); } catch { /* none kept */ }
 
 // ── Overview and status ────────────────────────────────────────────────────
 
