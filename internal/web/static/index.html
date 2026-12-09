@@ -59,8 +59,8 @@
 
     <!-- Cron -->
     <section id="tab-cron" class="tab" hidden>
-      <p class="muted" lang="de">Zeitplan nach Cron-Syntax: Minute Stunde Tag Monat Wochentag, z. B. <code>0 7 5 * *</code> = am 5. um 7:00. Dazu wie bei <a href="https://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/crontrigger.html" target="_blank" rel="noopener">Quartz</a>: <code>L</code> letzter Tag, <code>L-2</code> zwei Tage davor, <code>15W</code> Werktag am nächsten zum 15., <code>LW</code> letzter Werktag (ohne Feiertage, gesperrte Tage und die Weihnachtswoche, falls aktiviert), <code>5L</code> letzter Freitag, <code>1#2</code> zweiter Montag, Namen wie <code>MON-FRI</code> und <code>JAN</code>, <code>@monthly</code>, <code>@weekly</code>, <code>@daily</code>.</p>
-      <p class="muted" lang="en">Schedule in cron syntax: minute hour day month weekday, e.g. <code>0 7 5 * *</code> = on the 5th at 7:00. Also as in <a href="https://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/crontrigger.html" target="_blank" rel="noopener">Quartz</a>: <code>L</code> last day, <code>L-2</code> two days before it, <code>15W</code> workday nearest the 15th, <code>LW</code> last workday (without holidays, blocked days and the Christmas week, if enabled), <code>5L</code> last Friday, <code>1#2</code> second Monday, names like <code>MON-FRI</code> and <code>JAN</code>, <code>@monthly</code>, <code>@weekly</code>, <code>@daily</code>.</p>
+      <p class="muted" lang="de">Cron: Minute Stunde Tag Monat Wochentag, z. B. <code>0 7 5 * *</code> = am 5. um 7:00; <code>L</code> = Monatsletzter, <code>LW</code> = letzter Werktag. Alles Weitere im <a href="https://github.com/rummeyer/feed-my-accounting#cron-expressions" target="_blank" rel="noopener">README</a>.</p>
+      <p class="muted" lang="en">Cron: minute hour day month weekday, e.g. <code>0 7 5 * *</code> = on the 5th at 7:00; <code>L</code> = last day, <code>LW</code> = last workday. More in the <a href="https://github.com/rummeyer/feed-my-accounting#cron-expressions" target="_blank" rel="noopener">README</a>.</p>
       <div id="schedule" class="schedule"></div>
       <div class="actions">
         <button type="button" id="schedule-add"><span lang="de">Eintrag hinzufügen</span><span lang="en">Add entry</span></button>
@@ -155,8 +155,8 @@
       <div class="console" data-console="travel" hidden></div>
 
       <h2><span lang="de">Zuordnungen</span><span lang="en">Assignments</span></h2>
-      <p class="muted" lang="de">Tage, die fest einem Kunden gehören. Tagesreise: die Arbeitstage im Zeitraum. Übernachtung: jeder Tag samt An- und Abreise, jede Nacht mit der Übernachtungspauschale des Kunden — nicht bei „Hotel“, nicht für die Nacht im Flugzeug bei „Nachtflug“. Kunden mit Zuordnungen bekommen nur diese Tage; die übrigen Arbeitstage teilen sich die Kunden in Europa ohne Zuordnung in gleich großen Blöcken, in Listenreihenfolge. Gilt erst nach „Speichern“ unten.</p>
-      <p class="muted" lang="en">Days that belong to a client. Day trip: the workdays in the period. Overnight: every day including arrival and departure, every night at the client's overnight allowance — not with “Hotel”, not for the night on the plane with “Night flight”. Clients with assignments get these days only; the other workdays go to the clients in Europe without one, in blocks of equal size, in list order. Takes effect after “Save” below.</p>
+      <p class="muted" lang="de">Tage, die fest einem Kunden gehören, als Tagesreise oder mit Übernachtung. Die übrigen Arbeitstage teilen sich die Kunden ohne Zuordnung. Gilt nach „Speichern“.</p>
+      <p class="muted" lang="en">Days that belong to a client, as day trips or overnight. The other workdays go to the clients without one. Takes effect on “Save”.</p>
       <ul id="assignments" class="rows"></ul>
       <form id="assignment-form" class="inline-form">
         <select id="a-client" aria-label="Kunde" data-en-aria-label="Client" required></select>
@@ -191,7 +191,7 @@
       <!-- The invoice written here, with DATEV: a draft from Harvest to look at; out only at a press. -->
       <div id="billing" class="billing" hidden>
         <h2><span lang="de">Rechnung schreiben</span><span lang="en">Write the invoice</span></h2>
-        <p class="muted"><span lang="de">Die Stunden des Monats aus Harvest oder der Zeiterfassung, mit Zeitnachweis, als Entwurf zum Prüfen. Raus geht erst etwas bei „Ausstellen &amp; senden“: dann bekommt die Rechnung ihre Nummer und geht an den Kunden, in Kopie an dich, zu DATEV, in die Ablage und zu Paperless.</span><span lang="en">The month's hours from Harvest or Time tracking, with the work log, as a draft to check. Nothing goes out before "Issue &amp; send": then the invoice gets its number and goes to the client, in copy to you, to DATEV, to the storage and to Paperless.</span></p>
+        <p class="muted"><span lang="de">Die Stunden des Monats als Rechnungsentwurf zum Prüfen. Erst „Ausstellen &amp; senden“ vergibt die Nummer und verschickt.</span><span lang="en">The month's hours as an invoice draft to check. Only "Issue &amp; send" numbers and sends it.</span></p>
         <div class="actions">
           <input id="billing-month" class="month" inputmode="numeric" autocomplete="off" aria-label="Monat (M/JJJJ)" data-en-aria-label="Month (M/YYYY)">
           <button type="button" id="billing-draft" class="strong"><span lang="de">Entwurf erstellen</span><span lang="en">Create draft</span></button>
@@ -201,7 +201,7 @@
         <details class="part-box"><summary><span lang="de">Mail an den Kunden</span><span lang="en">Mail to the customer</span></summary><form class="part" data-part="invoicemail"></form></details>
       </div>
       <h2><span lang="de">Aus Harvest</span><span lang="en">From Harvest</span></h2>
-      <p class="muted"><span lang="de">Stunden des Monats über die Harvest-API holen und den Entwurf in sevDesk anlegen — nie verschickt, nie doppelt. Dazu der Zeitnachweis als PDF, am Entwurf angehängt (0203_WorkLog.pdf) – mit der sevDesk-API nicht, dort beim Senden selbst anhängen –, hier und im Protokoll bis zum Neustart. „Nur Zeitnachweis“: nur das PDF. Braucht den Harvest-API-Token und den Kunden (Kunden › Monatsrechnung aus Harvest).</span><span lang="en">Get the month's hours from the Harvest API and create the draft in sevDesk — never sent, never twice. With it the work log as PDF, attached to the draft (0203_WorkLog.pdf) – not with sevDesk's API: attach it on sending there –, here and in the log until a restart. “Work log only”: just the PDF. Needs the Harvest API token and the client (Clients › The month's invoice from Harvest).</span></p>
+      <p class="muted"><span lang="de">Stunden des Monats aus Harvest holen und den Rechnungsentwurf in sevDesk anlegen, mit Zeitnachweis als PDF. Nie verschickt, nie doppelt.</span><span lang="en">Get the month's hours from Harvest and create the invoice draft in sevDesk, with the work log as PDF. Never sent, never twice.</span></p>
       <div class="actions">
         <input id="harvest-month" class="month" inputmode="numeric" autocomplete="off" aria-label="Monat (M/JJJJ)" data-en-aria-label="Month (M/YYYY)">
         <button type="button" id="harvest-run" class="strong"><span lang="de">Aus Harvest anlegen</span><span lang="en">Create from Harvest</span></button>
@@ -215,7 +215,7 @@
       </details>
 
       <details class="part-box"><summary><span lang="de">Manuelle Eingabe</span><span lang="en">Manual entry</span></summary>
-        <p class="muted"><span lang="de">Statt über die API: Leistungszeitraum und Stunden selbst eintragen, dann den Entwurf in sevDesk anlegen — für Kunde, Artikel und Referenz aus den Einstellungen unten, nie doppelt. Ein Zeitnachweis als PDF, aus Harvest oder von hier, füllt die Felder; korrigierbar wie getippt.</span><span lang="en">Instead of the API: enter the service period and the hours yourself, then create the draft in sevDesk — for the client, product and reference of the settings below, never twice. A work log PDF, from Harvest or from here, fills the fields; correctable as if typed.</span></p>
+        <p class="muted"><span lang="de">Ohne Harvest: Zeitraum und Stunden selbst eintragen – oder einen Zeitnachweis als PDF ablegen, der füllt die Felder.</span><span lang="en">Without Harvest: enter the period and hours yourself – or drop a work log PDF to fill the fields.</span></p>
         <form id="upload-form" class="drop">
           <input type="file" id="report" accept="application/pdf" aria-label="Zeitnachweis (PDF)" data-en-aria-label="Work log (PDF)">
           <span id="drop-text"><span lang="de">PDF hierher ziehen oder auswählen, um die Felder zu füllen</span><span lang="en">Drop a PDF here or choose it to fill the fields</span></span>
@@ -233,7 +233,7 @@
       </details>
 
       <h2><span lang="de">Aus dem Postfach</span><span lang="en">From the mailbox</span></h2>
-      <p class="muted"><span lang="de">Die Kopie jeder versendeten Rechnung, die sevDesk schickt („Kopie von Rechnung Nr. 0203 …“): die Rechnung als 11_2026_Rechnung_0203.pdf in den Ordner für Rechnungen (Einstellungen, Ablage), neben den Zeitnachweis, und an Paperless mit dem Kunden als Korrespondent. Was schon dort liegt, bleibt.</span><span lang="en">The copy of each invoice sent that sevDesk mails (“Kopie von Rechnung Nr. 0203 …”): the invoice as 11_2026_Rechnung_0203.pdf to the folder for invoices (Settings, Storage), beside the work log, and to Paperless with the customer as correspondent. What is there already stays.</span></p>
+      <p class="muted"><span lang="de">Die Kopien deiner versendeten Rechnungen aus dem Postfach: in die Ablage und zu Paperless, mit Zeitnachweis.</span><span lang="en">The copies of your invoices sent, from the mailbox: to the storage and Paperless, with the work log.</span></p>
       <p class="last" data-last="invoice-mails"></p>
       <div class="actions">
         <input class="month receipt-month" data-for="rechnungen" inputmode="numeric" autocomplete="off" aria-label="Monat (M/JJJJ)" data-en-aria-label="Month (M/YYYY)">
@@ -303,7 +303,7 @@
         </div>
         <div class="console" data-console="mail" hidden></div>
         <details class="part-box" open id="proposals-box"><summary><span lang="de">Vorgeschlagene Absender</span><span lang="en">Senders proposed</span></summary>
-          <p class="muted"><span lang="de">Absender, die über mindestens zwei Monate PDFs schicken und noch keine Regel haben – gesucht bei jedem „Weitere Rechnungen abholen“ im Zeitplan, in den letzten sechs Monaten. Übernehmen oder ignorieren, dann unten speichern.</span><span lang="en">Senders who send PDFs over two months or more and have no rule yet – looked for with every “Fetch further invoices” of the schedule, in the last six months. Take on or ignore, then save below.</span></p>
+          <p class="muted"><span lang="de">Absender, die regelmäßig PDFs schicken und noch keine Regel haben. Übernehmen oder ignorieren, dann speichern.</span><span lang="en">Senders who send PDFs regularly and have no rule yet. Take on or ignore, then save.</span></p>
           <ul class="rows proposals" id="proposals"></ul>
           <div class="actions"><button type="button" id="proposals-scan"><span lang="de">Jetzt nach neuen Absendern suchen</span><span lang="en">Look for new senders now</span></button><span class="muted" id="proposals-at"></span></div>
           <div class="console" data-console="mail-proposals" hidden></div>
@@ -315,7 +315,7 @@
       <div data-api-only hidden>
       <div class="module-head"><h2><span lang="de">Wiederkehrende Buchungen</span><span lang="en">Recurring bookings</span></h2><label class="check"><input type="checkbox" data-use="bank-bookings"><span lang="de">aktiviert</span><span lang="en">enabled</span></label></div>
       <div data-module="bank-bookings">
-        <p class="muted"><span lang="de">Abbuchungen ohne Rechnung – Umsatzsteuer, Lohnsteuer, Sozialversicherung, Gehälter: Jeder offene Umsatz der letzten 45 Tage, der zu einer Regel passt, bekommt in sevDesk einen Beleg ohne PDF auf ihrem Buchungskonto, numeriert nach Buchungstag (20261116-1), im Text Regel und Zeitraum („LSt 10/2026“), und wird mit ihm verknüpft – gebucht wie von Hand. Für den Zeitplan: „Wiederkehrende Buchungen anlegen“.</span><span lang="en">Debits without an invoice – VAT, wage tax, social insurance, salaries: each open transaction of the last 45 days that a rule fits gets a voucher without PDF in sevDesk on the rule's booking account, numbered by the day booked (20261116-1), its text the rule and period (“LSt 10/2026”), and is linked to it – booked as by hand. For the schedule: “Create recurring bookings”.</span></p>
+        <p class="muted"><span lang="de">Steuern, Sozialversicherung und Gehälter vom Konto: Passt ein offener Umsatz zu einer Regel, bucht fma den Beleg und verknüpft ihn – wie von Hand.</span><span lang="en">Taxes, social insurance and salaries from the bank: an open transaction a rule fits is booked and linked – as by hand.</span></p>
         <p class="last" data-last="bank-bookings"></p>
         <div class="actions">
           <button type="button" id="bank-book" class="strong"><span lang="de">Jetzt buchen</span><span lang="en">Book now</span></button>

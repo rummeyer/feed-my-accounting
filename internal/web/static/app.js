@@ -1956,8 +1956,8 @@ function nameBy(template, values) {
 /** What the signature's placeholders are, and the default to take for editing. */
 function renderSignatureNote(cfg) {
   const box = el('div', 'signature-box',
-    el('p', 'muted', T('Für die Mail mit der Kundenrechnung und die an den Steuerberater: dort als {Signatur} im Text. Platzhalter aus den Feldern oben: {Ansprechpartner}, {Firma}, {Telefon} (die Mail-Nummer, sonst Telefon), {Mobil}, {E-Mail}, {Web}, {Straße}, {PLZ}, {Ort}, {Registergericht}, {USt-IdNr}, {Steuernummer}, {Geschäftsführer}, {Bank}, {IBAN}, {BIC}. Eine Zeile, deren Platzhalter alle leer sind, entfällt, ein Absatz mit Überschrift wie „Anschrift:“ ebenso; ein Teil in [Klammern] entfällt, wenn ein Platzhalter darin leer ist. Leer: die Signatur wie von sevDesk.',
-      'For the mail with the customer invoice and the one to the tax adviser: there as {Signatur} in the text. Placeholders from the fields above: {Ansprechpartner}, {Firma}, {Telefon} (the mail number, else Phone), {Mobil}, {E-Mail}, {Web}, {Straße}, {PLZ}, {Ort}, {Registergericht}, {USt-IdNr}, {Steuernummer}, {Geschäftsführer}, {Bank}, {IBAN}, {BIC}. A line whose placeholders are all empty goes, a paragraph with a heading like “Anschrift:” too; a part in [brackets] goes if a placeholder in it is empty. Empty: the signature as sevDesk\'s.')),
+    el('p', 'muted', T('Für die Mails an Kunde und Steuerberater, dort als {Signatur}. Platzhalter: {Ansprechpartner}, {Firma}, {Telefon}, {Mobil}, {E-Mail}, {Web}, {Straße}, {PLZ}, {Ort}, {Registergericht}, {USt-IdNr}, {Steuernummer}, {Geschäftsführer}, {Bank}, {IBAN}, {BIC}. Leere Zeilen entfallen.',
+      'For the mails to customer and tax adviser, there as {Signatur}. Placeholders: {Ansprechpartner}, {Firma}, {Telefon}, {Mobil}, {E-Mail}, {Web}, {Straße}, {PLZ}, {Ort}, {Registergericht}, {USt-IdNr}, {Steuernummer}, {Geschäftsführer}, {Bank}, {IBAN}, {BIC}. Empty lines go.')),
   );
   // To change the default rather than type it anew: put it in the field.
   if (!(cfg.Company?.SignatureText || '').trim()) {
@@ -1988,8 +1988,8 @@ function renderNamingPreview(cfg) {
       return el('li', '', el('span', 'muted', label), el('code', '', nameBy(tpl, { '{MM}': '11', '{YYYY}': '2026', ...values })));
     });
     box.replaceChildren(
-      el('p', 'muted', T('Platzhalter: {MM} Monat, {YYYY} Jahr – in jedem Namen nötig, Ablage und Abgleich lesen sie daraus. Belege: {Quelle} (Amazon, Apple, Vodafone, die Regel) und {Nr} (Bestellung, Tag, Vertrag). Reisekosten: {Art}. Kundenrechnung und Zeitnachweis: {Nr}, die Rechnungsnummer. Ohne .pdf. Leer: der Standard. Dateien mit den bisherigen Namen werden weiter erkannt.',
-        'Placeholders: {MM} month, {YYYY} year – needed in every name, the storage and the checks read them from it. Receipts: {Quelle} (Amazon, Apple, Vodafone, the rule) and {Nr} (order, day, contract). Travel expenses: {Art}. Customer invoice and work log: {Nr}, the invoice number. Without .pdf. Empty: the default. Files with the former names are still recognised.')),
+      el('p', 'muted', T('Platzhalter: {MM} Monat und {YYYY} Jahr (immer nötig), {Quelle}, {Nr}, {Art}. Ohne .pdf; leer: der Standard.',
+        'Placeholders: {MM} month and {YYYY} year (always needed), {Quelle}, {Nr}, {Art}. Without .pdf; empty: the default.')),
       el('p', 'muted', T('So heißen die Dateien damit, für 11/2026:', 'So the files are named, for 11/2026:')),
       el('ul', 'rows naming-rows', ...rows));
   };
@@ -2398,8 +2398,8 @@ function renderMailboxes(cfg) {
   }));
   return el('div', '',
     el('h2', '', T('Weitere Postfächer', 'Other mailboxes')),
-    el('p', 'muted', T('Weitere Postfächer, in denen Mails gesucht werden: Belege (Apple, Weitere Rechnungen) und Kundenrechnungen (Aus dem Postfach). Durchsucht nach dem obigen, in denselben Ordnern; gesendet wird vom obigen. IMAP-Server leer: der obige.',
-      'Other mailboxes searched for mails: receipts (Apple, Further invoices) and invoices (From the mailbox). Searched after the one above, in the same folders; mail goes out from the one above. IMAP server empty: the one above.')),
+    el('p', 'muted', T('Weitere Postfächer, in denen nach Belegen und Rechnungskopien gesucht wird. Gesendet wird vom obigen.',
+      'Further mailboxes searched for receipts and invoice copies. Mail goes out from the one above.')),
     boxes.length ? list : el('p', 'muted', T('Keine.', 'None.')),
     el('div', 'actions', button(T('Postfach hinzufügen', 'Add mailbox'), '', () => { boxes.push({ Username: '' }); changed(); })));
 }
@@ -2453,8 +2453,8 @@ function renderRules(cfg) {
   cfg.MailReceipts ??= {};
   cfg.MailReceipts.Rules ??= [];
   return ruleList(cfg.MailReceipts.Rules, T('Name', 'Name'), T('Absender-Domain', 'Sender domain'),
-    T('Je Regel: Mails von diesen Absender-Domains (mehrere mit Komma), deren Betreff das Wort enthält, mit ihren PDF-Anhängen – benannt wie die übrigen Belege, 11_2026_Rechnung_Strato_03112026.pdf. Was schon gesendet ist, geht nicht noch einmal. Betreff und PDF-Name leer: jede Mail, jedes PDF. Für den Zeitplan: „Weitere Rechnungen abholen“.',
-      'Per rule: mails from these sender domains (several with commas) whose subject contains the word, with their PDF attachments – named as the other receipts, 11_2026_Rechnung_Strato_03112026.pdf. What was sent already does not go again. Subject and PDF name empty: any mail, any PDF. For the schedule: “Fetch further invoices”.'),
+    T('Je Regel ein Absender: seine Domain, ein Wort im Betreff, ggf. im PDF-Namen. Nichts geht doppelt.',
+      'A sender per rule: its domain, a word in the subject, perhaps in the PDF\'s name. Nothing goes twice.'),
     SEVDESK_API(cfg));
 }
 
@@ -2501,8 +2501,8 @@ function renderBankRules(cfg) {
       removeX(T('Regel entfernen', 'Remove rule'), () => { rules.splice(i, 1); changed(); }));
   }));
   return el('div', '',
-    el('p', 'muted', T('Je Regel: Umsätze, deren Empfänger oder Verwendungszweck eines der Wörter enthält (mehrere mit Komma), auf dieses Buchungskonto – die Nummer (SKR04 3820) oder, bei sevDesk-Buchhaltung 1.0, der Name einer Kategorie. Die erste passende Regel gilt. Belegnummer: Buchungstag und laufende Nummer, 20261116-1; im Text der Name links und der Zeitraum aus dem Verwendungszweck, „LSt 10/2026“.',
-      'Per rule: transactions whose payee or purpose contains one of the words (several with commas), on this booking account – its number (SKR04 3820) or, on sevDesk bookkeeping 1.0, a category\'s name. The first rule that fits applies. Voucher number: the day booked and a running number, 20261116-1; in its text the name on the left and the period from the purpose, “LSt 10/2026”.')),
+    el('p', 'muted', T('Je Regel: Wörter im Empfänger oder Verwendungszweck (mehrere mit Komma) und das Buchungskonto. Die erste passende Regel gilt.',
+      'Per rule: words in the payee or purpose (several with commas) and the booking account. The first rule that fits applies.')),
     rules.length ? list : el('p', 'muted', T('Noch keine Regel.', 'No rule yet.')),
     el('div', 'actions',
       button(T('Regel hinzufügen', 'Add rule'), '', () => { rules.push({ Name: '', Match: '', Account: '' }); changed(); }),
@@ -2517,8 +2517,8 @@ function renderInvoiceRules(cfg) {
   cfg.InvoiceMails ??= {};
   cfg.InvoiceMails.Rules ??= [];
   return ruleList(cfg.InvoiceMails.Rules, T('Kunde, Korrespondent in Paperless', 'Customer, correspondent in Paperless'), T('Absender-Domain', 'Sender domain'),
-    T('Je Regel ein Kunde: Mails von diesen Absender-Domains (mehrere mit Komma), deren Betreff das enthält – „Kopie von Rechnung“, oder „Bestellung Nr. 4500012345“ für einen Kunden. Die Nummer kommt aus dem PDF-Namen (0203.pdf), sonst aus dem Betreff („Nr. 0203“); der Monat aus dem Zeitnachweis der Mail, sonst aus ihrem Datum. Der Zeitnachweis selbst ist keine Rechnung: er geht nur in den Ordner, wenn er dort fehlt. Für den Zeitplan: „Kundenrechnungen aus dem Postfach ablegen“ – sieht den laufenden Monat und den davor an.',
-      'A customer per rule: mails from these sender domains (several with commas) whose subject contains this – “Kopie von Rechnung”, or “Bestellung Nr. 4500012345” for one customer. The number comes from the PDF\'s name (0203.pdf), else from the subject (“Nr. 0203”); the month from the mail\'s work log, else from its date. The work log is no invoice: it only goes to the folder if missing there. For the schedule: “Store invoices from the mailbox” – it looks at the current month and the one before.'));
+    T('Je Regel ein Kunde: Absender-Domain und ein Text im Betreff – „Kopie von Rechnung“ oder seine Bestellnummer.',
+      'A customer per rule: sender domain and a text in the subject – “Kopie von Rechnung” or the customer\'s order number.'));
 }
 
 /** A list of mail rules, each: on, a name, the sender's domains, subject and PDF name contain. */
@@ -2717,8 +2717,8 @@ function renderStaff(cfg) {
   return el('div', '',
     el('p', 'muted', T('Der ausgewählte Mitarbeiter ist Lieferant der Reisekosten; seine Harvest-Stunden ergeben Zeitnachweis und Kundenrechnung — Name wie in Harvest.',
       'The selected employee is the supplier on the travel expenses; their Harvest hours make the work log and the invoice — the name as in Harvest.')),
-    el('p', 'muted', T('E-Mail und Passwort: damit meldet man sich an, im Heimnetz wie von außen; das Passwort mindestens 8 Zeichen, nur als Hash gespeichert. Hat einer eines, fragt die Seite nach der Anmeldung; hat keiner eines, antwortet sie nur im Heimnetz.',
-      'Email and password: what one logs in with, at home and from outside; the password at least 8 characters, kept only as a hash. Once anyone has one, the page asks for a login; while no one has, it answers the home network only.')),
+    el('p', 'muted', T('Anmeldung mit E-Mail und Passwort (mind. 8 Zeichen). Solange niemand eines hat, antwortet die Seite nur im Heimnetz.',
+      'Log in with email and password (8 characters or more). While no one has one, the page answers the home network only.')),
     el('p', 'muted', T('2FA: von außen Pflicht – nach dem Passwort der Code aus Google Authenticator, je Browser alle 30 Tage; im Heimnetz nie. Wird sofort gespeichert.',
       '2FA: a must from outside — after the password, the code from Google Authenticator, every 30 days per browser; never at home. Saved at once.')),
     staff.Names.length ? list : el('p', 'muted', T('Noch niemand eingetragen.', 'No one entered yet.')),
