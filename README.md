@@ -30,14 +30,15 @@ It connects its sources — mailboxes, Amazon Business, MeinVodafone, [Harvest](
 | **vodafone-invoice** | MeinVodafone portal | Logs in via headless Chrome, downloads Mobilfunk + Kabel invoices | Email → sevDesk Autobox or DATEV |
 | **mail-receipts** | IMAP inbox and *Rechnungen* | Takes the PDF invoices of senders by a rule each — Anthropic's receipts, Strato, the tax adviser, set up on the web interface | Email → sevDesk Autobox or DATEV |
 | **upload** | Web interface | A receipt nobody fetches — a hotel's invoice, a photo from the phone — uploaded by hand, a photo made a PDF | Email → sevDesk Autobox or DATEV |
-| **harvest-invoice** | Harvest API or *Time tracking* | Reads the month's hours of a client from the [Harvest](https://www.getharvest.com/) API — or from *Times*, the time tracking built in — makes the work log PDF and the draft invoice — in sevDesk, or with DATEV written here as an e-invoice | sevDesk by browser automation; with DATEV to the customer and DATEV by mail |
+| **harvest-invoice** | Harvest API or *Time tracking* | Reads the month's hours of a client from the [Harvest](https://www.getharvest.com/) API — or from *Times*, the time tracking built in — makes the work log PDF and the draft invoice — in sevDesk, or with DATEV written here as an e-invoice | sevDesk by browser automation, or by its API; with DATEV to the customer and DATEV by mail |
 | **invoice-mails** | IMAP inbox | Takes the copy sevDesk mails of each invoice sent, by a rule per customer (sevDesk only) | Storage (rclone) and Paperless |
+| **bank-bookings** | sevDesk's bank transactions | Books the recurring debits without an invoice — taxes, social insurance, salaries — by rules: a voucher on its account, paid by the transaction (sevDesk (API) only) | sevDesk's API |
 
 ### How it all fits together
 
 <p align="center"><img src="docs/architecture.svg" alt="Architecture: the web interface and the schedule start feed-my-accounting, one Go binary with one config.yaml. Its sources — mailboxes over IMAP, Amazon Business and MeinVodafone by headless Chrome, a receipt uploaded by hand, the calendar and clients of the config, the Harvest API — feed nine modules: mail-receipts, apple-invoice, amazon-invoice, vodafone-invoice, upload, travel-expense, harvest-invoice, the invoice written here and invoice-mails. Receipts and drafts go to the accounting — sevDesk by mail to its Autobox and drafts by headless Chrome, or DATEV by mail to Belege online, the DATEV API experimental; the invoice written here goes to the customer as one PDF with the XRechnung inside; everything is filed in the storage and Paperless, queued while one is down, noted in the ledger and the closing, with Pushover and the tax adviser, and in the log. It runs on a Raspberry Pi under systemd, behind Caddy with HTTPS, login with password and 2FA from outside, one job at a time." width="900"></p>
 
-The receipt modules — mail-receipts, amazon, apple, vodafone, the upload and travel-expense — deliver their documents to the accounting: by mail to sevDesk's **Autobox** — an inbox that imports and OCR-parses incoming PDFs as bookkeeping records — or to DATEV's address for *Rechnungseingang* at Belege online; each receipt once, none you filed by hand. For the customer invoice, harvest-invoice logs into sevDesk and creates a fully populated draft for review; with DATEV, the invoice is written here instead — an e-invoice with the XRechnung inside, sent to the customer and to DATEV only at a press.
+The receipt modules — mail-receipts, amazon, apple, vodafone, the upload and travel-expense — deliver their documents to the accounting: by mail to sevDesk's **Autobox** — an inbox that imports and OCR-parses incoming PDFs as bookkeeping records — or to DATEV's address for *Rechnungseingang* at Belege online; each receipt once, none you filed by hand. With sevDesk's API (its Pro plan) the receipts it can read go in as draft vouchers on their booking accounts instead, and the bank's recurring debits — taxes, salaries — are booked by rules. For the customer invoice, harvest-invoice creates a fully populated draft in sevDesk for review — on its pages, or by its API; with DATEV, the invoice is written here instead — an e-invoice with the XRechnung inside, sent to the customer and to DATEV only at a press.
 
 Everything runs from the web interface — by hand, or on its own schedule — and your accounting is fed.
 
@@ -471,12 +472,17 @@ purpose (*LSt 10/2026*, *KSt Q3/2026*), and is paid by the transaction. The firs
 applies; a transaction no rule fits is left alone. *Add the usual rules (SKR04)* fills in the
 common ones.
 
+<p align="center"><img src="docs/recurring.png" alt="Recurring bookings on the Receipts card: what it does, Book now, and the rules — USt on UMS.ST to 3820, LSt on LOHNST to 3730, KSt, KapESt, GewSt, SV and Gehalt, each with its words and booking account" width="760"></p>
+
 ```yaml
 accounting:
   provider: sevdesk-api
   sevdesk:
     token: "…"                       # sevDesk › Settings › Users › API token
-    vodafoneMobile: "6805"
+    vodafoneMobile: "6805"           # the booking accounts of the receipts read — none: mailed
+    vodafoneCable: "6810"
+    apple: "6837"
+    amazon: "6815"
     bank:
       - name: USt
         match: UMS.ST                # words in payee or purpose, several with commas
@@ -484,6 +490,12 @@ accounting:
       - name: Gehalt
         match: Gehalt
         account: "3720"
+
+mail-receipts:
+  rules:
+    - name: Strato
+      from: strato.de
+      account: "6810"                # a further sender's booking account, with the API
 ```
 
 #### DATEV (E-Mail)
@@ -901,7 +913,7 @@ var contractTypes = map[string]string{
 
 ## Module: harvest-invoice
 
-Reads a month's hours of a client from the [Harvest](https://www.getharvest.com/) API — or from *Time tracking* (below) — and creates a draft invoice (Entwurf) for them in sevDesk via browser automation. The month is the current one, or the one given on the web interface (`10/2026`).
+Reads a month's hours of a client from the [Harvest](https://www.getharvest.com/) API — or from *Time tracking* (below) — and creates a draft invoice (Entwurf) for them in sevDesk via browser automation — or, with *sevDesk (API)*, by sevDesk's API, no browser at all ([below](#with-sevdesks-api)). The month is the current one, or the one given on the web interface (`10/2026`).
 
 <p align="center">
   <img src="docs/worklog.png" alt="A Zeitnachweis for November 2026 with made-up entries: the company's logo at the top right (here a made-up one), the period and its hours, and a table by day — Kunde Acme GmbH, Projekt with the times and notes beneath, Tätigkeit, Mitarbeiter Max Mustermann, Stunden" width="560">
@@ -922,6 +934,23 @@ Reads a month's hours of a client from the [Harvest](https://www.getharvest.com/
    - **Menge** set to the total hours
 5. Saves the invoice as draft — it is never sent to the client
 6. Attaches the work log to the draft under *Dokumente hinzufügen*, as `0203_WorkLog.pdf` beside sevDesk's own `0203.pdf`, and saves it again: sevDesk binds it into the E-Rechnung, and it goes with the invoice's mail
+
+### With sevDesk's API
+
+With *sevDesk (API)* chosen under *Settings › Accounting*, steps 3 to 6 go by the API — no
+browser, no login, no sevDesk password kept:
+
+1. **Guard**: the client's invoices by the API — one whose service period starts in the month, or
+   dated within it, of any status, and the run is skipped
+2. **Draft**: the client's last invoice is the template — address, head and foot text (the order
+   number as `[%REFNUMMER%]`), contact person, payment method and terms, tax — and the new one
+   gets the article by its number with the month's hours as its quantity, the month as its
+   service period, today's date, and the next number of sevDesk's number range in the header
+   (*Rechnungs Nr. 0204*) — as sevDesk's own page gives a draft. sevDesk counts on only when an
+   invoice is issued: a draft deleted leaves no gap. The client's first invoice is written by hand
+3. **The work log** is not attached — sevDesk's API attaches nothing to an invoice. It is offered
+   on the card and filed as always, named after the draft's number: attach it on sending from
+   sevDesk. The copy of the sent invoice takes it apart again ([below](#invoices-from-the-mailbox))
 
 ### Hours from Time tracking instead of Harvest
 
@@ -1015,12 +1044,13 @@ With a client chosen (`clientId`), the `sevdesk.clientName`, `productName`, `pro
 
 ### Safe to run again: duplicate prevention
 
-harvest-invoice can run repeatedly without creating duplicate invoices: with **`skipExisting`** (default: `true`; *Settings › Accounting › sevDesk*, *No duplicate drafts*), before opening the invoice form, the module logs into sevDesk via headless Chrome, navigates to the Rechnungen list, and checks if any invoice for the same client has a Rechnungsdatum within the month. This covers all statuses (Entwurf, Offen, Bezahlt). If a match is found, the run is skipped: the first successful run creates the invoice, all later ones are no-ops. Note that a draft made mid-month keeps the hours of that day — delete it, or correct the Menge, at the end of the month.
+harvest-invoice can run repeatedly without creating duplicate invoices: with **`skipExisting`** (default: `true`; *Settings › Accounting › sevDesk*, *No duplicate drafts*), before opening the invoice form, the module logs into sevDesk via headless Chrome, navigates to the Rechnungen list, and checks if any invoice for the same client has a Rechnungsdatum within the month. This covers all statuses (Entwurf, Offen, Bezahlt). If a match is found, the run is skipped: the first successful run creates the invoice, all later ones are no-ops. With sevDesk's API the check is the API's, and no login. Note that a draft made mid-month keeps the hours of that day — delete it, or correct the Menge, at the end of the month.
 
 ### Invoices from the mailbox
 
 Sent from sevDesk with a copy to yourself, each invoice comes back: *Kopie von Rechnung Nr. 0203 von … zur Bestellung Nr. …*, from sevdesk.de, with `0203.pdf` and the work log — since sevDesk puts the work log attached to the draft into the invoice's PDF, behind it, in `0203.pdf` itself: taken apart again, from the page that begins *Zeitnachweis*, the invoice alone kept as an e-invoice with its `xrechnung.xml`. The job **invoice-mails** — *Store invoices from the mailbox* on the schedule, or *Store* on the Invoice card by month — takes them by rules, as mail-receipts does the further senders' receipts, a rule per customer: the sender's domains, what the subject contains — *Kopie von Rechnung*, or the customer's *Bestellung Nr.* to tell customers apart — and what the PDF's name contains, if anything. sevDesk changing its mail, the rule is changed on the card. Each invoice:
 
+- comes with its work log either way: behind the invoice in one PDF, taken apart, or as a PDF of its own — named after the invoice, or by any name, known then by its first page (*Zeitnachweis 11/2026*) and given the number of the mail's one invoice; with two invoices in the mail such a work log is left out, said so
 - is named after its number, `11_2026_Rechnung_0203.pdf`: the number the PDF's (`0203.pdf`, `RE-0203.pdf`), else the subject's (*Nr. 0203*); the month the work log's in the same mail, else the mail's — none found, it is left out, said so
 - goes to the storage's *Folder for invoices*, if rclone is used, beside its work log — once: one of that name there stays as it is. The mail's work log goes there too, should it be missing
 - goes to Paperless, if used: the rule's name — the customer — as correspondent, *Rechnung 0203 Acme GmbH* as title, the day of the mail as created, and the tags for invoices (`paperless.invoiceTags`, *Settings › Storage › Paperless*). Its work log too, as *Zeitnachweis zu Rechnung 0203 Acme GmbH*. Each once: a part taken from a PDF with both is known by that PDF
@@ -1103,6 +1133,7 @@ feed-my-accounting/
 │   ├── upload/                    # a receipt uploaded by hand: a photo made a PDF, sent the receipts' ways
 │   ├── vodafone/                  # MeinVodafone invoices, browser automation
 │   ├── harvest/                   # Harvest hours, the work log PDF, the sevDesk draft
+│   ├── sevdesk/                   # sevDesk's API: receipts read and filed as drafts, the invoice's draft, recurring bookings
 │   ├── einvoice/                  # the customer invoice: XRechnung (CII), PDF, PDF/A-3 hybrid
 │   ├── billing/                   # with DATEV: the invoice drafted, issued and sent its ways (mail, API)
 │   ├── datev/                     # DATEV's login (OIDC + PKCE), clients, Belege online upload
