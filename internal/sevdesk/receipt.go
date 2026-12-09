@@ -1,5 +1,5 @@
 // Package sevdesk files receipts in sevDesk by its API: a receipt whose figures can be read
-// becomes a draft voucher on the booking account set for it, the PDF attached. sevDesk's
+// becomes an open voucher on the booking account set for it, the PDF attached. sevDesk's
 // Autobox reads receipts by itself, but leaves the booking to be done by hand.
 package sevdesk
 

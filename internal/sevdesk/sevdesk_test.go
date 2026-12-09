@@ -188,7 +188,7 @@ func TestFileDraft(t *testing.T) {
 		t.Fatal(err)
 	}
 	v, pos := saved.Voucher, saved.VoucherPosSave[0]
-	if v["status"] != 50.0 || v["creditDebit"] != "C" || v["voucherDate"] != "10.11.2026" || v["description"] != "123456789" || v["supplierName"] != "Vodafone GmbH" {
+	if v["status"] != 100.0 || v["creditDebit"] != "C" || v["voucherDate"] != "10.11.2026" || v["description"] != "123456789" || v["supplierName"] != "Vodafone GmbH" {
 		t.Errorf("voucher %v", v)
 	}
 	if rule := v["taxRule"].(map[string]any); rule["id"] != "9" || rule["objectName"] != "TaxRule" {
@@ -363,7 +363,7 @@ func TestFileKnown(t *testing.T) {
 		t.Fatal(err)
 	}
 	v, pos := s.Voucher, s.VoucherPosSave[0]
-	if v["supplierName"] != "Max Mustermann" || v["description"] != "RK-2026-11-AB12" || v["voucherDate"] != "27.11.2026" || v["status"] != 50.0 {
+	if v["supplierName"] != "Max Mustermann" || v["description"] != "RK-2026-11-AB12" || v["voucherDate"] != "27.11.2026" || v["status"] != 100.0 {
 		t.Errorf("voucher %v", v)
 	}
 	if c, _ := pos["accountingType"].(map[string]any); c == nil || c["id"] != "25234" || pos["taxRate"] != 0.0 || pos["sumGross"] != 196.0 {

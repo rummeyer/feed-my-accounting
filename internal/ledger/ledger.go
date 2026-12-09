@@ -341,7 +341,7 @@ func LedgerMail(cfg *config.Config) email.MailConfig {
 	// to the client's address for invoices received, instead of sevDesk's Autobox.
 	mail.Deliver = datev.Deliverer(cfg)
 	mail.To, mail.CC = cfg.ReceiptsTo(), cfg.ReceiptsCopyTo()
-	// sevDesk by its API: the receipts it can read filed as draft vouchers on their accounts,
+	// sevDesk by its API: the receipts it can read booked as vouchers on their accounts,
 	// the others mailed to the Autobox as before.
 	if mail.Deliver == nil {
 		autobox := mail

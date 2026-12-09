@@ -14,10 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   position with the month's hours, the service period, today's date and the next number of
   sevDesk's number range, as its page gives a draft. The work log is no longer attached — the
   API cannot —: attach it on sending from sevDesk.
-- **Travel expenses as draft vouchers** (with sevDesk (API)): with a booking account set for
+- **Travel expenses as vouchers** (with sevDesk (API)): with a booking account set for
   each — Kilometergelderstattung, Verpflegungsmehraufwand, Übernachtungspauschale, under
-  *Travel expenses › Settings* — the PDFs go to sevDesk as drafts, their totals as made here,
+  *Travel expenses › Settings* — the PDFs are booked in sevDesk, their totals as made here,
   not read, at 0 %, the PDF attached; one without an account is mailed to the Autobox as before.
+
+### Changed
+
+- **Receipts booked, not drafts** (with sevDesk (API)): what fma reads — its sums checked — or
+  makes is booked as an open voucher, for sevDesk to link to its payment; no draft to complete.
 - **Invoice copies**: a work log as a file of its own is known by its first page
   ("Zeitnachweis 11/2026"), whatever its name, and stored with the mail's one invoice — as one
   in the invoice's PDF is taken apart.

@@ -241,13 +241,14 @@ func (c *Client) Filed(description string) (bool, error) {
 	return false, nil
 }
 
-// Draft files a receipt as a draft voucher on the account, the uploaded file attached.
-func (c *Client) Draft(r Receipt, account Account, file, comment string) error {
+// Voucher books a receipt as an open voucher on the account — not a draft: its figures are
+// read and checked, or known — the uploaded file attached. sevDesk links it to its payment.
+func (c *Client) Voucher(r Receipt, account Account, file, comment string) error {
 	_, err := c.saveVoucher(map[string]any{
 		"voucherDate":  r.Date.Format("02.01.2006"),
 		"supplierName": r.Supplier,
 		"description":  r.Number,
-		"status":       50,
+		"status":       100,
 		"creditDebit":  "C",
 	}, r.Rate, r.Net, r.Gross, account, comment, file)
 	return err

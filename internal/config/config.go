@@ -160,7 +160,7 @@ type AccountingConfig struct {
 	ReceiptsCopy bool `yaml:"receiptsCopy,omitempty"`
 	// InvoiceCopy sends the invoice written here in copy to the company's e-mail; nil: yes.
 	InvoiceCopy *bool `yaml:"invoiceCopy,omitempty"`
-	// Sevdesk is sevDesk's API, in its Pro plan: receipts it can read filed as drafts, each on
+	// Sevdesk is sevDesk's API, in its Pro plan: receipts it can read booked as vouchers, each on
 	// its booking account, rather than mailed to the Autobox.
 	Sevdesk SevdeskAPIConfig `yaml:"sevdesk,omitempty"`
 }

@@ -38,7 +38,7 @@ It connects its sources — mailboxes, Amazon Business, MeinVodafone, [Harvest](
 
 <p align="center"><img src="docs/architecture.svg" alt="Architecture: the web interface and the schedule start feed-my-accounting, one Go binary with one config.yaml. Its sources — mailboxes over IMAP, Amazon Business and MeinVodafone by headless Chrome, a receipt uploaded by hand, the calendar and clients of the config, the Harvest API — feed nine modules: mail-receipts, apple-invoice, amazon-invoice, vodafone-invoice, upload, travel-expense, harvest-invoice, the invoice written here and invoice-mails. Receipts and drafts go to the accounting — sevDesk by mail to its Autobox and drafts by headless Chrome, or DATEV by mail to Belege online, the DATEV API experimental; the invoice written here goes to the customer as one PDF with the XRechnung inside; everything is filed in the storage and Paperless, queued while one is down, noted in the ledger and the closing, with Pushover and the tax adviser, and in the log. It runs on a Raspberry Pi under systemd, behind Caddy with HTTPS, login with password and 2FA from outside, one job at a time." width="900"></p>
 
-The receipt modules — mail-receipts, amazon, apple, vodafone, the upload and travel-expense — deliver their documents to the accounting: by mail to sevDesk's **Autobox** — an inbox that imports and OCR-parses incoming PDFs as bookkeeping records — or to DATEV's address for *Rechnungseingang* at Belege online; each receipt once, none you filed by hand. With sevDesk's API (its Pro plan) the receipts it can read go in as draft vouchers on their booking accounts instead, and the bank's recurring debits — taxes, salaries — are booked by rules. For the customer invoice, harvest-invoice creates a fully populated draft in sevDesk for review — on its pages, or by its API; with DATEV, the invoice is written here instead — an e-invoice with the XRechnung inside, sent to the customer and to DATEV only at a press.
+The receipt modules — mail-receipts, amazon, apple, vodafone, the upload and travel-expense — deliver their documents to the accounting: by mail to sevDesk's **Autobox** — an inbox that imports and OCR-parses incoming PDFs as bookkeeping records — or to DATEV's address for *Rechnungseingang* at Belege online; each receipt once, none you filed by hand. With sevDesk's API (its Pro plan) the receipts it can read — and the travel expenses, known — are booked on their accounts instead, and the bank's recurring debits — taxes, salaries — are booked by rules. For the customer invoice, harvest-invoice creates a fully populated draft in sevDesk for review — on its pages, or by its API; with DATEV, the invoice is written here instead — an e-invoice with the XRechnung inside, sent to the customer and to DATEV only at a press.
 
 Everything runs from the web interface — by hand, or on its own schedule — and your accounting is fed.
 
@@ -423,7 +423,7 @@ writes the customer invoice.
 | Provider | State | Receipts | Customer invoice |
 |---|---|---|---|
 | **sevDesk** | In daily use | Mailed to sevDesk's Autobox | Drafted in sevDesk from Harvest; sevDesk sends it |
-| **sevDesk (API)** | New — needs sevDesk's Pro plan | Those read filed as draft vouchers by the API, the others mailed to the Autobox; recurring bookings — taxes and salaries — from the bank | Drafted by the API, no login; the work log attached by hand on sending |
+| **sevDesk (API)** | New — needs sevDesk's Pro plan | Those read booked as open vouchers by the API, the others mailed to the Autobox; recurring bookings — taxes and salaries — from the bank | Drafted by the API, no login; the work log attached by hand on sending |
 | **DATEV (E-Mail)** | Ready — new in 2.0, no approval by DATEV needed | Mailed to the client's address for *Rechnungseingang* at Belege online | Written here, mailed to the customer and to the address for *Rechnungsausgang* |
 | **DATEV (API)** | **Experimental** — tried in DATEV's sandbox only, hidden unless switched on | Uploaded by DATEV's API | Written here, uploaded by the API |
 
@@ -450,14 +450,15 @@ accounting:
 
 As sevDesk, and with the API token of sevDesk's Pro plan (*Settings › Accounting*) the receipts
 it reads — Vodafone's, Apple's, Amazon's, Anthropic's, STRATO's, a tax adviser's by DATEV's
-layout — are filed as draft vouchers on the booking account set with each source on *Receipts*,
-the PDF attached. Both of sevDesk's bookkeeping systems: on 2.0 by DATEV's account and tax rule,
+layout — are booked as open vouchers on the booking account set with each source on *Receipts*,
+the PDF attached, for sevDesk to link to the payment: no draft to complete — a receipt is only
+booked when its sums add up. Both of sevDesk's bookkeeping systems: on 2.0 by DATEV's account and tax rule,
 on 1.0 by the category with the account's number, or its name.
 
 The travel expenses need no reading: made here, their totals are known. With a booking account
 set for each kind (*Travel expenses › Settings*) — 6668 Kilometergelderstattung, 6664
 Verpflegungsmehraufwand, 6660 Übernachtungspauschale for an employee's in SKR04, say — each PDF
-is a draft voucher on it, at 0 %, its number and day as the PDF has them, the PDF attached.
+is a voucher booked on it, at 0 %, its number and day as the PDF has them, the PDF attached.
 
 sevDesk reads nothing sent by its API — a voucher uploaded without its figures stays empty —, so
 what fma cannot read itself, an upload by hand say, and what has no account set, still goes to
@@ -1145,7 +1146,7 @@ feed-my-accounting/
 │   ├── upload/                    # a receipt uploaded by hand: a photo made a PDF, sent the receipts' ways
 │   ├── vodafone/                  # MeinVodafone invoices, browser automation
 │   ├── harvest/                   # Harvest hours, the work log PDF, the sevDesk draft
-│   ├── sevdesk/                   # sevDesk's API: receipts read and filed as drafts, the invoice's draft, recurring bookings
+│   ├── sevdesk/                   # sevDesk's API: receipts read and booked, the invoice's draft, recurring bookings
 │   ├── einvoice/                  # the customer invoice: XRechnung (CII), PDF, PDF/A-3 hybrid
 │   ├── billing/                   # with DATEV: the invoice drafted, issued and sent its ways (mail, API)
 │   ├── datev/                     # DATEV's login (OIDC + PKCE), clients, Belege online upload

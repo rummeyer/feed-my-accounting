@@ -49,7 +49,7 @@ func Read(a email.Attachment) (Receipt, bool) {
 }
 
 // Deliverer files the receipts it can read — or knows, as the travel expenses made here — as
-// draft vouchers, by the API, each on its account; the others go on by mail: mailed by send. Nil unless sevDesk is reached by its API, with a
+// open vouchers, by the API, each on its account; the others go on by mail: mailed by send. Nil unless sevDesk is reached by its API, with a
 // token and an account set.
 func Deliverer(cfg *config.Config, send func(vendor string, a email.Attachment) error) func(vendor string, a email.Attachment) error {
 	api := cfg.Accounting.Sevdesk
@@ -85,7 +85,7 @@ func Known(a email.Attachment) (Receipt, bool) {
 		Net: k.Gross, Gross: k.Gross, Rule: RuleTaxFree}, true
 }
 
-// File files a receipt read as a draft voucher on the account with that number: not again if
+// File books a receipt read as an open voucher on the account with that number: not again if
 // sevDesk has one with its number already.
 func File(client *Client, r Receipt, number string, a email.Attachment) error {
 	if filed, err := client.Filed(r.Number); err != nil {
@@ -103,10 +103,10 @@ func File(client *Client, r Receipt, number string, a email.Attachment) error {
 		return err
 	}
 	comment := fmt.Sprintf("%s %s", r.Supplier, r.Date.Format("01/2006"))
-	if err := client.Draft(r, account, file, comment); err != nil {
+	if err := client.Voucher(r, account, file, comment); err != nil {
 		return err
 	}
-	logger.Printf("%s: filed as a draft, %s %s, %.2f € on %s %s", a.Filename, r.Supplier, r.Number, r.Gross, number, account.Name)
+	logger.Printf("%s: booked as a voucher, %s %s, %.2f € on %s %s", a.Filename, r.Supplier, r.Number, r.Gross, number, account.Name)
 	return nil
 }
 
