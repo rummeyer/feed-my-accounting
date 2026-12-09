@@ -580,7 +580,7 @@ func extractHTMLBody(r io.Reader) (string, error) {
 // is through, so that one failing leaves the others done, and none goes twice the next time; those
 // through kept in the archive too.
 func deliverEach(cfg MailConfig, vendor string, attachments []Attachment) error {
-	logger.Printf("Uploading %d %s PDF(s) to DATEV...", len(attachments), vendor)
+	logger.Printf("Handing %d %s PDF(s) to the books...", len(attachments), vendor)
 	var done []Attachment
 	var errs []error
 	for _, a := range attachments {
@@ -588,7 +588,7 @@ func deliverEach(cfg MailConfig, vendor string, attachments []Attachment) error 
 			errs = append(errs, err)
 			continue
 		}
-		logger.Printf("%s: uploaded", a.Filename)
+		logger.Printf("%s: done", a.Filename)
 		done = append(done, a)
 		if cfg.Ledger != nil {
 			if err := cfg.Ledger.Record(vendor, []Attachment{a}); err != nil {

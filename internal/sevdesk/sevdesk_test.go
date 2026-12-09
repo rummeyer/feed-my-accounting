@@ -1,0 +1,168 @@
+package sevdesk
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"feed-my-accounting/internal/config"
+	"feed-my-accounting/internal/email"
+)
+
+// As the PDF library reads Vodafone's invoices, numbers made up.
+const (
+	mobileText = "Ihre Vodafone-RechnungRechnungsnummerKundennummerSeite123456789987654321 von 4Rechnungsnummer: 123456789 Kundennummer: 987654321Vodafone KundenserviceFirmaMuster GmbHMax MustermannMusterweg 112345 Musterstadt" +
+		"Guten Tag,hier ist Ihre Vodafone-Mobilfunkrechnung fürden Zeitraum vom 05.10.2026 bis 04.11.2026Ihr Rechnungsbetrag ist:30,05 €ZusammenfassungIhre Rechnung vom10.11.2026für den Rechnungszeitraum vom05.10.2026 - 04.11.2026" +
+		"Zu Ihren Gunsten-35,00Zwischensumme20,06Nettorechnungs-betrag in EURUSt. Betragin EURBruttorechnungs-betrag in EUR19 %25,254,8030,05Gesamt25,254,8030,05Zu zahlender Rechnungsbetrag30,05 €"
+	cableText = "Vodafone West GmbHVodafone KundenservicePostfach 10 13 00 Bochum Ust.ID: DE 000 000 000Verwendungszweck:111222333Kundennummer:444555666Rechnungsnummer:444555666/26/11Datum:09.11.2026Seite:Seite 1 von 2" +
+		"IHRE RECHNUNG November 2026Zwischensumme Nettobetrag37,80davon Netto für Leistungen Vodafone zum Steuersatz 19%37,80Umsatzsteuer 19%7,18davon USt. 19% von Vodafone7,18Rechnungsbetrag44,98Forderung aus Vormonat(en) bis 08.11.20260,00Zu zahlender Betrag44,98"
+)
+
+func TestReadVodafone(t *testing.T) {
+	r, ok := ReadVodafone(strings.ReplaceAll(mobileText, "25,254,8030,05", "\n25,25\n4,80\n30,05\n"))
+	if !ok {
+		t.Fatal("the mobile invoice not read")
+	}
+	want := Receipt{Kind: KindVodafoneMobile, Supplier: "Vodafone GmbH", Number: "123456789", Date: time.Date(2026, 11, 10, 0, 0, 0, 0, time.Local), Net: 25.25, Tax: 4.80, Gross: 30.05, Rate: 19}
+	if r != want {
+		t.Errorf("mobile: %+v, want %+v", r, want)
+	}
+	r, ok = ReadVodafone(cableText)
+	if !ok {
+		t.Fatal("the cable invoice not read")
+	}
+	want = Receipt{Kind: KindVodafoneCable, Supplier: "Vodafone West GmbH", Number: "444555666/26/11", Date: time.Date(2026, 11, 9, 0, 0, 0, 0, time.Local), Net: 37.80, Tax: 7.18, Gross: 44.98, Rate: 19}
+	if r != want {
+		t.Errorf("cable: %+v, want %+v", r, want)
+	}
+	// Sums that do not add up, or no invoice at all: not read, mailed to the Autobox instead.
+	if _, ok := ReadVodafone(strings.Replace(cableText, "Rechnungsbetrag44,98", "Rechnungsbetrag45,98", 1)); ok {
+		t.Error("sums that do not add up were read")
+	}
+	if _, ok := ReadVodafone("Apple Rechnung Datum: 01.11.2026"); ok {
+		t.Error("something that is no Vodafone invoice was read")
+	}
+}
+
+// fakeSevdesk answers as sevDesk does, keeping what it was sent.
+type fakeSevdesk struct {
+	filed    []string // the descriptions of vouchers it has
+	uploaded string
+	saved    string
+}
+
+func (f *fakeSevdesk) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Header.Get("Authorization") != "secret-token" {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	switch {
+	case r.Method == http.MethodGet && r.URL.Path == "/Voucher":
+		var objects []map[string]string
+		for _, d := range f.filed {
+			if strings.Contains(d, r.URL.Query().Get("descriptionLike")) {
+				objects = append(objects, map[string]string{"id": "1", "description": d})
+			}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"objects": objects})
+	case r.Method == http.MethodGet && r.URL.Path == "/ReceiptGuidance/forAccountNumber":
+		_, _ = io.WriteString(w, `{"objects":[{"accountDatevId":4711,"accountNumber":"`+r.URL.Query().Get("accountNumber")+`","accountName":"Mobilfunk",
+			"allowedTaxRules":[{"name":"VORST_ABZUGSF_AUFW","description":"Vorsteuerabziehbare Aufwendungen","id":9,"taxRates":["ZERO","SEVEN","NINETEEN"]}],"allowedReceiptTypes":["EXPENSE"]}]}`)
+	case r.Method == http.MethodPost && r.URL.Path == "/Voucher/Factory/uploadTempFile":
+		file, header, err := r.FormFile("file")
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		data, _ := io.ReadAll(file)
+		f.uploaded = header.Filename + ":" + string(data)
+		w.WriteHeader(http.StatusCreated)
+		_, _ = io.WriteString(w, `{"objects":{"pages":1,"filename":"f019bec36c65f5a0e7d2c63cc33f0681.pdf"}}`)
+	case r.Method == http.MethodPost && r.URL.Path == "/Voucher/Factory/saveVoucher":
+		data, _ := io.ReadAll(r.Body)
+		f.saved = string(data)
+		w.WriteHeader(http.StatusCreated)
+		_, _ = io.WriteString(w, `{"objects":{"voucher":{"id":"5"}}}`)
+	default:
+		w.WriteHeader(http.StatusNotFound)
+	}
+}
+
+func TestFileDraft(t *testing.T) {
+	fake := &fakeSevdesk{}
+	server := httptest.NewServer(fake)
+	defer server.Close()
+	client := &Client{Token: "secret-token", Base: server.URL, HTTP: server.Client()}
+	r := Receipt{Kind: KindVodafoneMobile, Supplier: "Vodafone GmbH", Number: "123456789", Date: time.Date(2026, 11, 10, 0, 0, 0, 0, time.Local), Net: 25.25, Tax: 4.80, Gross: 30.05, Rate: 19}
+	a := email.Attachment{Filename: "11_2026_Rechnung_Vodafone_Mobilfunk.pdf", Data: []byte("%PDF")}
+	if err := File(client, r, "6805", a); err != nil {
+		t.Fatal(err)
+	}
+	if fake.uploaded != a.Filename+":%PDF" {
+		t.Errorf("uploaded %q", fake.uploaded)
+	}
+	var saved struct {
+		Voucher        map[string]any   `json:"voucher"`
+		VoucherPosSave []map[string]any `json:"voucherPosSave"`
+		Filename       string           `json:"filename"`
+	}
+	if err := json.Unmarshal([]byte(fake.saved), &saved); err != nil {
+		t.Fatal(err)
+	}
+	v, pos := saved.Voucher, saved.VoucherPosSave[0]
+	if v["status"] != 50.0 || v["creditDebit"] != "C" || v["voucherDate"] != "10.11.2026" || v["description"] != "123456789" || v["supplierName"] != "Vodafone GmbH" {
+		t.Errorf("voucher %v", v)
+	}
+	if rule := v["taxRule"].(map[string]any); rule["id"] != "9" || rule["objectName"] != "TaxRule" {
+		t.Errorf("tax rule %v", rule)
+	}
+	if account := pos["accountDatev"].(map[string]any); account["id"] != 4711.0 || pos["sumGross"] != 30.05 || pos["sumNet"] != 25.25 || pos["taxRate"] != 19.0 || pos["net"] != false {
+		t.Errorf("position %v", pos)
+	}
+	if saved.Filename != "f019bec36c65f5a0e7d2c63cc33f0681.pdf" || !strings.HasSuffix(fake.saved, `"voucherPosDelete":null,"filename":"f019bec36c65f5a0e7d2c63cc33f0681.pdf"}`) {
+		t.Errorf("the file not attached last: %s", fake.saved)
+	}
+
+	// In sevDesk already: not filed again.
+	fake.filed, fake.saved, fake.uploaded = []string{"123456789"}, "", ""
+	if err := File(client, r, "6805", a); err != nil || fake.saved != "" || fake.uploaded != "" {
+		t.Errorf("filed a second time: %v %q", err, fake.saved)
+	}
+
+	// A token not accepted is said plainly.
+	client.Token = "wrong"
+	if err := File(client, r, "6805", a); err == nil || !strings.Contains(err.Error(), "token") {
+		t.Errorf("a wrong token: %v", err)
+	}
+}
+
+func TestDeliverer(t *testing.T) {
+	cfg := &config.Config{Accounting: config.AccountingConfig{Provider: config.ProviderSevdeskAPI,
+		Sevdesk: config.SevdeskAPIConfig{Token: "secret-token", VodafoneMobile: "6805"}}}
+	var mailed []string
+	send := func(vendor string, a email.Attachment) error {
+		mailed = append(mailed, vendor+" "+a.Filename)
+		return nil
+	}
+	deliver := Deliverer(cfg, send)
+	if deliver == nil {
+		t.Fatal("no deliverer with a token and an account")
+	}
+	// What it cannot read goes by mail.
+	if err := deliver("Apple", email.Attachment{Filename: "apple.pdf", Data: []byte("%PDF")}); err != nil || len(mailed) != 1 {
+		t.Errorf("Apple's receipt not mailed: %v %v", err, mailed)
+	}
+	for _, c := range []config.AccountingConfig{
+		{Provider: "sevdesk", Sevdesk: cfg.Accounting.Sevdesk},
+		{Provider: config.ProviderSevdeskAPI, Sevdesk: config.SevdeskAPIConfig{VodafoneMobile: "6805"}},
+		{Provider: config.ProviderSevdeskAPI, Sevdesk: config.SevdeskAPIConfig{Token: "secret-token"}},
+	} {
+		if Deliverer(&config.Config{Accounting: c}, send) != nil {
+			t.Errorf("a deliverer for %+v", c)
+		}
+	}
+}

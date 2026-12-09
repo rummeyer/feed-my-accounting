@@ -16,6 +16,7 @@ import (
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/datev"
 	"feed-my-accounting/internal/email"
+	"feed-my-accounting/internal/sevdesk"
 )
 
 // The ledger keeps what went to the books: every receipt mailed, and for each source and month
@@ -340,6 +341,14 @@ func LedgerMail(cfg *config.Config) email.MailConfig {
 	// to the client's address for invoices received, instead of sevDesk's Autobox.
 	mail.Deliver = datev.Deliverer(cfg)
 	mail.To, mail.CC = cfg.ReceiptsTo(), cfg.ReceiptsCopyTo()
+	// sevDesk by its API: the receipts it can read filed as draft vouchers on their accounts,
+	// the others mailed to the Autobox as before.
+	if mail.Deliver == nil {
+		autobox := mail
+		mail.Deliver = sevdesk.Deliverer(cfg, func(vendor string, a email.Attachment) error {
+			return email.Send(autobox, "Deine PDF-Rechnungen von "+vendor, a)
+		})
+	}
 	return mail
 }
 

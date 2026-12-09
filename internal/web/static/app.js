@@ -1475,10 +1475,18 @@ const PARTS = {
   ]]],
   // Where the bookkeeping is done: sevDesk or DATEV, with what each needs to be reached.
   accounting: [[T('Buchhaltung', 'Accounting'), [
-    ['Accounting.Provider', T('Anbieter', 'Provider'), 'choice', [['sevdesk', 'sevDesk'], ['datev-mail', T('DATEV (E-Mail)', 'DATEV (e-mail)')], ['datev', T('DATEV (API, experimentell)', 'DATEV (API, experimental)'), { experimental: true }]]],
+    ['Accounting.Provider', T('Anbieter', 'Provider'), 'choice', [['sevdesk', 'sevDesk'], ['sevdesk-api', 'sevDesk (API)'], ['datev-mail', T('DATEV (E-Mail)', 'DATEV (e-mail)')], ['datev', T('DATEV (API, experimentell)', 'DATEV (API, experimental)'), { experimental: true }]]],
   ]], ['sevdesk', [
     ['Accounting.Autobox', T('Adresse der Autobox', "The Autobox's address")],
     ['HarvestInvoice.SevDesk.Username', T('sevDesk-Benutzer', 'sevDesk user')], ['HarvestInvoice.SevDesk.Password', T('sevDesk-Passwort', 'sevDesk password'), 'secret', 2],
+    BREAK, ['HarvestInvoice.SkipExisting', T('Entwurf nicht doppelt anlegen', 'No duplicate drafts'), 'bool', true],
+    BREAK, ['Accounting.ReceiptsCopy', T('Belege in Kopie an mich', 'Receipts in copy to me'), 'bool', false],
+  ]], ['sevdesk-api', [
+    ['Accounting.Sevdesk.Token', T('API-Token', 'API token'), 'secret', 10],
+    ['Accounting.Autobox', T('Adresse der Autobox', "The Autobox's address")],
+    BREAK, ['Accounting.Sevdesk.VodafoneMobile', T('Konto Vodafone Mobilfunk', 'Account Vodafone mobile')],
+    ['Accounting.Sevdesk.VodafoneCable', T('Konto Vodafone Kabel', 'Account Vodafone cable')],
+    BREAK, ['HarvestInvoice.SevDesk.Username', T('sevDesk-Benutzer', 'sevDesk user')], ['HarvestInvoice.SevDesk.Password', T('sevDesk-Passwort', 'sevDesk password'), 'secret', 2],
     BREAK, ['HarvestInvoice.SkipExisting', T('Entwurf nicht doppelt anlegen', 'No duplicate drafts'), 'bool', true],
     BREAK, ['Accounting.ReceiptsCopy', T('Belege in Kopie an mich', 'Receipts in copy to me'), 'bool', false],
   ]], ['datev-mail', [
@@ -1785,6 +1793,8 @@ const NOTES = {
   accounting: {
     sevdesk: ['Belege (Apple, Amazon, Vodafone, Weitere Rechnungen, Reisekosten) gehen per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier. Kopie an mich: an die E-Mail unter Firma.',
       'Receipts (Apple, Amazon, Vodafone, further invoices, travel expenses) are mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here. Copy to me: to the e-mail under Company.'],
+    'sevdesk-api': ['Mit dem API-Token (Einstellungen › Benutzer in sevDesk, Tarif Pro): Vodafone-Rechnungen werden als Belegentwurf auf dem Buchungskonto angelegt, das du hier einträgst (SKR04 z. B. 6805), die PDF angehängt. Du schließt sie in sevDesk ab. Ohne Konto und alle anderen Belege: per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier.',
+      'With the API token (Settings › Users in sevDesk, Pro plan): Vodafone invoices are created as draft vouchers on the booking account you enter here (SKR04 e.g. 6805), the PDF attached. You complete them in sevDesk. Without an account, and all other receipts: mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here.'],
     'datev-mail': ['Belege gehen per Mail an die Adresse für Rechnungseingang deines Mandanten in Belege online, statt an die sevDesk-Autobox. Die Kundenrechnung entsteht hier (Kundenrechnung › Rechnung schreiben) und geht an den Kunden und an die Adresse für Rechnungsausgang. Deine Absenderadresse muss bei DATEV für den Mandanten freigeschaltet sein. Kopie an mich: an die E-Mail unter Firma.',
       'Receipts are mailed to your client\'s address for invoices received in Belege online, instead of the sevDesk Autobox. The customer invoice is written here (Invoice › Write the invoice) and goes to the customer and to the address for invoices sent. Your sender address must be allowed at DATEV for the client. Copy to me: to the e-mail under Company.'],
     datev: ['Experimentell, nur in der Testumgebung erprobt. Belege gehen per Schnittstelle in Belege online des gewählten Mandanten. Die Weiterleitungs-URL genau wie im DATEV Developer Portal. Kopie an mich: an die E-Mail unter Firma.',

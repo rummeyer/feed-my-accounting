@@ -153,13 +153,25 @@ type PaperlessConfig struct {
 // the customer's invoice drafted on its pages — or DATEV, by mail to the client's addresses for
 // Belege online or by its APIs. Empty: sevDesk, as before.
 type AccountingConfig struct {
-	Provider  string          `yaml:"provider,omitempty"` // "sevdesk", "datev-mail" or "datev" (the APIs)
+	Provider  string          `yaml:"provider,omitempty"` // "sevdesk", "sevdesk-api", "datev-mail" or "datev" (the APIs)
 	Autobox   string          `yaml:"autobox,omitempty"`  // sevDesk's: where its receipts are mailed
 	DatevMail DatevMailConfig `yaml:"datevMail,omitempty"`
 	// ReceiptsCopy sends the receipts mailed in copy to the company's e-mail too; off by default.
 	ReceiptsCopy bool `yaml:"receiptsCopy,omitempty"`
 	// InvoiceCopy sends the invoice written here in copy to the company's e-mail; nil: yes.
 	InvoiceCopy *bool `yaml:"invoiceCopy,omitempty"`
+	// Sevdesk is sevDesk's API, in its Pro plan: receipts it can read filed as drafts, each on
+	// its booking account, rather than mailed to the Autobox.
+	Sevdesk SevdeskAPIConfig `yaml:"sevdesk,omitempty"`
+}
+
+// SevdeskAPIConfig is sevDesk's API token and the booking accounts (DATEV account numbers, SKR03
+// or SKR04 as the books keep them) the receipts read go to. A receipt with no account set is
+// mailed to the Autobox as before.
+type SevdeskAPIConfig struct {
+	Token          string `yaml:"token,omitempty"`
+	VodafoneMobile string `yaml:"vodafoneMobile,omitempty"` // Vodafone's mobile invoices: 6805 Mobilfunk in SKR04, say
+	VodafoneCable  string `yaml:"vodafoneCable,omitempty"`  // Vodafone's cable invoices: internet and landline
 }
 
 // DatevMailConfig are the client's addresses at DATEV Unternehmen online, Belege online: the
@@ -174,6 +186,9 @@ type DatevMailConfig struct {
 const (
 	ProviderDatev     = "datev"
 	ProviderDatevMail = "datev-mail"
+	// ProviderSevdeskAPI is sevDesk with its API (the Pro plan): the receipts read filed as
+	// drafts on their booking accounts, the others mailed to the Autobox.
+	ProviderSevdeskAPI = "sevdesk-api"
 )
 
 // UsesDatev says the books are in DATEV: by mail or by its APIs — the customer invoice then

@@ -1161,6 +1161,7 @@ func secrets(cfg *config.Config) []*string {
 		&cfg.Notify.Pushover.User,
 		&cfg.Paperless.Token,
 		&cfg.Datev.ClientSecret,
+		&cfg.Accounting.Sevdesk.Token,
 	}
 }
 

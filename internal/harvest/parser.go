@@ -3,14 +3,13 @@
 package harvest
 
 import (
-	"bytes"
 	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/ledongthuc/pdf"
+	"feed-my-accounting/internal/pdfdoc"
 )
 
 // ReportData holds the extracted information from a Harvest report.
@@ -60,21 +59,7 @@ func ParseReportPDF(pdfData []byte) (*ReportData, error) {
 
 // pdfText is the plain text of a report's first two pages, where the total and period are.
 func pdfText(pdfData []byte) (string, error) {
-	pdfReader, err := pdf.NewReader(bytes.NewReader(pdfData), int64(len(pdfData)))
-	if err != nil {
-		return "", fmt.Errorf("opening PDF: %w", err)
-	}
-	var text strings.Builder
-	for i := 1; i <= min(pdfReader.NumPage(), 2); i++ {
-		page := pdfReader.Page(i)
-		if page.V.IsNull() {
-			continue
-		}
-		if content, err := page.GetPlainText(nil); err == nil {
-			text.WriteString(content)
-		}
-	}
-	return text.String(), nil
+	return pdfdoc.Text(pdfData, 2)
 }
 
 // billablePattern is the work log's line when hours are beyond the budget: "120,00 Stunden

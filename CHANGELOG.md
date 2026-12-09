@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **sevDesk (API)** as a provider under Settings › Accounting: with the API token of
+  sevDesk's Pro plan, Vodafone's invoices (mobile and cable) are read — number, date, net,
+  VAT, gross — and created in sevDesk as draft vouchers on the booking account set for each
+  (6805 Mobilfunk in SKR04, say), the PDF attached; not again when sevDesk has one with the
+  invoice's number. Receipts without an account, and all others, are mailed to the Autobox
+  as before.
+
 ### Changed
 
 - **The send buttons say where it goes**: *An sevDesk senden* or *An DATEV senden* (*Send to
