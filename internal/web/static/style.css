@@ -293,6 +293,9 @@ label.camera { display: none; }
 .grid label, #times-form label { display: grid; gap: 4px; font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
 .grid .span { grid-column: 1 / -1; }
 form[data-part="naming"] .grid, form[data-part="invoicemail"] .grid { grid-template-columns: 1fr; }
+/* Time tracking: the choice keeps its width whether Harvest's token is beside it or not. */
+form[data-part="timetracking"] .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 560px) { form[data-part="timetracking"] .grid { grid-template-columns: minmax(0, 1fr); } }
 .naming-rows li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
 .naming-rows li .muted { min-width: 150px; }
 
