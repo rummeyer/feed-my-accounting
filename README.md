@@ -454,6 +454,15 @@ layout — are filed as draft vouchers on the booking account set with each sour
 the PDF attached. Both of sevDesk's bookkeeping systems: on 2.0 by DATEV's account and tax rule,
 on 1.0 by the category with the account's number, or its name.
 
+The travel expenses need no reading: made here, their totals are known. With a booking account
+set for each kind (*Travel expenses › Settings*) — 6668 Kilometergelderstattung, 6664
+Verpflegungsmehraufwand, 6660 Übernachtungspauschale for an employee's in SKR04, say — each PDF
+is a draft voucher on it, at 0 %, its number and day as the PDF has them, the PDF attached.
+
+sevDesk reads nothing sent by its API — a voucher uploaded without its figures stays empty —, so
+what fma cannot read itself, an upload by hand say, and what has no account set, still goes to
+the Autobox.
+
 **The customer invoice** is drafted by the API too — no browser, no login: the client's last
 invoice is the template (address, texts with the order number, contact person, payment, tax), the
 article's position takes the month's hours, the service period is the month, the date today and
@@ -483,6 +492,9 @@ accounting:
     vodafoneCable: "6810"
     apple: "6837"
     amazon: "6815"
+    mileage: "6668"                  # the travel expenses, filed with their totals as made here
+    meals: "6664"
+    lodging: "6660"
     bank:
       - name: USt
         match: UMS.ST                # words in payee or purpose, several with commas

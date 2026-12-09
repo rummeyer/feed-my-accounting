@@ -92,10 +92,11 @@ func (f *fakeSevdesk) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			{"id":"91","name":"Alt","skr04":"6805","active":"0"},{"id":"72","name":"Bürobedarf","skr04":"6815","active":"1"},
 			{"id":"25230","name":"Verbindlichkeiten aus Lohn- und Kirchensteuer","skr04":"3730","active":"1"},
 			{"id":"1164580","name":"Verbindlichkeiten aus Lohn- und Kirchensteuer","skr04":null,"active":"1"},
-			{"id":"1185022","name":"Körperschaftsteuer","skr04":null,"active":"1"}]}`)
+			{"id":"1185022","name":"Körperschaftsteuer","skr04":null,"active":"1"},
+			{"id":"25234","name":"Reisekosten Verpflegungsmehraufwand Arbeitnehmer","skr04":"6664","active":"1"}]}`)
 	case r.Method == http.MethodGet && r.URL.Path == "/VoucherPos":
 		// How often each category was booked on: Mobil most.
-		total := map[string]string{"88": "0", "90": "25", "91": "99", "72": "39", "25230": "0", "1164580": "12", "1185022": "3"}[r.URL.Query().Get("accountingType[id]")]
+		total := map[string]string{"88": "0", "90": "25", "91": "99", "72": "39", "25230": "0", "1164580": "12", "1185022": "3", "25234": "23"}[r.URL.Query().Get("accountingType[id]")]
 		_, _ = io.WriteString(w, `{"objects":[],"total":`+total+`}`)
 	case r.Method == http.MethodGet && r.URL.Path == "/TaxSet":
 		_, _ = io.WriteString(w, `{"objects":[{"id":"89400","text":"Reverse Charge gem. §13b UStG"},{"id":"89402","text":"Innergemeinschaftliche Lieferungen 19%"},
@@ -318,6 +319,54 @@ func TestFileDraftLegacy(t *testing.T) {
 		t.Errorf("voucher %v", v)
 	}
 	if c, _ := pos["accountingType"].(map[string]any); c == nil || c["id"] != "72" || pos["taxRate"] != 0.0 {
+		t.Errorf("position %v", pos)
+	}
+}
+
+// The travel expenses made here: filed as they are known, not read — at 0 % on their kind's
+// account, the PDF attached; without a total, or a kind without an account, not.
+func TestFileKnown(t *testing.T) {
+	cfg := &config.Config{Accounting: config.AccountingConfig{Provider: config.ProviderSevdeskAPI,
+		Sevdesk: config.SevdeskAPIConfig{Token: "secret-token", Meals: "6664"}}}
+	if d := Drafts(cfg); d["travel"] != "some" {
+		t.Errorf("drafts: %v", d)
+	}
+	cfg.Accounting.Sevdesk.Mileage, cfg.Accounting.Sevdesk.Lodging = "6668", "6660"
+	if d := Drafts(cfg); d["travel"] != "all" {
+		t.Errorf("drafts with all three: %v", d)
+	}
+	day := time.Date(2026, 11, 27, 0, 0, 0, 0, time.Local)
+	a := email.Attachment{Filename: "11_2026_Reisekosten_Verpflegungsmehraufwand.pdf", Data: []byte("%PDF"),
+		Known: &email.Known{Kind: email.KindMeals, Supplier: "Max Mustermann", Number: "RK-2026-11-AB12", Date: day, Gross: 196}}
+	r, ok := Known(a)
+	if !ok || r.Kind != email.KindMeals || r.Net != 196 || r.Gross != 196 || r.Rate != 0 || r.Rule != RuleTaxFree || !r.Date.Equal(day) {
+		t.Fatalf("known: %+v %v", r, ok)
+	}
+	if _, ok := Known(email.Attachment{Known: &email.Known{Kind: email.KindMeals}}); ok {
+		t.Error("known without a total")
+	}
+	if _, ok := Known(email.Attachment{Data: []byte("%PDF")}); ok {
+		t.Error("known without being told")
+	}
+	fake := &fakeSevdesk{legacy: true}
+	server := httptest.NewServer(fake)
+	defer server.Close()
+	client := &Client{Token: "secret-token", Base: server.URL, HTTP: server.Client()}
+	if err := File(client, r, accounts(cfg)[r.Kind], a); err != nil {
+		t.Fatal(err)
+	}
+	var s struct {
+		Voucher        map[string]any   `json:"voucher"`
+		VoucherPosSave []map[string]any `json:"voucherPosSave"`
+	}
+	if err := json.Unmarshal([]byte(fake.saved), &s); err != nil {
+		t.Fatal(err)
+	}
+	v, pos := s.Voucher, s.VoucherPosSave[0]
+	if v["supplierName"] != "Max Mustermann" || v["description"] != "RK-2026-11-AB12" || v["voucherDate"] != "27.11.2026" || v["status"] != 50.0 {
+		t.Errorf("voucher %v", v)
+	}
+	if c, _ := pos["accountingType"].(map[string]any); c == nil || c["id"] != "25234" || pos["taxRate"] != 0.0 || pos["sumGross"] != 196.0 {
 		t.Errorf("position %v", pos)
 	}
 }

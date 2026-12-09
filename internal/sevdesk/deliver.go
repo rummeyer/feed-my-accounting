@@ -22,6 +22,9 @@ func accounts(cfg *config.Config) map[string]string {
 		KindVodafoneCable:  api.VodafoneCable,
 		"Apple":            api.Apple,
 		"Amazon":           api.Amazon,
+		email.KindMileage:  api.Mileage,
+		email.KindMeals:    api.Meals,
+		email.KindLodging:  api.Lodging,
 	}
 	for _, rule := range cfg.MailReceipts.Rules {
 		if rule.On() {
@@ -45,8 +48,8 @@ func Read(a email.Attachment) (Receipt, bool) {
 	return ReadText(text)
 }
 
-// Deliverer files the receipts it can read as draft vouchers, by the API, each on its account;
-// the others go on by mail: mailed by send. Nil unless sevDesk is reached by its API, with a
+// Deliverer files the receipts it can read — or knows, as the travel expenses made here — as
+// draft vouchers, by the API, each on its account; the others go on by mail: mailed by send. Nil unless sevDesk is reached by its API, with a
 // token and an account set.
 func Deliverer(cfg *config.Config, send func(vendor string, a email.Attachment) error) func(vendor string, a email.Attachment) error {
 	api := cfg.Accounting.Sevdesk
@@ -56,7 +59,10 @@ func Deliverer(cfg *config.Config, send func(vendor string, a email.Attachment) 
 	client := New(api.Token)
 	return func(vendor string, a email.Attachment) error {
 		// Only what is read is filed, on its sender's account — Vodafone's by its kind.
-		r, ok := Read(a)
+		r, ok := Known(a)
+		if !ok {
+			r, ok = Read(a)
+		}
 		key := r.Kind
 		if key == "" {
 			key = vendor
@@ -67,6 +73,16 @@ func Deliverer(cfg *config.Config, send func(vendor string, a email.Attachment) 
 		}
 		return File(client, r, number, a)
 	}
+}
+
+// Known is the receipt its maker knows, at 0 % without VAT: a flat rate's.
+func Known(a email.Attachment) (Receipt, bool) {
+	k := a.Known
+	if k == nil || k.Gross <= 0 {
+		return Receipt{}, false
+	}
+	return Receipt{Kind: k.Kind, Supplier: k.Supplier, Number: k.Number, Date: k.Date,
+		Net: k.Gross, Gross: k.Gross, Rule: RuleTaxFree}, true
 }
 
 // File files a receipt read as a draft voucher on the account with that number: not again if
@@ -104,6 +120,12 @@ func Drafts(cfg *config.Config) map[string]string {
 	set := accounts(cfg)
 	if set[KindVodafoneMobile] != "" || set[KindVodafoneCable] != "" {
 		drafts["vodafone"] = "all"
+	}
+	switch travel := []string{set[email.KindMileage], set[email.KindMeals], set[email.KindLodging]}; {
+	case travel[0] != "" && travel[1] != "" && travel[2] != "":
+		drafts["travel"] = "all"
+	case travel[0] != "" || travel[1] != "" || travel[2] != "":
+		drafts["travel"] = "some"
 	}
 	for _, source := range []string{"Apple", "Amazon"} {
 		if set[source] != "" {

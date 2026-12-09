@@ -273,12 +273,7 @@ async function loadOverview() {
   for (const span of document.querySelectorAll('[data-mail-to]')) span.textContent = mailTo();
   // With sevDesk's API and a booking account set, the receipts are drafts there, not mails: all
   // of a source's, or the further senders' with an account only.
-  for (const span of document.querySelectorAll('[data-drafts-to]')) {
-    const drafts = overview.mail?.drafts?.[span.dataset.draftsTo];
-    span.textContent = drafts === 'all' ? T('sevDesk, als Belegentwurf', 'sevDesk, as draft vouchers')
-      : drafts === 'some' ? T(`sevDesk als Belegentwurf, wo ein Buchungskonto steht, sonst ${mailTo()}`, `sevDesk as draft vouchers where a booking account is set, else ${mailTo()}`)
-        : mailTo();
-  }
+  for (const span of document.querySelectorAll('[data-drafts-to]')) span.textContent = deliveryTo(span.dataset.draftsTo);
   // The send buttons by whose books it is: "An sevDesk senden", "An DATEV senden".
   const books = overview.mail?.books;
   if (books) for (const span of document.querySelectorAll('[data-send-to]')) span.textContent = span.dataset.sendTo === 'en' ? `Send to ${books}` : `An ${books} senden`;
@@ -376,6 +371,14 @@ function nextText(next) {
 }
 
 /** Where the receipts go: Settings › Accounting, the Autobox or DATEV's address, and any copy. */
+/** Where a source's receipts go: sevDesk as drafts, by its API with booking accounts set, or mailed. */
+function deliveryTo(source) {
+  const drafts = overview?.mail?.drafts?.[source];
+  return drafts === 'all' ? T('sevDesk, als Belegentwurf', 'sevDesk, as draft vouchers')
+    : drafts === 'some' ? T(`sevDesk als Belegentwurf, wo ein Buchungskonto steht, sonst ${mailTo()}`, `sevDesk as draft vouchers where a booking account is set, else ${mailTo()}`)
+      : mailTo();
+}
+
 function mailTo() {
   const m = overview?.mail;
   // DATEV by its API: uploaded, not mailed.
@@ -1207,8 +1210,8 @@ $('travel-generate').addEventListener('click', () =>
   start('travel', 'POST', '/api/travel/generate', { month: monthKey() }));
 $('travel-send').addEventListener('click', async () => {
   const t = plan?.totals ?? {};
-  if (!(await ask(T(`Reisekosten ${MONTHS[month.getMonth()]} ${month.getFullYear()} senden an ${mailTo()}?\n${t.days ?? 0} Reisetage, ${euro(totalOf(t))}`,
-    `Send the travel expenses of ${MONTHS[month.getMonth()]} ${month.getFullYear()} to ${mailTo()}?\n${t.days ?? 0} travel days, ${euro(totalOf(t))}`), { yes: T('Senden', 'Send') }))) return;
+  if (!(await ask(T(`Reisekosten ${MONTHS[month.getMonth()]} ${month.getFullYear()} senden an ${deliveryTo('travel')}?\n${t.days ?? 0} Reisetage, ${euro(totalOf(t))}`,
+    `Send the travel expenses of ${MONTHS[month.getMonth()]} ${month.getFullYear()} to ${deliveryTo('travel')}?\n${t.days ?? 0} travel days, ${euro(totalOf(t))}`), { yes: T('Senden', 'Send') }))) return;
   start('travel', 'POST', '/api/travel/send', { month: monthKey() });
 });
 
@@ -1576,6 +1579,13 @@ const PARTS = {
     ['TravelExpense.MealRates.FullDay', `${RATE_NAMES.mealFullDay} (€)`, 'money', 28],
     ['TravelExpense.MealRates.TravelDay', `${RATE_NAMES.mealTravelDay} (€)`, 'money', 14],
     ['TravelExpense.LodgingRate', `${RATE_NAMES.lodging} (€)`, 'money', 20],
+    // With sevDesk's API, the booking accounts the PDFs are filed on as drafts, their totals known.
+    ...onlyIf(SEVDESK_API, [
+      BREAK,
+      ['Accounting.Sevdesk.Mileage', T('Buchungskonto Kilometergeld', 'Booking account mileage'), 'text', T('keins – per Mail', 'none – by mail')],
+      ['Accounting.Sevdesk.Meals', T('Buchungskonto Verpflegung', 'Booking account meals'), 'text', T('keins – per Mail', 'none – by mail')],
+      ['Accounting.Sevdesk.Lodging', T('Buchungskonto Übernachtung', 'Booking account overnight'), 'text', T('keins – per Mail', 'none – by mail')],
+    ]),
   ]]],
   amazon: [['', [
     ['AmazonInvoice.Username', T('E-Mail-Adresse (Amazon Business)', 'Email address (Amazon Business)')], ['AmazonInvoice.Password', T('Passwort', 'Password'), 'secret', 5],

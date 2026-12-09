@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"os"
 	"strings"
 	"time"
@@ -605,6 +606,28 @@ type Result struct {
 	Mileage    *Document // Kilometergelderstattung
 	Meals      *Document // Verpflegungsmehraufwand
 	Lodging    *Document // Übernachtungspauschale; nil without a night at the flat rate
+	// known is what each document says, by its file's name: filed so with sevDesk's API.
+	known map[string]email.Known
+}
+
+// make makes a document of the month: its number, the day it is dated and its total known.
+func (r *Result) make(cfg Config, year int, month time.Month, kind, title, filename, date, first string, blocks []string, total float64) (*Document, error) {
+	id := documentID(year, month)
+	header := buildDocumentHeader(year, month, id, date, first, date, title)
+	data, err := createPDF(cfg.Employee, header, blocks, buildDocumentFooter(total))
+	if err != nil {
+		return nil, err
+	}
+	day, _ := time.ParseInLocation("02.01.2006", date, time.Local)
+	supplier := cfg.Employee
+	if supplier == "" {
+		supplier = "Reisekosten"
+	}
+	if r.known == nil {
+		r.known = map[string]email.Known{}
+	}
+	r.known[filename] = email.Known{Kind: kind, Supplier: supplier, Number: id, Date: day, Gross: math.Round(total*100) / 100}
+	return &Document{Filename: filename, Data: data}, nil
 }
 
 // Documents are the PDFs to send.
@@ -687,31 +710,25 @@ func Generate(cfg Config, year int, month time.Month) (*Result, error) {
 		}
 	}
 
+	var err error
 	if len(kmBlocks) > 0 {
 		logger.Printf("Generating Kilometergelderstattung PDF...")
-		header := buildDocumentHeader(year, month, last, first, last, "Kilometergelderstattung")
-		data, err := createPDF(cfg.Employee, header, kmBlocks, buildDocumentFooter(r.MileageEUR))
-		if err != nil {
+		if r.Mileage, err = r.make(cfg, year, month, email.KindMileage, "Kilometergelderstattung",
+			naming.Travel(int(month), year, "Kilometergelderstattung"), last, first, kmBlocks, r.MileageEUR); err != nil {
 			return nil, fmt.Errorf("generating km PDF: %w", err)
 		}
-		r.Mileage = &Document{Filename: naming.Travel(int(month), year, "Kilometergelderstattung"), Data: data}
 	}
 	logger.Printf("Generating Verpflegungsmehraufwand PDF...")
-	header := buildDocumentHeader(year, month, last, first, last, "Verpflegungsmehraufwand")
-	data, err := createPDF(cfg.Employee, header, mealBlocks, buildDocumentFooter(r.MealsEUR))
-	if err != nil {
+	if r.Meals, err = r.make(cfg, year, month, email.KindMeals, "Verpflegungsmehraufwand",
+		naming.Travel(int(month), year, "Verpflegungsmehraufwand"), last, first, mealBlocks, r.MealsEUR); err != nil {
 		return nil, fmt.Errorf("generating verp PDF: %w", err)
 	}
-	r.Meals = &Document{Filename: naming.Travel(int(month), year, "Verpflegungsmehraufwand"), Data: data}
-
 	if len(lodgingBlocks) > 0 {
 		logger.Printf("Generating Übernachtungspauschale PDF: %d night(s)...", r.Nights)
-		header := buildDocumentHeader(year, month, last, first, last, "Übernachtungspauschale")
-		data, err := createPDF(cfg.Employee, header, lodgingBlocks, buildDocumentFooter(r.LodgingEUR))
-		if err != nil {
+		if r.Lodging, err = r.make(cfg, year, month, email.KindLodging, "Übernachtungspauschale",
+			naming.Travel(int(month), year, "Uebernachtungspauschale"), last, first, lodgingBlocks, r.LodgingEUR); err != nil {
 			return nil, fmt.Errorf("generating lodging PDF: %w", err)
 		}
-		r.Lodging = &Document{Filename: naming.Travel(int(month), year, "Uebernachtungspauschale"), Data: data}
 	}
 	return r, nil
 }
@@ -724,6 +741,9 @@ func Send(cfg Config, year int, month time.Month, r *Result, again bool) error {
 	var attachments []email.Attachment
 	for _, d := range r.Documents() {
 		a := email.Attachment{Filename: d.Filename, Data: d.Data, Key: d.Filename}
+		if known, ok := r.known[d.Filename]; ok {
+			a.Known = &known
+		}
 		if ledger := cfg.Mail.Ledger; ledger != nil {
 			if how, done := ledger.Done("Reisekosten", a); done {
 				if !again {

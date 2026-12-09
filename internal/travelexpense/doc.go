@@ -61,7 +61,7 @@ func rightAlign(s string, width int) string {
 
 // buildDocumentHeader is a document's head: its title and month, its number, the employee, the
 // period and the day it was made.
-func buildDocumentHeader(year int, month time.Month, dateString, periodStart, periodEnd, title string) string {
+func buildDocumentHeader(year int, month time.Month, id, dateString, periodStart, periodEnd, title string) string {
 	var b strings.Builder
 
 	header := fmt.Sprintf("%s %02d/%d", strings.ToUpper(title), month, year)
@@ -70,7 +70,7 @@ func buildDocumentHeader(year int, month time.Month, dateString, periodStart, pe
 	b.WriteString(fmt.Sprintf("%s%s\n", strings.Repeat(" ", padding), header))
 	b.WriteString(lineDouble + "\n\n")
 
-	b.WriteString(fmt.Sprintf("Beleg-Nr.:            %s\n", documentID(year, month)))
+	b.WriteString(fmt.Sprintf("Beleg-Nr.:            %s\n", id))
 	b.WriteString(fmt.Sprintf("Datum:                %s\n", dateString))
 	b.WriteString(fmt.Sprintf("Rechnungsart:         Reisekosten - %s\n", title))
 	b.WriteString(fmt.Sprintf("Abrechnungszeitraum:  %s - %s\n", periodStart, periodEnd))

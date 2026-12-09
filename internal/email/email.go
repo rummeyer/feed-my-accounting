@@ -109,7 +109,26 @@ type Attachment struct {
 	// Key is what the receipt is, whatever its file: an order's number, a mail's Message-ID —
 	// a PDF made anew from an HTML mail differs from the last, its receipt is the same.
 	Key string
+	// Known is what the receipt says, when its maker knows it — the travel expenses made here:
+	// filed so, without reading it. Nil: read, if it can be.
+	Known *Known
 }
+
+// Known is a receipt's content as its maker knows it.
+type Known struct {
+	Kind     string // which booking account it goes to: KindMileage and the others
+	Supplier string
+	Number   string
+	Date     time.Time
+	Gross    float64 // without VAT: a flat rate
+}
+
+// Kinds of receipts made here, one booking account each.
+const (
+	KindMileage = "travel-mileage" // Kilometergelderstattung
+	KindMeals   = "travel-meals"   // Verpflegungsmehraufwand
+	KindLodging = "travel-lodging" // Übernachtungspauschale
+)
 
 // SendPDFs mails a module's PDFs under "Deine PDF-Rechnungen von <vendor>", if there are any —
 // with a ledger, those not mailed before.

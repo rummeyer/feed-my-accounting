@@ -1,7 +1,9 @@
 package travelexpense
 
 import (
+	"strings"
 	"testing"
+	"time"
 
 	"feed-my-accounting/internal/email"
 )
@@ -28,5 +30,34 @@ func TestSendLeavesDoneAlone(t *testing.T) {
 	}
 	if err := Send(cfg, 2026, 12, r, true); err == nil {
 		t.Error("asked again: not sent")
+	}
+}
+
+// Each PDF made goes with what it says: its kind, number, day and total — filed so with
+// sevDesk's API, not read.
+func TestGenerateKnown(t *testing.T) {
+	cfg := Config{Employee: "Max Mustermann", Clients: []Client{{ID: "1", Name: "Muster GmbH", From: "Musterstadt", To: "Beispielstadt",
+		Reason: "Projekt", Distance: 30, Country: "DE", Province: "BW"}}}
+	r, err := Generate(cfg, 2026, 11)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []email.Attachment
+	cfg.Mail = email.MailConfig{Deliver: func(_ string, a email.Attachment) error { got = append(got, a); return nil }}
+	if err := Send(cfg, 2026, 11, r, false); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("%d sent", len(got))
+	}
+	totals := map[string]float64{email.KindMileage: r.MileageEUR, email.KindMeals: r.MealsEUR}
+	for _, a := range got {
+		k := a.Known
+		if k == nil || k.Supplier != "Max Mustermann" || k.Gross != totals[k.Kind] || k.Gross <= 0 || k.Date.Month() != time.November || k.Date.Year() != 2026 {
+			t.Fatalf("%s: %+v", a.Filename, k)
+		}
+		if !strings.HasPrefix(k.Number, "RK-2026-11-") {
+			t.Errorf("%s: number %s", a.Filename, k.Number)
+		}
 	}
 }
