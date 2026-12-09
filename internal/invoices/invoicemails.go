@@ -90,13 +90,28 @@ func invoicesIn(rule mailreceipts.Rule, messages []email.Message) []customerInvo
 				months[nr] = month
 			}
 		}
+		// A work log as a file of its own, whatever its name — attached by hand on sending, say —
+		// known by its first page; its number the one invoice's of the mail.
+		byContent := contentWorkLogs(rule, msg)
+		for _, wl := range byContent {
+			if wl.number != "" {
+				months[wl.number] = wl.month
+			}
+		}
 		found := false
-		for _, a := range msg.Attachments {
+		for i, a := range msg.Attachments {
 			if !strings.HasSuffix(strings.ToLower(a.Filename), ".pdf") {
 				continue
 			}
 			inv := customerInvoice{Customer: rule.Name, Date: msg.Date}
-			if month, nr, ok := workLogOf(a.Filename); ok {
+			if wl, ok := byContent[i]; ok {
+				if wl.number == "" {
+					InvoiceLog.Printf("%s: %q, %s: a work log, but not one invoice in the mail to go with: left out", rule.Name, msg.Subject, a.Filename)
+					continue
+				}
+				inv.Number, inv.WorkLog = wl.number, true
+				inv.File = email.Attachment{Filename: named(wl.month, wl.number, true), Data: a.Data}
+			} else if month, nr, ok := workLogOf(a.Filename); ok {
 				inv.Number, inv.WorkLog = nr, true
 				inv.File = email.Attachment{Filename: named(month, nr, true), Data: a.Data}
 			} else {
@@ -232,4 +247,43 @@ func RunInvoiceMails(cfg *config.Config) error {
 	now := time.Now()
 	this := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local)
 	return errors.Join(InvoiceMails(cfg, this.AddDate(0, -1, 0), true, nil), InvoiceMails(cfg, this, true, nil))
+}
+
+// contentWork is a work log known by its content: its month and its invoice's number.
+type contentWork struct{ month, number string }
+
+// contentWorkLogs are the mail's PDFs that are work logs by their first page and not by their
+// name, by their place among the attachments: each with the number of the mail's one invoice —
+// none if it has none, or several.
+func contentWorkLogs(rule mailreceipts.Rule, msg email.Message) map[int]contentWork {
+	logs := map[int]contentWork{}
+	numbers := map[string]bool{}
+	for i, a := range msg.Attachments {
+		if !strings.HasSuffix(strings.ToLower(a.Filename), ".pdf") {
+			continue
+		}
+		if _, _, ok := workLogOf(a.Filename); ok {
+			continue
+		}
+		if month, ok := workLogMonth(a.Data); ok {
+			logs[i] = contentWork{month: month}
+			continue
+		}
+		lower := strings.ToLower(a.Filename)
+		if strings.Contains(lower, "worklog") || strings.Contains(lower, "zeitnachweis") || !rule.Takes(a.Filename) {
+			continue
+		}
+		if nr := invoiceNumber(a.Filename, msg.Subject); nr != "" {
+			numbers[nr] = true
+		}
+	}
+	if len(numbers) == 1 {
+		for nr := range numbers {
+			for i, wl := range logs {
+				wl.number = nr
+				logs[i] = wl
+			}
+		}
+	}
+	return logs
 }

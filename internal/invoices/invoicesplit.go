@@ -51,6 +51,23 @@ func splitWorkLog(data []byte) (invoice, workLog []byte, month string, ok bool) 
 	return invoice, workLog, month, true
 }
 
+// workLogMonth is the month of a PDF that is a work log by its content — its first page begins
+// "Zeitnachweis 11/2026" — whatever its name: "11_2026". ok false for any other.
+func workLogMonth(data []byte) (month string, ok bool) {
+	r, err := pdf.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil || r.NumPage() < 1 {
+		return "", false
+	}
+	text, err := r.Page(1).GetPlainText(nil)
+	if err != nil {
+		return "", false
+	}
+	if m := workLogHead.FindStringSubmatch(strings.TrimSpace(text)); m != nil {
+		return fmt.Sprintf("%02s_%s", m[1], m[2]), true
+	}
+	return "", false
+}
+
 // readPDF reads a PDF for pdfcpu, leniently: sevDesk's are not always to the letter.
 func readPDF(data []byte) (*model.Context, error) {
 	conf := model.NewDefaultConfiguration()

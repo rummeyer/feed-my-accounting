@@ -39,6 +39,7 @@ import (
 	"feed-my-accounting/internal/logins"
 	mailreceipts "feed-my-accounting/internal/mailreceipts"
 	"feed-my-accounting/internal/pdfdoc"
+	"feed-my-accounting/internal/sevdesk"
 	travelexpense "feed-my-accounting/internal/travelexpense"
 	vodafone "feed-my-accounting/internal/vodafone"
 )
@@ -351,6 +352,10 @@ func HarvestConfig(cfg *config.Config) harvest.Config {
 	}
 	if cfg.FromTimesheet() {
 		hc.Entries = timesheetEntries(cfg)
+	}
+	// With sevDesk's API: the draft made and found there, the browser for the work log only.
+	if cfg.Accounting.Provider == config.ProviderSevdeskAPI && cfg.Accounting.Sevdesk.Token != "" {
+		hc.API = sevdesk.Drafter{Client: sevdesk.New(cfg.Accounting.Sevdesk.Token)}
 	}
 	return hc
 }

@@ -30,6 +30,23 @@ type Config struct {
 	// Entries, if set, are the month's bookings from elsewhere — Zeiten — instead of the Harvest
 	// API's: from and to the month's first and last day. No budgets then, nor Harvest's account.
 	Entries func(from, to time.Time) ([]Entry, error)
+	// API, if set, makes and finds the draft by sevDesk's API, no browser: the work log is then
+	// attached by hand on sending, the API attaching nothing to an invoice.
+	API Drafter
+}
+
+// Drafter is sevDesk's API as the invoice needs it.
+type Drafter interface {
+	// Find is the client's invoice for the period, nil if none: its number, and whether a draft.
+	Find(client string, from, to time.Time) (*APIInvoice, error)
+	// Create makes the draft for the report's hours.
+	Create(cfg SevDeskConfig, report *ReportData) (*APIInvoice, error)
+}
+
+// APIInvoice is an invoice as the API has it.
+type APIInvoice struct {
+	Number string
+	Draft  bool
 }
 
 // hoursPerWorkday are the hours a workday has at least.
@@ -74,6 +91,9 @@ func RunNew(cfg Config) (doc *pdfdoc.Document, created bool, err error) {
 	report, log, err := monthReport(cfg)
 	if err != nil {
 		return nil, false, err
+	}
+	if cfg.API != nil {
+		return runAPI(cfg, report, log)
 	}
 
 	ctx, cancel := browser.NewContext(browser.WithGermanLocale())
@@ -288,6 +308,21 @@ func CreateDraft(cfg Config, report *ReportData) error {
 	}
 	logger.Printf("Draft for %s: %.2f h, %s – %s", report.ClientName, report.TotalHours,
 		report.PeriodFrom.Format("02.01.2006"), report.PeriodTo.Format("02.01.2006"))
+	if cfg.API != nil {
+		if cfg.SkipExisting {
+			if existing, err := cfg.API.Find(report.ClientName, report.PeriodFrom, report.PeriodTo); err != nil {
+				return fmt.Errorf("checking sevDesk for an invoice there already, so none is made twice: %w", err)
+			} else if existing != nil {
+				return ErrAlreadyInvoiced
+			}
+		}
+		invoice, err := cfg.API.Create(cfg.SevDesk, report)
+		if err != nil {
+			return fmt.Errorf("creating sevDesk invoice: %w", err)
+		}
+		logger.Printf("Draft %s made by sevDesk's API", invoice.Number)
+		return nil
+	}
 
 	ctx, cancel := browser.NewContext(browser.WithGermanLocale())
 	defer cancel()

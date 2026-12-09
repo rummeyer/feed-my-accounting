@@ -422,7 +422,7 @@ writes the customer invoice.
 | Provider | State | Receipts | Customer invoice |
 |---|---|---|---|
 | **sevDesk** | In daily use | Mailed to sevDesk's Autobox | Drafted in sevDesk from Harvest; sevDesk sends it |
-| **sevDesk (API)** | New — needs sevDesk's Pro plan | Those read filed as draft vouchers by the API, the others mailed to the Autobox; recurring bookings — taxes and salaries — from the bank | As with sevDesk |
+| **sevDesk (API)** | New — needs sevDesk's Pro plan | Those read filed as draft vouchers by the API, the others mailed to the Autobox; recurring bookings — taxes and salaries — from the bank | Drafted by the API, no login; the work log attached by hand on sending |
 | **DATEV (E-Mail)** | Ready — new in 2.0, no approval by DATEV needed | Mailed to the client's address for *Rechnungseingang* at Belege online | Written here, mailed to the customer and to the address for *Rechnungsausgang* |
 | **DATEV (API)** | **Experimental** — tried in DATEV's sandbox only, hidden unless switched on | Uploaded by DATEV's API | Written here, uploaded by the API |
 
@@ -452,6 +452,15 @@ it reads — Vodafone's, Apple's, Amazon's, Anthropic's, STRATO's, a tax adviser
 layout — are filed as draft vouchers on the booking account set with each source on *Receipts*,
 the PDF attached. Both of sevDesk's bookkeeping systems: on 2.0 by DATEV's account and tax rule,
 on 1.0 by the category with the account's number, or its name.
+
+**The customer invoice** is drafted by the API too — no browser, no login: the client's last
+invoice is the template (address, texts with the order number, contact person, payment, tax), the
+article's position takes the month's hours, the service period is the month, the date today and
+the number the next of sevDesk's number range, as its own page gives a draft. sevDesk counts on
+when the invoice is issued, so a draft deleted leaves no gap. The client's first invoice is
+written by hand. The API attaches nothing to an invoice: the work log, offered for download and
+filed, is attached on sending it from sevDesk — and the copy of the sent invoice takes it apart
+again, whether it comes in one PDF with the invoice or as a file of its own, whatever its name.
 
 **Recurring bookings** (*Receipts › Recurring bookings*, job
 `bank-bookings`): debits without an invoice — VAT, wage tax, corporate tax, trade tax, social

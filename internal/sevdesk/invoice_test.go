@@ -1,0 +1,89 @@
+package sevdesk
+
+import (
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+// fakeInvoices answers as sevDesk does for a customer invoice: a contact, its invoices, the
+// number range and an article; the draft saved kept.
+type fakeInvoices struct{ saved string }
+
+func (f *fakeInvoices) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	switch {
+	case r.URL.Path == "/Contact":
+		_, _ = io.WriteString(w, `{"objects":[{"id":"7","name":"Muster  GmbH"},{"id":"8","name":"Muster GmbH & Co. KG"}]}`)
+	case r.URL.Path == "/Invoice" && r.URL.Query().Get("contact[id]") == "7":
+		_, _ = io.WriteString(w, `{"objects":[
+			{"id":"101","invoiceNumber":"0102","status":"1000","invoiceType":"RE","invoiceDate":"2026-10-30T00:00:00+01:00","deliveryDate":"2026-10-01T00:00:00+02:00","deliveryDateUntil":"2026-10-31T00:00:00+01:00"},
+			{"id":"99","invoiceNumber":"0101","status":"1000","invoiceType":"SR","invoiceDate":"2026-11-02T00:00:00+01:00"},
+			{"id":"102","invoiceNumber":"0103","status":"200","invoiceType":"RE","invoiceDate":"2026-11-30T00:00:00+01:00","deliveryDate":"2026-11-01T00:00:00+01:00","deliveryDateUntil":"2026-11-30T00:00:00+01:00"}]}`)
+	case r.URL.Path == "/Invoice/102":
+		_, _ = io.WriteString(w, `{"objects":[{"id":"102","invoiceNumber":"0103","header":"Rechnungs Nr. 0103","address":"Muster GmbH\nMusterweg 1\n12345 Musterstadt",
+			"footText":"<p>Bestellung Nr. [%REFNUMMER%]</p>","customerInternalNote":"4500000001","contactPerson":{"id":"5","objectName":"SevUser"},
+			"paymentMethod":{"id":"6","objectName":"PaymentMethod"},"timeToPay":"14","taxType":"default","currency":"EUR","showNet":"1","sumGross":"999","status":"200"}]}`)
+	case r.URL.Path == "/SevSequence/Factory/getByType":
+		_, _ = io.WriteString(w, `{"objects":{"format":"0%NUMBER","nextSequence":"104"}}`)
+	case r.URL.Path == "/Part":
+		_, _ = io.WriteString(w, `{"objects":[{"id":"55","partNumber":"0102","name":"Beratung","text":"Abrechnung in Stunden","price":"120","taxRate":"19","unity":{"id":"9"}}]}`)
+	case r.URL.Path == "/Invoice/Factory/saveInvoice":
+		data, _ := io.ReadAll(r.Body)
+		f.saved = string(data)
+		w.WriteHeader(http.StatusCreated)
+		_, _ = io.WriteString(w, `{"objects":{"invoice":{"id":"103","invoiceNumber":"0104","status":"100"}}}`)
+	default:
+		w.WriteHeader(http.StatusNotFound)
+	}
+}
+
+func TestInvoiceDraft(t *testing.T) {
+	fake := &fakeInvoices{}
+	server := httptest.NewServer(fake)
+	defer server.Close()
+	client := &Client{Token: "secret-token", Base: server.URL, HTTP: server.Client()}
+	from := time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local)
+	to := time.Date(2026, 12, 31, 0, 0, 0, 0, time.Local)
+
+	// December: none yet; November's the open one; the cancellation is no invoice of a month.
+	if got, err := client.InvoiceFor("muster gmbh", from, to); err != nil || got != nil {
+		t.Fatalf("December: %+v, %v", got, err)
+	}
+	nov, err := client.InvoiceFor("Muster GmbH", from.AddDate(0, -1, 0), from.AddDate(0, 0, -1))
+	if err != nil || nov == nil || nov.Number != "0103" || nov.Draft() {
+		t.Fatalf("November: %+v, %v", nov, err)
+	}
+	if _, err := client.InvoiceFor("Muster", from, to); err == nil {
+		t.Error("a client by part of its name taken")
+	}
+
+	got, err := client.CreateInvoiceDraft(InvoiceSpec{Client: "Muster GmbH", ArticleNo: "0102", Hours: 80.5, From: from, To: to,
+		Reference: "4500000002", Date: time.Date(2026, 12, 31, 0, 0, 0, 0, time.Local)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Number != "0104" || !got.Draft() {
+		t.Errorf("draft %+v", got)
+	}
+	for _, want := range []string{
+		`"invoiceNumber":"0104"`, `"header":"Rechnungs Nr. 0104"`, `"status":100`, `"invoiceType":"RE"`,
+		`"contact":{"id":"7","objectName":"Contact"}`, `"invoiceDate":"31.12.2026"`, `"deliveryDate":"01.12.2026"`, `"deliveryDateUntil":"31.12.2026"`,
+		`"customerInternalNote":"4500000002"`, `"footText":"\u003cp\u003eBestellung Nr. [%REFNUMMER%]\u003c/p\u003e"`,
+		`"contactPerson":{"id":"5","objectName":"SevUser"}`, `"timeToPay":"14"`, `"address":"Muster GmbH\nMusterweg 1\n12345 Musterstadt"`,
+		`"part":{"id":"55","objectName":"Part"}`, `"quantity":80.5`, `"price":120`, `"taxRate":19`, `"name":"Beratung"`,
+		`"invoicePosDelete":null,"discountSave":null,"discountDelete":null`,
+	} {
+		if !strings.Contains(fake.saved, want) {
+			t.Errorf("draft without %s:\n%s", want, fake.saved)
+		}
+	}
+	// The last one's sums and state are not taken over.
+	for _, not := range []string{`"sumGross"`, `"status":"200"`, `"id":"102"`} {
+		if strings.Contains(fake.saved, not) {
+			t.Errorf("draft with %s", not)
+		}
+	}
+}

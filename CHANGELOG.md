@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The customer invoice by sevDesk's API** (with sevDesk (API)): the draft made and found by
+  the API, no browser and no login — the client's last invoice its template, the article's
+  position with the month's hours, the service period, today's date and the next number of
+  sevDesk's number range, as its page gives a draft. The work log is no longer attached — the
+  API cannot —: attach it on sending from sevDesk.
+- **Invoice copies**: a work log as a file of its own is known by its first page
+  ("Zeitnachweis 11/2026"), whatever its name, and stored with the mail's one invoice — as one
+  in the invoice's PDF is taken apart.
+
 - **Recurring bookings** (sevDesk (API) only, on *Receipts*; job `bank-bookings`), taxes and salaries from the bank:
   the bank's open transactions of the last 45 days that a rule fits — words in payee or purpose
   on a booking account, the usual ones (VAT, wage tax, corporate tax, capital gains tax, trade

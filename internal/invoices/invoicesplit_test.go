@@ -98,3 +98,26 @@ func TestInvoicesInTakesTheWorkLogApart(t *testing.T) {
 		t.Errorf("with the work log attached: %d files", len(got))
 	}
 }
+
+// Invoice and work log as two files, the work log under a name of any kind — attached by hand on
+// sending: known by its first page, numbered by the mail's one invoice, its month its own.
+func TestInvoicesInWorkLogOfItsOwn(t *testing.T) {
+	rule := mailreceipts.Rule{Name: "Acme GmbH", From: "sevdesk.de", Subject: "Kopie von Rechnung"}
+	msg := email.Message{MessageID: "d", Subject: "Kopie von Rechnung Nr. 0206", Date: time.Date(2027, 2, 1, 9, 0, 0, 0, time.Local),
+		Attachments: []email.Attachment{
+			{Filename: "Leistungsnachweis Januar.pdf", Data: combinedPDF(t, "Zeitnachweis 01/2027", "Seite 2")},
+			{Filename: "0206.pdf", Data: combinedPDF(t, "Rechnung Nr. 0206")},
+		}}
+	got := invoicesIn(rule, []email.Message{msg})
+	if len(got) != 2 || got[0].File.Filename != "01_2027_Rechnung_0206_Zeitnachweis.pdf" || !got[0].WorkLog ||
+		got[1].File.Filename != "01_2027_Rechnung_0206.pdf" || got[1].WorkLog {
+		t.Fatalf("got %+v", got)
+	}
+	// Two invoices in the mail: which the work log goes with is not known — it is left out.
+	msg.Attachments = append(msg.Attachments, email.Attachment{Filename: "0207.pdf", Data: combinedPDF(t, "Rechnung Nr. 0207")})
+	for _, inv := range invoicesIn(rule, []email.Message{msg}) {
+		if inv.WorkLog {
+			t.Errorf("a work log taken with two invoices: %s", inv.File.Filename)
+		}
+	}
+}
