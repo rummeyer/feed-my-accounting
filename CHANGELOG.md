@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Taxes and salaries from the bank** (sevDesk (API) only, on *Receipts*; job `bank-bookings`):
+- **Recurring bookings** (sevDesk (API) only, on *Receipts*; job `bank-bookings`), taxes and salaries from the bank:
   the bank's open transactions of the last 45 days that a rule fits — words in payee or purpose
   on a booking account, the usual ones (VAT, wage tax, corporate tax, capital gains tax, trade
   tax, social insurance, salaries) one press away — are booked in sevDesk as by hand: a voucher

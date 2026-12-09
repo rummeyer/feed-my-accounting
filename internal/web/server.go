@@ -1672,7 +1672,7 @@ func (s *server) bankBook(w http.ResponseWriter, _ *http.Request) {
 		fail(w, http.StatusInternalServerError, err)
 		return
 	}
-	s.start(w, "bank-bookings", "Steuern und Gehälter vom Konto in sevDesk buchen", func() ([]jobs.File, error) {
+	s.start(w, "bank-bookings", "Wiederkehrende Buchungen in sevDesk anlegen", func() ([]jobs.File, error) {
 		return nil, sevdesk.RunBank(cfg)
 	})
 }

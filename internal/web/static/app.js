@@ -367,7 +367,7 @@ document.addEventListener('click', async (ev) => {
 // the page's language. The rules' names are the person's own, as they are.
 const SOURCE_NAMES = { Reisekosten: T('Reisekosten', 'Travel expenses'), Kundenrechnung: T('Kundenrechnung', 'Customer invoice') };
 const sourceName = (source) => SOURCE_NAMES[source] ?? source;
-const SHORT = { 'travel-expense': T('Reisekosten', 'Travel'), 'amazon-invoice': 'Amazon', 'anthropic-invoice': 'Anthropic', 'apple-invoice': 'Apple', 'vodafone-invoice': 'Vodafone', 'harvest-invoice': T('Kundenrechnung', 'Invoice'), 'mail-receipts': T('Weitere Rechnungen', 'Further invoices'), 'invoice-mails': T('Kundenrechnungen', 'Invoices'), 'bank-bookings': T('Steuern vom Konto', 'Bank bookings') };
+const SHORT = { 'travel-expense': T('Reisekosten', 'Travel'), 'amazon-invoice': 'Amazon', 'anthropic-invoice': 'Anthropic', 'apple-invoice': 'Apple', 'vodafone-invoice': 'Vodafone', 'harvest-invoice': T('Kundenrechnung', 'Invoice'), 'mail-receipts': T('Weitere Rechnungen', 'Further invoices'), 'invoice-mails': T('Kundenrechnungen', 'Invoices'), 'bank-bookings': T('Wiederkehrende Buchungen', 'Recurring bookings') };
 
 /** "nächster Lauf: Vodafone · Sa., 21.11. 07:30", from the schedule. */
 function nextText(next) {
@@ -403,7 +403,7 @@ const TITLES = [
   [/^Apple-Rechnungen abholen/, 'Fetch Apple invoices'],
   [/^Vodafone-Rechnungen abholen/, 'Fetch Vodafone invoices'],
   [/^Weitere Rechnungen abholen/, 'Fetch further invoices'],
-  [/^Steuern und Gehälter vom Konto in sevDesk buchen/, 'Book taxes and salaries from the bank in sevDesk'],
+  [/^Wiederkehrende Buchungen in sevDesk anlegen/, 'Create recurring bookings in sevDesk'],
   [/^Neue Absender suchen/, 'Look for new senders'],
   [/^Weitere Rechnungen (\S+) ansehen/, 'Further invoices $1, view'],
   [/^Weitere Rechnungen (\S+) senden/, 'Further invoices $1, send'],

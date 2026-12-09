@@ -336,7 +336,7 @@ var ScheduledJobs = map[string]scheduledJob{
 	"vodafone-invoice": {"Vodafone-Rechnungen abholen", noFiles(modules.RunVodafoneInvoice)},
 	"mail-receipts":    {"Weitere Rechnungen abholen", noFiles(modules.RunMailReceipts)},
 	"invoice-mails":    {"Kundenrechnungen aus dem Postfach ablegen", noFiles(invoices.RunInvoiceMails)},
-	"bank-bookings":    {"Steuern und Gehälter vom Konto in sevDesk buchen", noFiles(sevdesk.RunBank)},
+	"bank-bookings":    {"Wiederkehrende Buchungen in sevDesk anlegen", noFiles(sevdesk.RunBank)},
 	"harvest-invoice": {"Kundenrechnung Entwurf (laufender Monat)", func(cfg *config.Config) ([]File, error) {
 		now := time.Now()
 		// Said on the closing: no customer invoice this month — no draft made.

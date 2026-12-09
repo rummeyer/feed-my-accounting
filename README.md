@@ -422,7 +422,7 @@ writes the customer invoice.
 | Provider | State | Receipts | Customer invoice |
 |---|---|---|---|
 | **sevDesk** | In daily use | Mailed to sevDesk's Autobox | Drafted in sevDesk from Harvest; sevDesk sends it |
-| **sevDesk (API)** | New — needs sevDesk's Pro plan | Those read filed as draft vouchers by the API, the others mailed to the Autobox; taxes and salaries booked from the bank | As with sevDesk |
+| **sevDesk (API)** | New — needs sevDesk's Pro plan | Those read filed as draft vouchers by the API, the others mailed to the Autobox; recurring bookings — taxes and salaries — from the bank | As with sevDesk |
 | **DATEV (E-Mail)** | Ready — new in 2.0, no approval by DATEV needed | Mailed to the client's address for *Rechnungseingang* at Belege online | Written here, mailed to the customer and to the address for *Rechnungsausgang* |
 | **DATEV (API)** | **Experimental** — tried in DATEV's sandbox only, hidden unless switched on | Uploaded by DATEV's API | Written here, uploaded by the API |
 
@@ -453,7 +453,7 @@ layout — are filed as draft vouchers on the booking account set with each sour
 the PDF attached. Both of sevDesk's bookkeeping systems: on 2.0 by DATEV's account and tax rule,
 on 1.0 by the category with the account's number, or its name.
 
-**Taxes and salaries from the bank** (*Receipts › Taxes and salaries from the bank*, job
+**Recurring bookings** (*Receipts › Recurring bookings*, job
 `bank-bookings`): debits without an invoice — VAT, wage tax, corporate tax, trade tax, social
 insurance, salaries — are booked as by hand. Each open transaction of the last 45 days whose payee
 or purpose has one of a rule's words gets a voucher without PDF on the rule's account, at 0 %,
