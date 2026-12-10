@@ -477,6 +477,10 @@ sevDesk reads nothing sent by its API — a voucher uploaded without its figures
 what fma cannot read itself, an upload by hand say, and what has no account set, still goes to
 the Autobox.
 
+Each voucher carries its due day (*Fälligkeit*) as the receipt names it — Apple's
+*Fälligkeitsdatum*, the tax adviser's *Fälligkeitstag*, the day Vodafone debits it — else the
+receipt's own day: Amazon's and Anthropic's, paid already, Strato's, the travel expenses.
+
 A receipt whose source has an account but that fma could not read — a layout it does not know
 yet, as Vodafone's new mobile invoice in December 2026, or sums not adding up — is mailed to the
 Autobox all the same, and shown with ⚠ beneath its box's last run on *Receipts*: to be checked in

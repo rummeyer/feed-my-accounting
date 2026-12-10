@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Autobox. ⚠ with its name beneath the box's last run on *Receipts*, until it is booked or
   marked *done*.
 
+- **Vouchers booked by sevDesk's API carry their due day**: as the receipt names it — Apple's
+  *Fälligkeitsdatum*, the tax adviser's *Fälligkeitstag*, the day Vodafone debits it — else the
+  receipt's own day.
+
 ### Changed
 
 - **The log says how the receipts reach the books** under `[books-transfer]` — *booked as a

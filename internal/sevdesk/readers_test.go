@@ -20,7 +20,7 @@ func TestReadText(t *testing.T) {
 		{"Apple Store", "Rechnung\nApple Distribution International Ltd.\nRechnungsnummer:  \n \nUA10000001\nRechnungsdatum: \n \n27.10.2026\nNetto\nMwSt.\nMwSt.-Satz\n83,19\n15,81\n19,00 %\nGesamtpreis (inkl. MwSt.)\n    \nEUR\n \n 99,00\nPage 1 of 1",
 			Receipt{Supplier: appleSupplier, Number: "UA10000001", Date: date(2026, 10, 27), Net: 83.19, Tax: 15.81, Gross: 99, Rate: 19}},
 		{"Anthropic Ireland", "Receipt\nInvoice number\nAAAA0000 00000001\nReceipt number\n1\nDate paid\nDecember 5, 2026\nAnthropic Ireland, Limited\nDublin\nClaude Max\n1\n€90.00\n0%\n€90.00\nSubtotal\n€61.40\nTotal\n€61.40\nAmount paid\n€61.40",
-			Receipt{Supplier: "Anthropic Ireland, Limited", Number: "AAAA0000 00000001", Date: time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC), Net: 61.4, Gross: 61.4, Rule: RuleReverseEU}},
+			Receipt{Supplier: "Anthropic Ireland, Limited", Number: "AAAA0000 00000001", Date: time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC), Net: 61.4, Gross: 61.4, Rule: RuleReverseEU, Due: date(2026, 12, 5)}},
 		{"Anthropic, PBC", "Invoice\nInvoice number\nAAAA0000\x000007\nDate of issue\nAugust 11, 2026\nDate due\nAugust 11, 2026\nAnthropic, PBC\n \nPrepaid extra usage\n1\n€1,170.00\n0%\n€1,170.00\n\u00a0\nSubtotal\n€1,170.00\nTotal\n€1,170.00\nAmount due",
 			Receipt{Supplier: "Anthropic, PBC", Number: "AAAA0000 0007", Date: time.Date(2026, 8, 11, 0, 0, 0, 0, time.UTC), Net: 1170, Gross: 1170, Rule: RuleTaxFree}},
 		{"Amazon in Germany", "Rechnung\nUSt.\u00a0%\n \nZwischensumme\n(ohne\u00a0USt.)\nUSt.\n19%\n42,30 €\n8,04 €\nUSt. Gesamt\n42,30 €\n8,04 €\nGesamtpreis\n50,34 €\nRechnungsdetails\nVerkauft von \nMuster Handel GmbH \nUSt-IDNr. DE000000000\nRechnungsdatum \n/Lieferdatum\n19 Oktober 2026\nRechnungsnummer\nDE0000AAAA\nwww.amazon.de/contact-us",
@@ -37,7 +37,13 @@ func TestReadText(t *testing.T) {
 		if got.Date.Format("2006-01-02") != c.want.Date.Format("2006-01-02") {
 			t.Errorf("%s: date %v, want %v", c.name, got.Date, c.want.Date)
 		}
-		got.Date, c.want.Date = time.Time{}, time.Time{}
+		if c.want.Due.IsZero() {
+			c.want.Due = c.want.Date // none named: the receipt's own day
+		}
+		if got.Due.Format("2006-01-02") != c.want.Due.Format("2006-01-02") {
+			t.Errorf("%s: due %v, want %v", c.name, got.Due, c.want.Due)
+		}
+		got.Date, c.want.Date, got.Due, c.want.Due = time.Time{}, time.Time{}, time.Time{}, time.Time{}
 		if got != c.want {
 			t.Errorf("%s:\n got %+v\nwant %+v", c.name, got, c.want)
 		}
@@ -61,3 +67,25 @@ func TestReadTextNot(t *testing.T) {
 }
 
 func date(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.Local) }
+
+// The due day as the receipts say it; made up around their wording.
+func TestDue(t *testing.T) {
+	issued := date(2026, 11, 9)
+	for _, c := range []struct {
+		text string
+		want time.Time
+	}{
+		{"Rechnungsdatum: 27.10.2026 Fälligkeitsdatum: \n \n27.11.2026", date(2026, 11, 27)},
+		{"Per SEPA-Lastschrift wird der Rechnungsbetrag zum Fälligkeitstag 18.11.2026 abgebucht.", date(2026, 11, 18)},
+		{"Den zu zahlenden Betrag buchen wir am 17.11.2026 von Ihrem Konto ab", date(2026, 11, 17)},
+		{"Der Betrag von 44,98 € wird am 20.11.2026 von dem Konto eingezogen.", date(2026, 11, 20)},
+		{"Auftraggeber\nMax Mustermann\nBezahlt \n \nZahlungsreferenznummer", issued},
+		{"Receipt\nDate paid\nNovember 9, 2026", issued},
+		{"Der Rechnungsbetrag wird entsprechend der Prenotification abgebucht.", issued}, // none named
+		{"Fälligkeitsdatum: 01.11.2026", issued},                                         // before the receipt itself: not taken
+	} {
+		if got := due(c.text, issued); !got.Equal(c.want) {
+			t.Errorf("%q: due %v, want %v", c.text, got, c.want)
+		}
+	}
+}

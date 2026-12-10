@@ -20,8 +20,9 @@ type Receipt struct {
 	Net      float64
 	Tax      float64
 	Gross    float64
-	Rate     int    // the VAT rate in per cent
-	Rule     string // sevDesk's tax rule, when not the ordinary one: RuleIntraEU and the like
+	Rate     int       // the VAT rate in per cent
+	Rule     string    // sevDesk's tax rule, when not the ordinary one: RuleIntraEU and the like
+	Due      time.Time // when it is paid: the day it names — the debit's, say — else its own
 }
 
 // Kinds of receipts read, one booking account each.

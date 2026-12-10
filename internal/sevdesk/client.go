@@ -244,13 +244,20 @@ func (c *Client) Filed(description string) (bool, error) {
 // Voucher books a receipt as an open voucher on the account — not a draft: its figures are
 // read and checked, or known — the uploaded file attached. sevDesk links it to its payment.
 func (c *Client) Voucher(r Receipt, account Account, file, comment string) error {
-	_, err := c.saveVoucher(map[string]any{
+	head := map[string]any{
 		"voucherDate":  r.Date.Format("02.01.2006"),
 		"supplierName": r.Supplier,
 		"description":  r.Number,
 		"status":       100,
 		"creditDebit":  "C",
-	}, r.Rate, r.Net, r.Gross, account, comment, file)
+	}
+	// sevDesk's "Fälligkeit": the day the receipt names, else its own — the travel expenses', say.
+	due := r.Due
+	if due.IsZero() {
+		due = r.Date
+	}
+	head["paymentDeadline"] = due.Format("02.01.2006")
+	_, err := c.saveVoucher(head, r.Rate, r.Net, r.Gross, account, comment, file)
 	return err
 }
 

@@ -29,6 +29,7 @@ func ReadText(text string) (Receipt, bool) {
 	text = strings.NewReplacer("\u00a0", " ", "\x00", " ").Replace(text)
 	for _, read := range readers {
 		if r, ok := read(text); ok {
+			r.Due = due(text, r.Date)
 			return r, true
 		}
 	}
@@ -245,4 +246,21 @@ func longDate(s string) time.Time {
 		return time.Time{}
 	}
 	return time.Date(y, m, d, 0, 0, 0, 0, time.Local)
+}
+
+// dueDay is the day a receipt is paid, as the receipts say it (10.12.2026): Apple's
+// "Fälligkeitsdatum: 27.10.2026", the tax adviser's "zum Fälligkeitstag 18.11.2026 abgebucht",
+// Vodafone's mobile "buchen wir am 17.12.2026" and cable "wird am 20.11.2026 von dem Konto …
+// eingezogen".
+var dueDay = regexp.MustCompile(`(?:Fälligkeitsdatum:?|Fälligkeitstag|fällig am|zahlbar bis(?: zum)?|buchen wir am|wird am)\s*(\d\d\.\d\d\.\d{4})`)
+
+// due is when a receipt is paid: the day it names, not before its own; else its own day —
+// Amazon's and Anthropic's, paid already, or Strato's, debited "entsprechend der Prenotification".
+func due(text string, date time.Time) time.Time {
+	if m := dueDay.FindStringSubmatch(text); m != nil {
+		if d := day(m[1]); !d.IsZero() && !d.Before(date) {
+			return d
+		}
+	}
+	return date
 }
