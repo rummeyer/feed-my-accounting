@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-10
+
+### Changed
+
+- **Time tracking opens on the week to book**: from today on, the first week not locked yet —
+  this week as before, the next one once it is locked.
+- **A locked week shows a padlock** on each of its days, at the top right beside the day.
+- The time tracking choice under Settings reads *Zeiterfassung (integriert)* (*Time tracking
+  (built in)*).
+- The icon has rounded corners: in the favicons, on the website and in the README.
+
 ## [2.2.0] - 2026-12-09
 
 ### Added
