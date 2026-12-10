@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sevDesk buchen?*, or *… an die sevDesk-Autobox senden?*, *… an DATEV senden?* — the same for
   the travel expenses and a receipt uploaded.
 
+## [2.3.2] - 2026-12-10
+
+### Fixed
+
+- **Vodafone's mobile invoice booked by sevDesk's API again**: since December 2026 it comes in a
+  new layout, which was not read, so it went to the Autobox instead.
+- **Vodafone's file names capitalised again**: *…_Vodafone_Mobilfunk.pdf*, not *…_mobilfunk.pdf*.
+
 ## [2.3.1] - 2026-12-10
 
 ### Fixed
