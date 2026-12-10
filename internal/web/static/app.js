@@ -927,10 +927,10 @@ const GRIDS = {
 const SHADES = { '#': 1, '+': 0.55, '.': 0.28 };
 
 // Markers in a corner, solid, as their width and height and rectangles x y width height: the moon
-// on a day away, 8 × 8; the padlock on a day of a locked week, 7 × 10, its keyhole left out.
+// on a day away, 8 × 8; the padlock on a day of a locked week, 8 × 12, its keyhole left out.
 const SMALL = {
   moon: [8, 8, [[2, 0, 4, 1], [1, 1, 3, 1], [0, 2, 3, 4], [1, 6, 3, 1], [2, 7, 4, 1], [6, 6, 1, 1]]],
-  lock: [7, 10, [[2, 0, 3, 1], [1, 1, 1, 3], [5, 1, 1, 3], [0, 4, 7, 2], [0, 6, 3, 2], [4, 6, 3, 2], [0, 8, 7, 2]]],
+  lock: [8, 12, [[2, 0, 4, 1], [1, 1, 1, 4], [6, 1, 1, 4], [0, 5, 8, 2], [0, 7, 3, 2], [5, 7, 3, 2], [0, 9, 8, 3]]],
 };
 
 /** A pixel icon, its meaning as its title: meal, car, bed and plane of GRIDS, or moon and lock of SMALL. */
