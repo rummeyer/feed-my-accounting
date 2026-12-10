@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **No login gate for Amazon and Vodafone any more**: their *Send* buttons work at any time and
+  the schedule runs them as set. Both keep their login in a browser profile, so a run signs in
+  anew only when it has run out.
+
 ## [2.3.1] - 2026-12-10
 
 ### Fixed

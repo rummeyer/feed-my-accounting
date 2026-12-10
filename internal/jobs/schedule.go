@@ -18,7 +18,6 @@ import (
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/invoices"
 	"feed-my-accounting/internal/ledger"
-	"feed-my-accounting/internal/logins"
 	"feed-my-accounting/internal/modules"
 	"feed-my-accounting/internal/pdfdoc"
 	"feed-my-accounting/internal/sevdesk"
@@ -438,103 +437,17 @@ var errModuleOff = errors.New("switched off (Einstellungen › Funktionen)")
 
 var errAPIOnly = errors.New("only with sevDesk (API) (Einstellungen › Buchhaltung)")
 
-// gatedJobs are the scheduled jobs that log in to a site the login gate holds, by that site.
-var GatedJobs = map[string]string{"amazon-invoice": "amazon", "vodafone-invoice": "vodafone"}
-
-// runTimes are the next n times after from that the job runs on spec: those the login gate
-// would hold back skipped — within 28 days of the last login noted, or of a run before it in
-// the list — never started to fail.
+// runTimes are the next n times after from that the job runs on spec.
 func RunTimes(cfg *config.Config, job string, spec *cronSpec, from time.Time, n int) []time.Time {
-	site, gated := GatedJobs[job]
-	var last time.Time
-	if gated {
-		last, _ = logins.LastLogin(cfg, site)
-	}
 	var out []time.Time
 	for t := from; len(out) < n; {
 		if t = spec.next(t); t.IsZero() {
 			break
 		}
-		if gated && !last.IsZero() && t.Before(logins.AllowedFrom(last)) {
-			continue
-		}
 		out = append(out, t)
-		if gated {
-			last = t
-		}
 	}
 	return out
 }
-
-// nextScheduledLogin is the schedule's next run after now that logs in to site, whether or
-// not the gate lets it; zero if none is scheduled.
-func nextScheduledLogin(cfg *config.Config, site string, now time.Time) time.Time {
-	var at time.Time
-	for _, e := range cfg.Schedule {
-		if GatedJobs[e.Job] != site || !e.Enabled {
-			continue
-		}
-		spec, err := ScheduleSpec(cfg, e.Cron)
-		if err != nil {
-			continue
-		}
-		if t := spec.next(now); !t.IsZero() && (at.IsZero() || t.Before(at)) {
-			at = t
-		}
-	}
-	return at
-}
-
-// scheduledLoginRun is the run the schedule will make next that logs in to site, those the
-// gate holds back skipped; zero if none is scheduled.
-func ScheduledLoginRun(cfg *config.Config, site string, now time.Time) time.Time {
-	var at time.Time
-	for _, e := range cfg.Schedule {
-		if GatedJobs[e.Job] != site || !e.Enabled {
-			continue
-		}
-		spec, err := ScheduleSpec(cfg, e.Cron)
-		if err != nil {
-			continue
-		}
-		if times := RunTimes(cfg, e.Job, spec, now, 1); len(times) > 0 && (at.IsZero() || times[0].Before(at)) {
-			at = times[0]
-		}
-	}
-	return at
-}
-
-// manualGate holds a login by hand to site back as loginGate does, and also where it would
-// make the schedule's next run skip: logged in by hand on the 19th, say, with last month's
-// invoice as this one's is not there yet, the run on the 21st would be held back, and this
-// month's invoice never fetched. The schedule has the say: with it on, nothing by hand.
-func ManualGate(cfg *config.Config, site string, now time.Time) error {
-	if cfg.LoginTest {
-		return nil
-	}
-	if err := logins.LoginGate(cfg, site, now); err != nil {
-		return err
-	}
-	if next := nextScheduledLogin(cfg, site, now); !next.IsZero() && next.Before(logins.AllowedFrom(now)) {
-		return scheduledError{site, next}
-	}
-	return nil
-}
-
-// scheduledError is a login by hand held back for the schedule's next run.
-type scheduledError struct {
-	site string
-	next time.Time
-}
-
-// Error says when the schedule logs in, and why a login now is held back.
-func (e scheduledError) Error() string {
-	return fmt.Sprintf("%s: the schedule logs in on %s — a login now would make it skip, once a month only; switch its schedule off to run by hand",
-		logins.SiteName(e.site), e.next.Format("02.01.2006 15:04"))
-}
-
-// Unwrap makes a scheduledError an errGated for errors.Is.
-func (e scheduledError) Unwrap() error { return logins.ErrGated }
 
 // nextRun is the schedule's next run after now: its job and when; nil if nothing is scheduled.
 func NextRun(cfg *config.Config, now time.Time) map[string]string {

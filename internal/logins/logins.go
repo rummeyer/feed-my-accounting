@@ -1,9 +1,7 @@
 package logins
 
 import (
-	"errors"
 	"feed-my-accounting/internal/jsonfile"
-	"fmt"
 	"log"
 	"path/filepath"
 	"sync"
@@ -13,42 +11,14 @@ import (
 	"feed-my-accounting/internal/config"
 )
 
-// The login gate: a site whose bot check takes a run's logins for an attacker — Vodafone reset
-// the password after three on three days, and blocked the address after a day of tries with it
-// (13.–17.11.2026) — is logged into once in 28 days at the most: once a month, February's too.
-// Each login is noted beside the configuration, in feed-my-accounting-logins.json.
+// Each login to Amazon and Vodafone is noted beside the configuration, in
+// feed-my-accounting-logins.json: the last sign-in shown on Receipts. No gate holds a login
+// back any more (10.12.2026): both keep their login in a browser profile, so a run signs in
+// anew only when it has run out.
 
 const loginsFile = "feed-my-accounting-logins.json"
 
-// gapDays is how many days after a login another is held back, counted in days, not hours:
-// the books closed on the 31st of January in the evening, February's 28th in the morning is
-// 28 days on all the same.
-const gapDays = 28
-
-// allowedFrom is when a login after one at last is allowed: the start of the day gapDays on.
-func AllowedFrom(last time.Time) time.Time {
-	return time.Date(last.Year(), last.Month(), last.Day()+gapDays, 0, 0, 0, 0, last.Location())
-}
-
 var loginsMu sync.Mutex
-
-// errGated is a login held back by the gate: run anyway only when someone says so.
-var ErrGated = errors.New("login gate")
-
-// gatedError says when the last login was, and why another is held back.
-type gatedError struct {
-	site string
-	last time.Time
-}
-
-// Error says when the gate opens again, and why it is shut.
-func (e gatedError) Error() string {
-	return fmt.Sprintf("%s: logged in already on %s — once a month only, the next from %s; another login this soon risks the account being blocked",
-		SiteName(e.site), e.last.Format("02.01.2006 15:04"), AllowedFrom(e.last).Format("02.01.2006"))
-}
-
-// Unwrap makes a gatedError an errGated for errors.Is.
-func (e gatedError) Unwrap() error { return ErrGated }
 
 // siteName is a site as the messages name it: vodafone, Vodafone.
 func SiteName(site string) string {
@@ -87,23 +57,6 @@ func LastLogin(cfg *config.Config, site string) (time.Time, bool) {
 		return time.Time{}, false
 	}
 	return times[len(times)-1], true
-}
-
-// loginGate holds a login to site back within 28 days of the last.
-func LoginGate(cfg *config.Config, site string, now time.Time) error {
-	last, ok := LastLogin(cfg, site)
-	if ok && now.Before(AllowedFrom(last)) {
-		return gatedError{site, last}
-	}
-	return nil
-}
-
-// nextLogin is when the gate lets a login to site through again; zero if it does now.
-func NextLogin(cfg *config.Config, site string, now time.Time) time.Time {
-	if last, ok := LastLogin(cfg, site); ok && now.Before(AllowedFrom(last)) {
-		return AllowedFrom(last)
-	}
-	return time.Time{}
 }
 
 // withLogin runs a login to site, noted as one — unless it ended for want of someone in the

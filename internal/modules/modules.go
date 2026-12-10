@@ -296,12 +296,8 @@ func VodafoneConfig(cfg *config.Config) vodafone.Config {
 	}
 }
 
-// runVodafoneInvoice fetches and sends Vodafone's invoices, if the login gate lets it: never a
-// second login in a month, nor within a week, from the schedule or the command line.
+// runVodafoneInvoice fetches and sends Vodafone's invoices.
 func RunVodafoneInvoice(cfg *config.Config) error {
-	if err := logins.LoginGate(cfg, "vodafone", time.Now()); err != nil {
-		return err
-	}
 	return Checked(cfg, "vodafone-invoice", time.Now(), logins.WithLogin(cfg, "vodafone", func() error { return vodafone.Run(VodafoneConfig(cfg)) }))
 }
 
@@ -331,12 +327,8 @@ func AmazonConfig(cfg *config.Config) amazon.Config {
 	return c
 }
 
-// runAmazonInvoice fetches and sends the invoices of last month's Amazon orders, if the login
-// gate lets it, as Vodafone's.
+// runAmazonInvoice fetches and sends the invoices of last month's Amazon orders.
 func RunAmazonInvoice(cfg *config.Config) error {
-	if err := logins.LoginGate(cfg, "amazon", time.Now()); err != nil {
-		return err
-	}
 	return Checked(cfg, "amazon-invoice", amazon.FetchedMonth(time.Now()), logins.WithLogin(cfg, "amazon", func() error { return amazon.Run(AmazonConfig(cfg)) }))
 }
 

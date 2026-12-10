@@ -561,9 +561,8 @@ type Config struct {
 	// Off are the modules not used, by their jobs (vodafone-invoice, travel-expense, …): not
 	// run by the schedule, not waited for at the closing, not shown. Empty: all used.
 	Off []string `yaml:"off,omitempty"`
-	// LoginTest lifts the login gate for logins by hand, to test them: Amazon's and Vodafone's
-	// send buttons on, and the logins not noted — the schedule's runs go on as planned. Only
-	// in config.yaml, switched off again after the test: Vodafone blocks logins too often.
+	// LoginTest leaves logins to Amazon and Vodafone un-noted, to test them. Only in
+	// config.yaml, switched off again after the test.
 	LoginTest bool `yaml:"loginTest,omitempty"`
 
 	Dir string `yaml:"-"` // the folder the configuration is in, where the logo is kept beside it: never saved

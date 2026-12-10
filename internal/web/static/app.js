@@ -257,19 +257,6 @@ async function loadOverview() {
   $('userbar').hidden = !overview.employee;
   $('employee').textContent = `${T('Mitarbeiter', 'Employee')}: ${overview.employee}`;
   for (const p of document.querySelectorAll('[data-last]')) p.textContent = lastText(overview.last[p.dataset.last]);
-  // Once a month only: the send button off while a login by hand would come too soon — after the
-  // last run, or before the schedule's next, which it would make skip — and beside it, when.
-  const day = dateOnly;
-  for (const note of document.querySelectorAll('[data-gate]')) {
-    const gate = overview.gates?.[note.dataset.gate] ?? {};
-    const button = document.querySelector(`[data-send="${note.dataset.gate}"]`);
-    if (button) button.disabled = !!gate.closed;
-    note.textContent = gate.test ? T('Testmodus: Login-Sperre aus', 'Test mode: login gate off') : !gate.closed ? ''
-      : gate.scheduled ? T(`per Zeitplan am ${day(gate.scheduled)}`, `by schedule on ${day(gate.scheduled)}`)
-        : gate.next ? T(`manuell ab ${day(gate.next)} möglich`, `by hand from ${day(gate.next)}`) : '';
-    note.title = gate.closed ? T('Nur eine Anmeldung in 28 Tagen: mehr sperrt Vodafone.', 'One login in 28 days only: more and Vodafone blocks it.') : '';
-  }
-
   for (const span of document.querySelectorAll('[data-mail-to]')) span.textContent = mailTo();
   // With sevDesk's API and a booking account set, the receipts are drafts there, not mails: all
   // of a source's, or the further senders' with an account only.
@@ -753,10 +740,6 @@ async function start(name, method, path, body, onDone) {
     loadOverview();
     follow(name, job, onDone);
   } catch (err) {
-    // Held back by the login gate: run anyway only if asked and said yes.
-    if (err.data?.gated && body && await ask(`${err.message}\n\n${T('Trotzdem anmelden?', 'Log in anyway?')}`, { yes: T('Trotzdem anmelden', 'Log in anyway') })) {
-      return start(name, method, path, { ...body, force: true }, onDone);
-    }
     tell(err.message);
   }
 }

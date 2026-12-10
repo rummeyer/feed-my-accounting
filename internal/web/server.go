@@ -298,7 +298,7 @@ func errText(err error) string {
 }
 
 // overview is what every page shows: the version, the employee, the run going or the next one,
-// each job's last run, the login gates, where the mails go.
+// each job's last run, where the mails go.
 func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 	cfg, err := s.config()
 	if err != nil {
@@ -309,19 +309,6 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 	clients := make([]map[string]any, 0, len(cfg.TravelExpense.Clients))
 	for _, c := range cfg.TravelExpense.Clients {
 		clients = append(clients, map[string]any{"id": c.ID, "name": c.Name})
-	}
-	// Whether a login-gated site may be logged into by hand — its send button off if not — and
-	// why: the schedule's next run, when it fetches them, or when the next login is allowed.
-	gates := map[string]any{}
-	for _, site := range []string{"amazon", "vodafone"} {
-		now := time.Now()
-		gate := map[string]any{"closed": jobs.ManualGate(cfg, site, now) != nil, "test": cfg.LoginTest}
-		if at := jobs.ScheduledLoginRun(cfg, site, now); !at.IsZero() {
-			gate["scheduled"] = at
-		} else if next := logins.NextLogin(cfg, site, now); !next.IsZero() {
-			gate["next"] = next
-		}
-		gates[site] = gate
 	}
 	// The storage: whether it answered at its last try, and the copies waiting for it.
 	var storage map[string]any
@@ -350,7 +337,6 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 	reply(w, map[string]any{
 		"amazon":   amazonLogin,
 		"storage":  storage,
-		"gates":    gates,
 		"version":  config.Version,
 		"employee": cfg.Staff.Current,
 		"next":     jobs.NextRun(cfg, time.Now()),
@@ -400,7 +386,7 @@ func (s *server) getSchedule(w http.ResponseWriter, r *http.Request) {
 		if spec, err := jobs.ScheduleSpec(cfg, e.Cron); err != nil {
 			out.Error = err.Error()
 		} else {
-			// As many as the page has room for, it shows; those the login gate holds back left out.
+			// As many as the page has room for, it shows.
 			for _, t := range jobs.RunTimes(cfg, e.Job, spec, time.Now(), 6) {
 				out.Next = append(out.Next, t.Format(time.RFC3339))
 			}
@@ -617,7 +603,7 @@ type receipts struct {
 	kind, title string
 	collect     func(*config.Config, time.Time) ([]email.Attachment, error)
 	send        func(*config.Config, []email.Attachment) error
-	gate        string // the site whose logins the login gate holds back; "" for none
+	login       string // the site logged into, its logins noted; "" for none
 }
 
 // receiptsRun collects the receipts of a month — "11/2026", as on the command line, empty the
@@ -626,7 +612,6 @@ func (s *server) receiptsRun(r receipts, send bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, req *http.Request) {
 		var in struct {
 			Month string `json:"month"`
-			Force bool   `json:"force"` // past the login gate, asked first
 		}
 		if !read(w, req, &in) {
 			return
@@ -634,15 +619,6 @@ func (s *server) receiptsRun(r receipts, send bool) http.HandlerFunc {
 		year, month, cfg, ok := s.monthConfig(w, in.Month)
 		if !ok {
 			return
-		}
-		// A login the gate holds back: said, for the page to ask whether to run anyway.
-		if r.gate != "" && !in.Force {
-			if err := jobs.ManualGate(cfg, r.gate, time.Now()); err != nil {
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusConflict)
-				_ = json.NewEncoder(w).Encode(map[string]any{"error": err.Error(), "gated": true})
-				return
-			}
 		}
 		at := time.Date(year, month, 1, 0, 0, 0, 0, time.Local)
 		verb := "ansehen"
@@ -653,8 +629,8 @@ func (s *server) receiptsRun(r receipts, send bool) http.HandlerFunc {
 			var pdfs []email.Attachment
 			collect := func() (err error) { pdfs, err = r.collect(cfg, at); return err }
 			var err error
-			if r.gate != "" {
-				err = logins.WithLogin(cfg, r.gate, collect)
+			if r.login != "" {
+				err = logins.WithLogin(cfg, r.login, collect)
 			} else {
 				err = collect()
 			}

@@ -7,7 +7,6 @@ import (
 	"feed-my-accounting/internal/archive"
 	"feed-my-accounting/internal/jobs"
 	"feed-my-accounting/internal/ledger"
-	"feed-my-accounting/internal/logins"
 	"feed-my-accounting/internal/notify"
 	"feed-my-accounting/internal/paperless"
 )
@@ -56,13 +55,6 @@ func (s *server) scheduler() {
 				if jobs.Hidden(cfg, entry.Job) {
 					log.Printf("schedule: %s skipped: %v", entry.Job, jobs.HiddenWhy(cfg, entry.Job))
 					continue
-				}
-				// A login the gate holds back is skipped, not started to fail.
-				if site, gated := jobs.GatedJobs[entry.Job]; gated {
-					if err := logins.LoginGate(cfg, site, now); err != nil {
-						log.Printf("schedule: %s skipped: %v", entry.Job, err)
-						continue
-					}
 				}
 				pending[entry.Job] = now
 			}
