@@ -926,11 +926,11 @@ const GRIDS = {
 };
 const SHADES = { '#': 1, '+': 0.55, '.': 0.28 };
 
-// Markers in a corner, 8 × 8 and solid, as rectangles x y width height: the moon on a day away,
-// the padlock on a day of a locked week, its keyhole left out.
+// Markers in a corner, solid, as their width and height and rectangles x y width height: the moon
+// on a day away, 8 × 8; the padlock on a day of a locked week, 7 × 10, its keyhole left out.
 const SMALL = {
-  moon: [[2, 0, 4, 1], [1, 1, 3, 1], [0, 2, 3, 4], [1, 6, 3, 1], [2, 7, 4, 1], [6, 6, 1, 1]],
-  lock: [[2, 0, 4, 1], [1, 1, 1, 2], [6, 1, 1, 2], [0, 3, 8, 2], [0, 5, 3, 1], [5, 5, 3, 1], [0, 6, 8, 2]],
+  moon: [8, 8, [[2, 0, 4, 1], [1, 1, 3, 1], [0, 2, 3, 4], [1, 6, 3, 1], [2, 7, 4, 1], [6, 6, 1, 1]]],
+  lock: [7, 10, [[2, 0, 3, 1], [1, 1, 1, 3], [5, 1, 1, 3], [0, 4, 7, 2], [0, 6, 3, 2], [4, 6, 3, 2], [0, 8, 7, 2]]],
 };
 
 /** A pixel icon, its meaning as its title: meal, car, bed and plane of GRIDS, or moon and lock of SMALL. */
@@ -949,9 +949,10 @@ function icon(name, title) {
   t.textContent = title;
   svg.append(t);
   if (SMALL[name]) {
-    svg.setAttribute('viewBox', '0 0 8 8');
+    const [width, height, rects] = SMALL[name];
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     svg.setAttribute('class', `px px-${name}`);
-    for (const [x, y, w, h] of SMALL[name]) rect(x, y, w, h, 1);
+    for (const [x, y, w, h] of rects) rect(x, y, w, h, 1);
     return svg;
   }
   svg.setAttribute('viewBox', '0 0 16 16');
