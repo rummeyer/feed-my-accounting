@@ -1564,7 +1564,7 @@ const PARTS = {
   // Where the hours come from, for all clients alike: Harvest, by its token, or the time tracking
   // built in, its tab shown then.
   timetracking: [['', [
-    ['HarvestInvoice.Source', T('Zeiterfassung', 'Time tracking'), 'choice', [['', 'Harvest'], ['timesheet', T('Eingebaut (Reiter Zeiterfassung)', 'Built in (Time tracking tab)')]], { rerender: true }],
+    ['HarvestInvoice.Source', T('Zeiterfassung', 'Time tracking'), 'choice', [['', 'Harvest'], ['timesheet', T('Zeiterfassung (integriert)', 'Time tracking (built in)')]], { rerender: true }],
     ...onlyIf((cfg) => !cfg.HarvestInvoice?.Source, [
       ['HarvestInvoice.Harvest.Token', T('Harvest-API-Token', 'Harvest API token'), 'secret', 3],
     ]),
