@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"strings"
+	"time"
 
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/email"
@@ -69,9 +70,18 @@ func Deliverer(cfg *config.Config, send func(vendor string, a email.Attachment) 
 		}
 		number := accounts(cfg)[key]
 		if !ok || number == "" {
+			// Meant to be booked, but not read: mailed all the same, and said so on Receipts.
+			if !ok && hasAccount(cfg, vendor) {
+				logger.Printf("⚠ %s: not read, its layout not known or its sums not adding up — mailed to the Autobox instead; check it in sevDesk", a.Filename)
+				noteUnread(cfg, vendor, a.Filename, time.Now())
+			}
 			return send(vendor, a)
 		}
-		return File(client, r, number, a)
+		if err := File(client, r, number, a); err != nil {
+			return err
+		}
+		DismissUnread(cfg, a.Filename)
+		return nil
 	}
 }
 

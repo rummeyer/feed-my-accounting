@@ -477,6 +477,12 @@ sevDesk reads nothing sent by its API — a voucher uploaded without its figures
 what fma cannot read itself, an upload by hand say, and what has no account set, still goes to
 the Autobox.
 
+A receipt whose source has an account but that fma could not read — a layout it does not know
+yet, as Vodafone's new mobile invoice in December 2026, or sums not adding up — is mailed to the
+Autobox all the same, and shown with ⚠ beneath its box's last run on *Receipts*: to be checked in
+sevDesk, then marked *done*. Sent again and booked by the API, the warning goes by itself. The
+list is kept in `feed-my-accounting-unread.json` beside the configuration.
+
 **The customer invoice** is drafted by the API too — no browser, no login: the client's last
 invoice is the template (address, texts with the order number, contact person, payment, tax), the
 article's position takes the month's hours, the service period is the month, the date today and

@@ -257,6 +257,7 @@ async function loadOverview() {
   $('userbar').hidden = !overview.employee;
   $('employee').textContent = `${T('Mitarbeiter', 'Employee')}: ${overview.employee}`;
   for (const p of document.querySelectorAll('[data-last]')) p.textContent = lastText(overview.last[p.dataset.last]);
+  for (const p of document.querySelectorAll('[data-last]')) unreadLine(p);
   for (const span of document.querySelectorAll('[data-mail-to]')) span.textContent = mailTo();
   // With sevDesk's API and a booking account set, the receipts are drafts there, not mails: all
   // of a source's, or the further senders' with an account only.
@@ -355,6 +356,21 @@ function nextText(next) {
   if (!next) return T('kein Lauf geplant', 'no run planned');
   const at = new Date(next.at).toLocaleString(LOCALE, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   return `${T('nächster Lauf', 'next run')}: ${SHORT[next.job] || next.job} · ${at}`;
+}
+
+/** Beneath a box's last run, the receipts meant for sevDesk's API it mailed to the Autobox,
+ *  not read: a warning each, until sent again and booked, or marked done. */
+function unreadLine(last) {
+  const list = (overview.unread ?? []).filter((u) => u.job === last.dataset.last);
+  let line = last.nextElementSibling?.classList.contains('unread') ? last.nextElementSibling : null;
+  if (!list.length) { line?.remove(); return; }
+  if (!line) { line = el('p', 'unread'); last.after(line); }
+  line.replaceChildren(...list.map((u) => el('span', 'unread-item',
+    el('span', 'storage-warn', '⚠'),
+    ` ${u.name}: ${T('Summen nicht erkannt – an die Autobox geschickt, in sevDesk prüfen.', 'sums not read – mailed to the Autobox, check it in sevDesk.')}`,
+    button(T('erledigt', 'done'), 'link', async () => {
+      try { await api('POST', '/api/unread/dismiss', { name: u.name }); loadOverview(); } catch (err) { tell(err.message); }
+    }))));
 }
 
 /** Where the receipts go: Settings › Accounting, the Autobox or DATEV's address, and any copy. */

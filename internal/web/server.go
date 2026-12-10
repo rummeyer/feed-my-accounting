@@ -140,6 +140,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("POST /api/totp/remove", s.totpRemove)
 	mux.HandleFunc("GET /api/overview", s.overview)
 	mux.HandleFunc("POST /api/storage/check", s.storageCheck)
+	mux.HandleFunc("POST /api/unread/dismiss", s.unreadDismiss)
 	mux.HandleFunc("GET /api/schedule", s.getSchedule)
 	mux.HandleFunc("PUT /api/schedule", s.putSchedule)
 	mux.HandleFunc("GET /api/travel/plan", s.travelPlan)
@@ -276,6 +277,23 @@ func fresh(next http.Handler) http.Handler {
 
 // storageCheck tries the storage now, on a press on the page: after a new login, say. It
 // answering, the copies waiting go too.
+// unreadDismiss takes a receipt not read off the warnings on Receipts: checked in sevDesk.
+func (s *server) unreadDismiss(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Name string `json:"name"`
+	}
+	if !read(w, r, &in) {
+		return
+	}
+	cfg, err := s.config()
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	sevdesk.DismissUnread(cfg, in.Name)
+	reply(w, map[string]any{"ok": true})
+}
+
 func (s *server) storageCheck(w http.ResponseWriter, r *http.Request) {
 	cfg, err := s.config()
 	if err != nil {
@@ -295,6 +313,21 @@ func errText(err error) string {
 		return ""
 	}
 	return err.Error()
+}
+
+// unreadOf are the receipts meant to be booked by sevDesk's API but mailed, not read, each by
+// the job on whose box it is shown: Vodafone's on vodafone-invoice, a further sender's on
+// mail-receipts.
+func unreadOf(cfg *config.Config) []map[string]any {
+	out := []map[string]any{}
+	for _, u := range sevdesk.Unreads(cfg) {
+		job := map[string]string{"Vodafone": "vodafone-invoice", "Apple": "apple-invoice", "Amazon": "amazon-invoice"}[u.Source]
+		if job == "" {
+			job = "mail-receipts"
+		}
+		out = append(out, map[string]any{"name": u.Name, "source": u.Source, "at": u.At, "job": job})
+	}
+	return out
 }
 
 // overview is what every page shows: the version, the employee, the run going or the next one,
@@ -336,6 +369,7 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 	}
 	reply(w, map[string]any{
 		"amazon":   amazonLogin,
+		"unread":   unreadOf(cfg),
 		"storage":  storage,
 		"version":  config.Version,
 		"employee": cfg.Staff.Current,

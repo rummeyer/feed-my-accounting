@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A warning when a receipt meant for sevDesk's API was not read**: its source has a booking
+  account, but fma did not know its layout or its sums did not add up, so it went to the
+  Autobox. ⚠ with its name beneath the box's last run on *Receipts*, until it is booked or
+  marked *done*.
+
 ### Changed
 
 - **No login gate for Amazon and Vodafone any more**: their *Send* buttons work at any time and
