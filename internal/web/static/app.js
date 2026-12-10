@@ -786,7 +786,9 @@ for (const b of document.querySelectorAll('[data-store]')) {
 for (const b of document.querySelectorAll('[data-send]')) {
   b.addEventListener('click', async () => {
     const kind = b.dataset.send;
-    if (!(await ask(T(`${NAMES[kind]} ${monthOf(kind)} senden an ${mailTo()}?`, `Send ${NAMES[kind]} ${monthOf(kind)} to ${mailTo()}?`), { yes: T('Senden', 'Send') }))) return;
+    // Where they go as the text above the button says: by sevDesk's API, booked, or mailed.
+    const to = deliveryTo(kind === 'mail' ? 'mail-receipts' : kind);
+    if (!(await ask(T(`${NAMES[kind]} ${monthOf(kind)} senden an ${to}?`, `Send ${NAMES[kind]} ${monthOf(kind)} to ${to}?`), { yes: T('Senden', 'Send') }))) return;
     start(kind, 'POST', `/api/${kind}/send`, { month: monthOf(kind) });
   });
 }

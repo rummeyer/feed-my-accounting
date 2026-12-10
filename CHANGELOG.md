@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-10
+
+### Fixed
+
+- **Sending on Receipts asked about the Autobox** with sevDesk by its API, where the receipts
+  read are booked directly: the question now names where they go, as the text above it does.
+
 ## [2.3.0] - 2026-12-10
 
 ### Changed
