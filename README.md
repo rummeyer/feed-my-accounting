@@ -231,7 +231,7 @@ The mail account is on *Settings › E-mail*: SMTP and IMAP, the sender, and ben
 
 ## Logging
 
-All module output is written to both stderr and `feed-my-accounting.log` next to the executable. The file is opened in append mode at startup — rotate it externally if it grows too large. Each module uses a prefixed logger (`[apple-invoice]`, `[vodafone-invoice]`, `[harvest-invoice]`, `[travel-expense]`, `[email]`) so you can `grep` per module.
+All module output is written to both stderr and `feed-my-accounting.log` next to the executable. The file is opened in append mode at startup — rotate it externally if it grows too large. Each module uses a prefixed logger (`[apple-invoice]`, `[vodafone-invoice]`, `[harvest-invoice]`, `[travel-expense]`, `[books-transfer]` — the receipts handed to the books, by API or by mail —, `[email]`, `[sevdesk]`) so you can `grep` per module.
 
 ### Full config reference
 

@@ -31,6 +31,7 @@ import (
 	"feed-my-accounting/internal/ledger"
 	mailreceipts "feed-my-accounting/internal/mailreceipts"
 	"feed-my-accounting/internal/paperless"
+	"feed-my-accounting/internal/sevdesk"
 	travelexpense "feed-my-accounting/internal/travelexpense"
 	vodafone "feed-my-accounting/internal/vodafone"
 )
@@ -44,6 +45,7 @@ func SetModuleLogs(w io.Writer) {
 	travelexpense.SetLogOutput(w)
 	email.SetLogOutput(w)
 	mailreceipts.SetLogOutput(w)
+	sevdesk.SetLogOutput(w)
 	ledger.ArchiveLog.SetOutput(w)
 	paperless.PaperlessLog.SetOutput(w)
 	invoices.InvoiceLog.SetOutput(w)

@@ -20,8 +20,12 @@ import (
 
 var logger = log.New(os.Stderr, "[email] ", log.LstdFlags)
 
+// BooksLog is the transfer of the receipts to the books: by sevDesk's or DATEV's API, or by mail
+// to the Autobox or DATEV's address — the mail itself logged as [email].
+var BooksLog = log.New(os.Stderr, "[books-transfer] ", log.LstdFlags)
+
 // SetLogOutput redirects this package's log output to the given writer.
-func SetLogOutput(w io.Writer) { logger.SetOutput(w) }
+func SetLogOutput(w io.Writer) { logger.SetOutput(w); BooksLog.SetOutput(w) }
 
 // ---------------------------------------------------------------------------
 // Config
@@ -140,7 +144,7 @@ func SendPDFs(cfg MailConfig, vendor string, attachments []Attachment) error {
 		}
 	}
 	if len(attachments) == 0 {
-		logger.Printf("No %s PDFs to send", vendor)
+		BooksLog.Printf("No %s PDFs to send", vendor)
 		return nil
 	}
 	return Deliver(cfg, vendor, "Deine PDF-Rechnungen von "+vendor, attachments)
@@ -152,13 +156,13 @@ func Deliver(cfg MailConfig, vendor, subject string, attachments []Attachment) e
 	if cfg.Deliver != nil {
 		return deliverEach(cfg, vendor, attachments)
 	}
-	logger.Printf("Sending %d %s PDF(s)...", len(attachments), vendor)
+	BooksLog.Printf("Sending %d %s PDF(s)...", len(attachments), vendor)
 	if err := Send(cfg, subject, attachments...); err != nil {
 		return err
 	}
 	if cfg.Ledger != nil {
 		if err := cfg.Ledger.Record(vendor, attachments); err != nil {
-			logger.Printf("WARNING: sent, but not noted as sent: %v", err)
+			BooksLog.Printf("WARNING: sent, but not noted as sent: %v", err)
 		}
 	}
 	// Mailed: kept in the archive too. Failing there, the mail went all the same — said so.
@@ -231,13 +235,13 @@ func unsent(ledger Ledger, vendor string, attachments []Attachment) ([]Attachmen
 			return nil, err
 		}
 		if sent {
-			logger.Printf("%s: %s — not again", a.Filename, how)
+			BooksLog.Printf("%s: %s — not again", a.Filename, how)
 			continue
 		}
 		fresh = append(fresh, a)
 	}
 	if skipped := len(attachments) - len(fresh); skipped > 0 && len(fresh) == 0 {
-		logger.Printf("All %d %s PDF(s) went to the books before", skipped, vendor)
+		BooksLog.Printf("All %d %s PDF(s) went to the books before", skipped, vendor)
 	}
 	return fresh, nil
 }
@@ -599,7 +603,7 @@ func extractHTMLBody(r io.Reader) (string, error) {
 // is through, so that one failing leaves the others done, and none goes twice the next time; those
 // through kept in the archive too.
 func deliverEach(cfg MailConfig, vendor string, attachments []Attachment) error {
-	logger.Printf("Handing %d %s PDF(s) to the books...", len(attachments), vendor)
+	BooksLog.Printf("Handing %d %s PDF(s) to the books...", len(attachments), vendor)
 	var done []Attachment
 	var errs []error
 	for _, a := range attachments {
@@ -607,11 +611,11 @@ func deliverEach(cfg MailConfig, vendor string, attachments []Attachment) error 
 			errs = append(errs, err)
 			continue
 		}
-		logger.Printf("%s: done", a.Filename)
+		BooksLog.Printf("%s: done", a.Filename)
 		done = append(done, a)
 		if cfg.Ledger != nil {
 			if err := cfg.Ledger.Record(vendor, []Attachment{a}); err != nil {
-				logger.Printf("WARNING: uploaded, but not noted as sent: %v", err)
+				BooksLog.Printf("WARNING: uploaded, but not noted as sent: %v", err)
 			}
 		}
 	}

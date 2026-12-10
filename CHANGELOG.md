@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The log says how the receipts reach the books** under `[books-transfer]` — *booked as a
+  voucher* by the API, or mailed; only the mail itself is `[email]`. sevDesk's lines show in a
+  run's console too.
+
+### Changed
+
 - **No login gate for Amazon and Vodafone any more**: their *Send* buttons work at any time and
   the schedule runs them as set. Both keep their login in a browser profile, so a run signs in
   anew only when it has run out.

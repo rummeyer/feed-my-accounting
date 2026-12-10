@@ -2,6 +2,7 @@ package sevdesk
 
 import (
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"strings"
@@ -13,6 +14,9 @@ import (
 )
 
 var logger = log.New(os.Stderr, "[sevdesk] ", log.LstdFlags)
+
+// SetLogOutput redirects this package's log output to the given writer.
+func SetLogOutput(w io.Writer) { logger.SetOutput(w) }
 
 // accounts are the booking accounts set: by kind of receipt for Vodafone's, by vendor for the
 // others — Apple, Amazon, a further sender's rule by its name.
@@ -72,7 +76,7 @@ func Deliverer(cfg *config.Config, send func(vendor string, a email.Attachment) 
 		if !ok || number == "" {
 			// Meant to be booked, but not read: mailed all the same, and said so on Receipts.
 			if !ok && hasAccount(cfg, vendor) {
-				logger.Printf("⚠ %s: not read, its layout not known or its sums not adding up — mailed to the Autobox instead; check it in sevDesk", a.Filename)
+				email.BooksLog.Printf("⚠ %s: not read, its layout not known or its sums not adding up — mailed to the Autobox instead; check it in sevDesk", a.Filename)
 				noteUnread(cfg, vendor, a.Filename, time.Now())
 			}
 			return send(vendor, a)
@@ -101,7 +105,7 @@ func File(client *Client, r Receipt, number string, a email.Attachment) error {
 	if filed, err := client.Filed(r.Number); err != nil {
 		return err
 	} else if filed {
-		logger.Printf("%s: in sevDesk already, as %s", a.Filename, r.Number)
+		email.BooksLog.Printf("%s: in sevDesk already, as %s", a.Filename, r.Number)
 		return nil
 	}
 	account, err := client.Account(number, r.Rate, r.Rule)
@@ -116,7 +120,7 @@ func File(client *Client, r Receipt, number string, a email.Attachment) error {
 	if err := client.Voucher(r, account, file, comment); err != nil {
 		return err
 	}
-	logger.Printf("%s: booked as a voucher, %s %s, %.2f € on %s %s", a.Filename, r.Supplier, r.Number, r.Gross, number, account.Name)
+	email.BooksLog.Printf("%s: booked as a voucher, %s %s, %.2f € on %s %s", a.Filename, r.Supplier, r.Number, r.Gross, number, account.Name)
 	return nil
 }
 
