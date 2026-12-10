@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **No login gate for Amazon and Vodafone any more**: their *Send* buttons work at any time and
   the schedule runs them as set. Both keep their login in a browser profile, so a run signs in
   anew only when it has run out.
+- **The questions before sending say what happens**: *Apple-Rechnungen 11/2026 abrufen und in
+  sevDesk buchen?*, or *… an die sevDesk-Autobox senden?*, *… an DATEV senden?* — the same for
+  the travel expenses and a receipt uploaded.
 
 ## [2.3.1] - 2026-12-10
 

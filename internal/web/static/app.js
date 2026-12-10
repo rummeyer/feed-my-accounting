@@ -366,6 +366,23 @@ function deliveryTo(source) {
       : mailTo();
 }
 
+/** What sending a source's receipts does, for the questions asked before: "in sevDesk buchen",
+ *  "an die sevDesk-Autobox senden"; a receipt uploaded by hand has no source. */
+function sendAction(source) {
+  const m = overview?.mail ?? {};
+  const mailed = m.api ? T('zu DATEV hochladen', 'upload to DATEV')
+    : !m.to ? T('senden – noch keine Adresse unter Einstellungen › Buchhaltung', 'send – no address under Settings › Accounting yet')
+      : m.books === 'DATEV' ? T('an DATEV senden', 'send to DATEV')
+        : T('an die sevDesk-Autobox senden', "send to sevDesk's Autobox");
+  const drafts = source && m.drafts?.[source];
+  return drafts === 'all' ? T('in sevDesk buchen', 'book in sevDesk')
+    : drafts === 'some' ? T('in sevDesk buchen (ohne Buchungskonto: an die Autobox)', 'book in sevDesk (without a booking account: to the Autobox)')
+      : mailed;
+}
+
+/** The yes of such a question: booking or sending. */
+const sendYes = (source) => (overview?.mail?.drafts?.[source] === 'all' ? T('Buchen', 'Book') : T('Senden', 'Send'));
+
 function mailTo() {
   const m = overview?.mail;
   // DATEV by its API: uploaded, not mailed.
@@ -769,9 +786,10 @@ for (const b of document.querySelectorAll('[data-store]')) {
 for (const b of document.querySelectorAll('[data-send]')) {
   b.addEventListener('click', async () => {
     const kind = b.dataset.send;
-    // Where they go as the text above the button says: by sevDesk's API, booked, or mailed.
-    const to = deliveryTo(kind === 'mail' ? 'mail-receipts' : kind);
-    if (!(await ask(T(`${NAMES[kind]} ${monthOf(kind)} senden an ${to}?`, `Send ${NAMES[kind]} ${monthOf(kind)} to ${to}?`), { yes: T('Senden', 'Send') }))) return;
+    // Fetched, then booked by sevDesk's API or mailed, as the text above the button says.
+    const source = kind === 'mail' ? 'mail-receipts' : kind;
+    if (!(await ask(T(`${NAMES[kind]} ${monthOf(kind)} abrufen und ${sendAction(source)}?`, `Fetch ${NAMES[kind]} ${monthOf(kind)} and ${sendAction(source)}?`),
+      { yes: sendYes(source) }))) return;
     start(kind, 'POST', `/api/${kind}/send`, { month: monthOf(kind) });
   });
 }
@@ -1200,8 +1218,8 @@ $('travel-generate').addEventListener('click', () =>
   start('travel', 'POST', '/api/travel/generate', { month: monthKey() }));
 $('travel-send').addEventListener('click', async () => {
   const t = plan?.totals ?? {};
-  if (!(await ask(T(`Reisekosten ${MONTHS[month.getMonth()]} ${month.getFullYear()} senden an ${deliveryTo('travel')}?\n${t.days ?? 0} Reisetage, ${euro(totalOf(t))}`,
-    `Send the travel expenses of ${MONTHS[month.getMonth()]} ${month.getFullYear()} to ${deliveryTo('travel')}?\n${t.days ?? 0} travel days, ${euro(totalOf(t))}`), { yes: T('Senden', 'Send') }))) return;
+  if (!(await ask(T(`Reisekosten ${MONTHS[month.getMonth()]} ${month.getFullYear()} ${sendAction('travel')}?\n${t.days ?? 0} Reisetage, ${euro(totalOf(t))}`,
+    `Travel expenses of ${MONTHS[month.getMonth()]} ${month.getFullYear()}: ${sendAction('travel')}?\n${t.days ?? 0} travel days, ${euro(totalOf(t))}`), { yes: sendYes('travel') }))) return;
   start('travel', 'POST', '/api/travel/send', { month: monthKey() });
 });
 
@@ -1265,8 +1283,8 @@ $('receipt-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!receiptFile) { tell(T('Erst einen Beleg auswählen', 'Choose a receipt first')); return; }
   const issuer = $('receipt-issuer').value.trim();
-  if (!(await ask(T(`Beleg von ${issuer} (${dmy($('receipt-date').value)}) senden an ${mailTo()}?`,
-    `Send the receipt from ${issuer} (${dmy($('receipt-date').value)}) to ${mailTo()}?`), { yes: T('Senden', 'Send') }))) return;
+  if (!(await ask(T(`Beleg von ${issuer} (${dmy($('receipt-date').value)}) ${sendAction()}?`,
+    `Receipt from ${issuer} (${dmy($('receipt-date').value)}): ${sendAction()}?`), { yes: T('Senden', 'Send') }))) return;
   const form = new FormData();
   form.append('file', receiptFile);
   form.append('issuer', issuer);
@@ -1274,7 +1292,7 @@ $('receipt-form').addEventListener('submit', async (e) => {
   const button = e.submitter;
   button.disabled = true;
   try {
-    await sendWithProgress('/api/receipts/upload', form, T(`Umwandeln und senden an ${mailTo()} …`, `Converting and sending to ${mailTo()} …`));
+    await sendWithProgress('/api/receipts/upload', form, T(`Umwandeln und ${sendAction()} …`, `Converting, then: ${sendAction()} …`));
     receiptFile = null;
     $('receipt-file').value = '';
     $('receipt-camera').value = '';
