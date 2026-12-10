@@ -3090,18 +3090,20 @@ const dayPlus = (day, n) => { const d = new Date(`${day}T12:00`); d.setDate(d.ge
 /** Hours with two places, as the work log has them: 8,50. */
 const hoursFixed = (h) => h.toFixed(2).replace('.', LANG === 'en' ? '.' : ',');
 
-async function loadTimes() {
+/** Loads the week of the day picked; open: from today on, the first week not locked yet. */
+async function loadTimes(open = false) {
   timesDay ||= isoDay(new Date());
   const person = $('times-person').value || '';
   try {
-    times = await api('GET', `/api/times?day=${timesDay}&person=${encodeURIComponent(person)}`);
+    times = await api('GET', `/api/times?day=${timesDay}&person=${encodeURIComponent(person)}${open ? '&open=1' : ''}`);
   } catch (err) {
     $('times-note').textContent = err.message;
     return;
   }
   renderTimes();
 }
-loaders.times = () => { loadSettings(); loadTimes(); };
+// Entering the page: from today on, the first week not locked yet, today in it if it is.
+loaders.times = () => { loadSettings(); timesDay = ''; loadTimes(true); };
 
 function timesWeekDays() {
   return Array.from({ length: 7 }, (_, i) => new Date(`${dayPlus(times.monday, i)}T00:00`));

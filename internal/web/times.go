@@ -46,6 +46,11 @@ func (s *server) getTimes(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusInternalServerError, err)
 		return
 	}
+	// open: the first week from there on not locked yet, as the page opens on — the week to book.
+	for n := 0; r.URL.Query().Get("open") != "" && d.IsLocked(person, week) && n < 520; n++ {
+		monday = monday.AddDate(0, 0, 7)
+		week = timesheet.Week(monday)
+	}
 	type entry struct {
 		timesheet.Entry
 		Hours float64 `json:"hours"`

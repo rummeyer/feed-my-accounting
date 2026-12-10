@@ -69,6 +69,15 @@ func TestTimesAPI(t *testing.T) {
 	if w := call(s, "DELETE", "/api/times/"+e.ID, home, ""); w.Code < 400 {
 		t.Error("locked week let a booking go")
 	}
+	// Opening the page on a locked week shows the next one not locked.
+	call(s, "POST", "/api/times/lock", home, `{"week":"2026-W51","locked":true}`)
+	if w := call(s, "GET", "/api/times?day=2026-12-09&open=1", home, ""); !strings.Contains(w.Body.String(), `"week":"2026-W52"`) {
+		t.Errorf("open on a locked week: %s", w.Body)
+	}
+	if w := call(s, "GET", "/api/times?day=2026-12-09", home, ""); !strings.Contains(w.Body.String(), `"week":"2026-W50"`) {
+		t.Errorf("a locked week asked for: %s", w.Body)
+	}
+	call(s, "POST", "/api/times/lock", home, `{"week":"2026-W51","locked":false}`)
 	call(s, "POST", "/api/times/lock", home, `{"week":"2026-W50","locked":false}`)
 
 	w = call(s, "GET", "/api/projects/p1?range=all", home, "")
