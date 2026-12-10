@@ -637,6 +637,9 @@ ul.rows.billing-issued .ways { color: var(--muted); }
 .week-strip > button.on { background: var(--headline); color: var(--panel); }
 .week-strip > button.on b { color: var(--panel); }
 .week-strip > .week-total { border-right: 0; text-align: right; }
+/* A locked week: a padlock in each day's top right, on the line of its name. */
+.week-strip > button { position: relative; }
+.week-strip > button .px-lock { position: absolute; top: 12px; right: 10px; margin: 0; }
 ul.rows.times-day li .when { white-space: nowrap; min-width: 8.5em; }
 ul.rows.times-day li .hours { white-space: nowrap; font-variant-numeric: tabular-nums; }
 button.link.danger { color: var(--bad); }
@@ -651,6 +654,7 @@ table.times-grid tr.sum td { font-weight: 700; border-bottom: 0; }
   .week-strip > .week-total { grid-column: 1 / -1; border-top: 1px dotted var(--rule); }
   .week-strip > button { padding: 6px 4px; font-size: 9px; text-align: center; }
   .week-strip b { font-size: 13px; }
+  .week-strip > button .px-lock { top: 7px; right: 3px; width: 7px; height: 7px; }
 }
 
 .times-day-title { margin: 18px 0 10px; font-size: 1.15em; }

@@ -926,10 +926,14 @@ const GRIDS = {
 };
 const SHADES = { '#': 1, '+': 0.55, '.': 0.28 };
 
-// The moon on a day away, 8 × 8 and solid, a marker in the corner: rectangles x y width height.
-const MOON = [[2, 0, 4, 1], [1, 1, 3, 1], [0, 2, 3, 4], [1, 6, 3, 1], [2, 7, 4, 1], [6, 6, 1, 1]];
+// Markers in a corner, 8 × 8 and solid, as rectangles x y width height: the moon on a day away,
+// the padlock on a day of a locked week, its keyhole left out.
+const SMALL = {
+  moon: [[2, 0, 4, 1], [1, 1, 3, 1], [0, 2, 3, 4], [1, 6, 3, 1], [2, 7, 4, 1], [6, 6, 1, 1]],
+  lock: [[2, 0, 4, 1], [1, 1, 1, 2], [6, 1, 1, 2], [0, 3, 8, 2], [0, 5, 3, 1], [5, 5, 3, 1], [0, 6, 8, 2]],
+};
 
-/** A pixel icon, its meaning as its title: meal, car, bed and plane of GRIDS, or the moon. */
+/** A pixel icon, its meaning as its title: meal, car, bed and plane of GRIDS, or moon and lock of SMALL. */
 function icon(name, title) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -944,10 +948,10 @@ function icon(name, title) {
   const t = document.createElementNS(ns, 'title');
   t.textContent = title;
   svg.append(t);
-  if (name === 'moon') {
+  if (SMALL[name]) {
     svg.setAttribute('viewBox', '0 0 8 8');
-    svg.setAttribute('class', 'px px-moon');
-    for (const [x, y, w, h] of MOON) rect(x, y, w, h, 1);
+    svg.setAttribute('class', `px px-${name}`);
+    for (const [x, y, w, h] of SMALL[name]) rect(x, y, w, h, 1);
     return svg;
   }
   svg.setAttribute('viewBox', '0 0 16 16');
@@ -3121,6 +3125,7 @@ function renderTimes() {
     const date = isoDay(d);
     const b = button('', `${date === timesDay ? 'on' : ''} ${date === today ? 'today' : ''}`.trim(), () => { timesDay = date; renderTimes(); });
     b.append(el('span', '', `${names[i]} ${d.getDate()}.`), el('b', '', hoursFixed(total(date))));
+    if (times.locked) b.append(icon('lock', T('Woche abgeschlossen', 'Week locked')));
     return b;
   }), el('div', 'week-total', T('Woche', 'Week'), el('b', '', hoursFixed(times.entries.reduce((s, e) => s + e.hours, 0)))));
 
