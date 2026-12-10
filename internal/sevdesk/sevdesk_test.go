@@ -25,6 +25,27 @@ const (
 		"IHRE RECHNUNG November 2026Zwischensumme Nettobetrag37,80davon Netto für Leistungen Vodafone zum Steuersatz 19%37,80Umsatzsteuer 19%7,18davon USt. 19% von Vodafone7,18Rechnungsbetrag44,98Forderung aus Vormonat(en) bis 08.11.20260,00Zu zahlender Betrag44,98"
 )
 
+// The mobile invoice's layout since December 2026, as the PDF library reads it; made up.
+const mobile2Text = "    Vodafone GmbH KundenBetreuung 40000 MusterstadtKunden-Nr.:987654321Firma 2/123456789EI\n" +
+	"Muster GmbHRechnungs-Nummer:Max Mustermann123456789012Musterweg 1Datum:09.12.202612345 Musterstadt\n" +
+	"Ihre Vodafone-Rechnung für Dezember 2026 \nDie Summe Ihrer aktuellen Rechnung beträgt:    51,97 EUR\n" +
+	"Seite:       2 von 3       USt.-SatzNettorechnungsbetragUSt.-BetragBruttorechnungsbetrag  19 %             43,67EUR              8,30EUR             51,97EUR" +
+	"Summe             43,67EUR              8,30EUR             51,97EURDen zu zahlenden Betrag buchen wir ab."
+
+func TestReadVodafoneSinceDecember2026(t *testing.T) {
+	r, ok := ReadVodafone(mobile2Text)
+	if !ok {
+		t.Fatal("the mobile invoice not read")
+	}
+	want := Receipt{Kind: KindVodafoneMobile, Supplier: "Vodafone GmbH", Number: "123456789012", Date: time.Date(2026, 12, 9, 0, 0, 0, 0, time.Local), Net: 43.67, Tax: 8.30, Gross: 51.97, Rate: 19}
+	if r != want {
+		t.Errorf("%+v, want %+v", r, want)
+	}
+	if _, ok := ReadVodafone(strings.Replace(mobile2Text, "51,97EURDen", "52,97EURDen", 1)); ok {
+		t.Error("read with sums that do not add up")
+	}
+}
+
 func TestReadVodafone(t *testing.T) {
 	r, ok := ReadVodafone(strings.ReplaceAll(mobileText, "25,254,8030,05", "\n25,25\n4,80\n30,05\n"))
 	if !ok {

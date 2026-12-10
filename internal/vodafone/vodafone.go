@@ -454,7 +454,7 @@ func downloadInvoice(ctx context.Context, contractType, typeName string, fallbac
 			pdfData, err := capturePDF(ctx, clickCurrentInvoice)
 			if err == nil {
 				info.Type = typeName
-				info.Filename = vodafoneName(info.Month, info.Year, contractType)
+				info.Filename = vodafoneName(info.Month, info.Year, typeName)
 				info.PDFData = pdfData
 				return info
 			}
@@ -484,7 +484,7 @@ func downloadInvoice(ctx context.Context, contractType, typeName string, fallbac
 	}
 
 	archiveInfo.Type = typeName
-	archiveInfo.Filename = vodafoneName(archiveInfo.Month, archiveInfo.Year, contractType)
+	archiveInfo.Filename = vodafoneName(archiveInfo.Month, archiveInfo.Year, typeName)
 	archiveInfo.PDFData = pdfData
 	return archiveInfo
 }
