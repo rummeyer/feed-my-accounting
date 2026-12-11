@@ -363,6 +363,11 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 		amazonLogin = map[string]any{"ok": cookie && (st.Checked.IsZero() || st.OK), "cookie": cookie,
 			"asked": st.Asked, "checked": st.Checked, "signIn": signIn}
 	}
+	// Vodafone's invoices of the month in the books already, by contract: the button off when both are.
+	var vodafoneHave map[string]string
+	if cfg.VodafoneInvoice.Username != "" && cfg.Dir != "" {
+		vodafoneHave = vodafone.InBooks(ledger.LedgerOf(cfg), time.Now())
+	}
 	// Whose books the receipts go to, for the send buttons: "An sevDesk senden", "An DATEV senden".
 	books := "sevDesk"
 	if cfg.UsesDatev() {
@@ -370,6 +375,7 @@ func (s *server) overview(w http.ResponseWriter, r *http.Request) {
 	}
 	reply(w, map[string]any{
 		"amazon":   amazonLogin,
+		"vodafone": vodafoneHave,
 		"unread":   unreadOf(cfg),
 		"storage":  storage,
 		"version":  config.Version,

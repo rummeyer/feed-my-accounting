@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Vodafone fetches only what is missing**: a contract whose invoice of the month is in the
+  books — sent, or filed by hand — is not looked for; both in, the run does not even log in, the
+  schedule leaves it out of the runs to come and *Send to …* is off, saying so. One in, the page
+  says only the other is fetched. An invoice found but in the books already is not downloaded.
+- **README**: the Vodafone login gate, gone since 2.4.0, no longer described.
+
 ## [2.4.5] - 2026-12-11
 
 ### Changed

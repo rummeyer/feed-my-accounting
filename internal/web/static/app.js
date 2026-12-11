@@ -332,6 +332,27 @@ async function loadOverview() {
   if (books) for (const span of document.querySelectorAll('[data-send-to]')) span.textContent = span.dataset.sendTo === 'en' ? `Send to ${books}` : `An ${books} senden`;
   showStorage(overview.storage);
   showAmazon(overview.amazon);
+  showVodafone(overview.vodafone);
+}
+
+/** Vodafone's invoices of the month in the books already, by contract: said, and with both the
+ *  button off — a run would not even log in. */
+function showVodafone(have) {
+  const line = document.querySelector('[data-vodafone-have]');
+  const button = document.querySelector('[data-send="vodafone"]');
+  const names = { Mobilfunk: T('Mobilfunk', 'Mobile'), Kabel: T('Kabel', 'Cable') };
+  const done = Object.keys(have ?? {}).filter((c) => names[c]);
+  const month = monthOf('vodafone');
+  const both = done.length === 2;
+  line.hidden = done.length === 0;
+  if (both) {
+    line.textContent = T(`Mobilfunk und Kabel ${month} sind schon in den Büchern – kein Abruf nötig.`, `Mobile and cable ${month} are in the books already – nothing to fetch.`);
+  } else if (done.length === 1) {
+    const other = Object.keys(names).find((c) => c !== done[0]);
+    line.textContent = T(`${names[done[0]]} ${month} ist schon in den Büchern – abgerufen wird nur ${names[other]}.`, `${names[done[0]]} ${month} is in the books already – only ${names[other].toLowerCase()} is fetched.`);
+  }
+  button.disabled = both;
+  button.title = both ? line.textContent : '';
 }
 
 /** What Amazon's next login will want, as far as it can be told without one: the warning and

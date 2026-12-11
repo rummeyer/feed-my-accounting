@@ -19,6 +19,7 @@ import (
 	"feed-my-accounting/internal/notify"
 	"feed-my-accounting/internal/pdfdoc"
 	"feed-my-accounting/internal/sevdesk"
+	"feed-my-accounting/internal/vodafone"
 )
 
 // cronSpec is a parsed five-field cron expression: minute, hour, day of month, month, day of
@@ -438,13 +439,21 @@ var errAPIOnly = errors.New("only with sevDesk (API) (Einstellungen › Buchhalt
 // RunTimes are the next n times after from that the job runs on spec.
 func RunTimes(cfg *config.Config, job string, spec *cronSpec, from time.Time, n int) []time.Time {
 	var out []time.Time
-	for t := from; len(out) < n; {
+	for t, tries := from, 0; len(out) < n && tries < 1000; tries++ {
 		if t = spec.next(t); t.IsZero() {
 			break
 		}
-		out = append(out, t)
+		if !skipped(cfg, job, t) {
+			out = append(out, t)
+		}
 	}
 	return out
+}
+
+// skipped says a run of job at t would do nothing, as known beforehand: Vodafone's while both
+// invoices of t's month are in the books — it does not log in then. Not shown as a run to come.
+func skipped(cfg *config.Config, job string, t time.Time) bool {
+	return job == "vodafone-invoice" && cfg != nil && cfg.Dir != "" && vodafone.AllInBooks(ledger.LedgerOf(cfg), t)
 }
 
 // NextRun is the schedule's next run after now: its job and when; nil if nothing is scheduled.

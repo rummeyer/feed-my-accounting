@@ -50,8 +50,11 @@ type Config struct {
 // Internal types
 // ---------------------------------------------------------------------------
 
+// contract is a Vodafone contract: its key on the page, its name — in the receipt's name, too.
+type contract struct{ key, name string }
+
 // contractTypes are searched in this order: Mobilfunk first, then Kabel — the same every run.
-var contractTypes = []struct{ key, name string }{
+var contractTypes = []contract{
 	{"mobilfunk", "Mobilfunk"},
 	{"kabel", "Kabel"},
 }
@@ -111,6 +114,23 @@ func Collect(cfg Config) ([]email.Attachment, error) {
 	// check's cookies from run to run, and logins were taken for a robot with them (17.11.2026)
 	// — back when the browser was killed at the end of a run, before Chrome had written the
 	// cookies of the run's login: what was kept was the stale ones of before.
+	// A contract whose invoice of the month is in the books already — sent, or filed by hand —
+	// is not looked for: none of both missing, no login at all.
+	now := time.Now()
+	have := func(name string) string { return inBooks(cfg.Mail.Ledger, name) }
+	var missing []contract
+	for _, ct := range contractTypes {
+		if how := have(vodafoneName(fmt.Sprintf("%02d", now.Month()), strconv.Itoa(now.Year()), ct.name)); how != "" {
+			logger.Printf("%s %s %d: %s — not looked for", ct.name, monthNames[now.Month()], now.Year(), how)
+			continue
+		}
+		missing = append(missing, ct)
+	}
+	if len(missing) == 0 {
+		logger.Printf("Mobilfunk and Kabel of %s %d are in the books — no login", monthNames[now.Month()], now.Year())
+		return nil, nil
+	}
+
 	opts := []browser.Option{browser.WithGermanLocale(), browser.WithWindowSize(1000, 760), browser.WithTimeout(10*time.Minute + browser.WaitForHand)}
 	if cfg.Profile != "" {
 		opts = append(opts, browser.WithProfile(cfg.Profile))
@@ -122,15 +142,12 @@ func Collect(cfg Config) ([]email.Attachment, error) {
 	if err := login(ctx, cfg); err != nil {
 		return nil, fmt.Errorf("login failed: %w", err)
 	}
-
-	now := time.Now()
-	targetMonth := fmt.Sprintf("%s %d", monthNames[now.Month()], now.Year())
-	logger.Printf("Looking for Vodafone invoices: %s", targetMonth)
+	logger.Printf("Looking for Vodafone invoices: %s %d", monthNames[now.Month()], now.Year())
 
 	var results []invoice
-	for _, ct := range contractTypes {
+	for _, ct := range missing {
 		logger.Printf("Searching %s...", ct.name)
-		if inv := downloadInvoice(ctx, ct.key, ct.name, cfg.FallbackToLastMonth); inv != nil {
+		if inv := downloadInvoice(ctx, ct.key, ct.name, cfg.FallbackToLastMonth, have); inv != nil {
 			results = append(results, *inv)
 		}
 	}
@@ -430,7 +447,8 @@ const clickFirstArchiveEntry = `(() => {
 
 // downloadInvoice is a contract's current invoice with its PDF — last month's, with the fallback,
 // while this month's is not there yet; nil if there is none.
-func downloadInvoice(ctx context.Context, contractType, typeName string, fallbackToLastMonth bool) *invoice {
+// One in the books already, as have tells by its name, is not downloaded.
+func downloadInvoice(ctx context.Context, contractType, typeName string, fallbackToLastMonth bool, have func(name string) string) *invoice {
 	if err := navigateToInvoicePage(ctx, typeName); err != nil {
 		logger.Printf("%s: failed to navigate to invoice page: %v", typeName, err)
 		return nil
@@ -449,6 +467,10 @@ func downloadInvoice(ctx context.Context, contractType, typeName string, fallbac
 	info := parseInvoiceInfo(pageText)
 	if info != nil {
 		isCurrentMonth := info.Month == currentMonth && info.Year == currentYear
+		if how := have(vodafoneName(info.Month, info.Year, typeName)); how != "" && (isCurrentMonth || fallbackToLastMonth) {
+			logger.Printf("%s %s %s: %s — not downloaded", typeName, info.MonthName, info.Year, how)
+			return nil
+		}
 		if isCurrentMonth || fallbackToLastMonth {
 			logger.Printf("Downloading %s %s %s...", typeName, info.MonthName, info.Year)
 			pdfData, err := capturePDF(ctx, clickCurrentInvoice)
@@ -476,6 +498,10 @@ func downloadInvoice(ctx context.Context, contractType, typeName string, fallbac
 		return nil
 	}
 
+	if how := have(vodafoneName(archiveInfo.Month, archiveInfo.Year, typeName)); how != "" {
+		logger.Printf("%s %s %s: %s — not downloaded", typeName, archiveInfo.MonthName, archiveInfo.Year, how)
+		return nil
+	}
 	logger.Printf("Downloading %s %s %s from archive...", typeName, archiveInfo.MonthName, archiveInfo.Year)
 	pdfData, err := capturePDF(ctx, clickFirstArchiveEntry)
 	if err != nil {
@@ -487,6 +513,36 @@ func downloadInvoice(ctx context.Context, contractType, typeName string, fallbac
 	archiveInfo.Filename = vodafoneName(archiveInfo.Month, archiveInfo.Year, typeName)
 	archiveInfo.PDFData = pdfData
 	return archiveInfo
+}
+
+// InBooks is, by contract — Mobilfunk, Kabel —, how its invoice of month went to the books:
+// "sent on 10.12.2026 07:31 already", "filed by hand as …"; a contract's missing while it did not.
+// By the ledger only, the storage not asked: for the page, often asked.
+func InBooks(l email.Ledger, month time.Time) map[string]string {
+	out := map[string]string{}
+	for _, ct := range contractTypes {
+		if how := inBooks(l, vodafoneName(fmt.Sprintf("%02d", month.Month()), strconv.Itoa(month.Year()), ct.name)); how != "" {
+			out[ct.name] = how
+		}
+	}
+	return out
+}
+
+// AllInBooks says both contracts' invoices of month are in the books: a run would not log in.
+func AllInBooks(l email.Ledger, month time.Time) bool {
+	return len(InBooks(l, month)) == len(contractTypes)
+}
+
+// inBooks is how the invoice named name went to the books, "" if not — or none can be told.
+func inBooks(l email.Ledger, name string) string {
+	if l == nil {
+		return ""
+	}
+	how, sent, err := l.Sent("Vodafone", email.Attachment{Filename: name, Key: name})
+	if err != nil || !sent {
+		return ""
+	}
+	return how
 }
 
 // vodafoneName is an invoice's name by its month and year, as the page says them ("11", "2026"),
