@@ -344,6 +344,22 @@ func TestFileDraftLegacy(t *testing.T) {
 	}
 }
 
+// On 1.0 an account sevDesk keeps by its name only — Körperschaftsteuer, 7600 — is found by its
+// number too; a number neither carries nor names, not.
+func TestCategoryByName(t *testing.T) {
+	server := httptest.NewServer(&fakeSevdesk{legacy: true})
+	defer server.Close()
+	client := &Client{Token: "secret-token", Base: server.URL, HTTP: server.Client()}
+	for number, want := range map[string]string{"7600": "1185022", "Körperschaftsteuer": "1185022", "3730": "1164580"} {
+		if a, err := client.Category(number); err != nil || a.Category != want {
+			t.Errorf("%s: %+v %v", number, a, err)
+		}
+	}
+	if _, err := client.Category("7601"); err == nil {
+		t.Error("7601: found")
+	}
+}
+
 // The travel expenses made here: filed as they are known, not read — at 0 % on their kind's
 // account, the PDF attached; without a total, or a kind without an account, not.
 func TestFileKnown(t *testing.T) {
