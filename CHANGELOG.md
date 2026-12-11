@@ -26,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   headless Chrome with sevDesk's login — finding the invoice in the Rechnungen list, typing the
   draft, attaching the work log — is gone, and with it the login's fields; a config keeping
   `sevdesk.username` and `password` is read all the same, they unused. Plain *sevDesk* mails the
-  receipts to the Autobox as before, without drafts.
+  receipts to the Autobox as before, without drafts: the buttons making them are not shown.
 
 ### Changed
 
@@ -37,7 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   invoices*), *Reisekosten erstellen (laufender Monat)* (*Create travel expenses (current
   month)*) and *Buchungen anlegen* (*Create
   bookings*); the job list and the cron field equally wide; on *Receipts* *Weitere Rechnungen* is *Sonstige* (*Others*); the bank rules' hint without
-  the app's name. Runs of before keep
+  the app's name; with the hours from *Time tracking* the invoice's block is *Aus der
+  Zeiterfassung* (*From time tracking*), its button *Entwürfe anlegen* (*Create drafts*). Runs of before keep
   their names in the log.
 
 ## [2.5.0] - 2026-12-11

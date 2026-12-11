@@ -2312,9 +2312,13 @@ function renderNeeds() {
   // The draft by sevDesk's API only: its token.
   const sevdesk = cfg.Accounting?.Provider === 'sevdesk-api' && set[10];
   const noToken = T('Harvest-API-Token fehlt (Einstellungen › Zeiterfassung)', 'No Harvest API token (Settings › Time tracking)');
-  const noSevdesk = T('Nur mit sevDesk (API) und Token (Einstellungen › Buchhaltung)', 'Only with sevDesk (API) and its token (Settings › Accounting)');
-  need('harvest', [$('harvest-run'), $('harvest-worklog')], (b) => invoicesOff ? offNote : !token ? noToken : b.id === 'harvest-run' && !sevdesk ? noSevdesk : '');
-  need('draft', [document.querySelector('#draft-form button[type=submit]')], () => invoicesOff ? offNote : !sevdesk ? noSevdesk : '');
+  // The block's words by where the hours come from.
+  for (const s of document.querySelectorAll('#tab-invoice [data-src]')) s.hidden = (s.dataset.src === 'times') !== timesheet;
+  // Drafts only by sevDesk's API: without it their buttons are not there — the work log is.
+  $('harvest-run').hidden = !sevdesk && !invoicesOff;
+  $('draft-form').closest('details').hidden = !sevdesk && !invoicesOff;
+  need('harvest', [$('harvest-run'), $('harvest-worklog')], () => invoicesOff ? offNote : !token ? noToken : '');
+  need('draft', [document.querySelector('#draft-form button[type=submit]')], () => invoicesOff ? offNote : '');
   const archive = cfg.Archive?.Enabled && has(cfg.Archive.Remote) && has(cfg.Archive.InvoiceFolder);
   const paperless = cfg.Paperless?.Enabled && has(cfg.Paperless.URL) && set[8];
   need('rechnungen', [document.querySelector('[data-store="rechnungen"]'), document.querySelector('[data-view="rechnungen"]')], (b) => invoicesOff ? offNote : b.dataset.view || archive || paperless ? ''
