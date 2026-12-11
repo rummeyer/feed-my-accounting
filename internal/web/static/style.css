@@ -418,6 +418,9 @@ input.missing { border-color: var(--bad); }
 
 /* The employees: the selected one by its radio button, the name to edit beside it. */
 ul.rows.staff li { align-items: center; }
+ul.rows li .grip { cursor: grab; touch-action: none; user-select: none; color: var(--muted); font-size: 1.25em; padding: 0 2px; line-height: 1; }
+ul.rows li .grip:active { cursor: grabbing; }
+ul.rows li.dragging { opacity: .6; background: var(--panel); }
 ul.rows.staff li input[type=radio] { width: auto; margin: 0; }
 
 /* The employee selected, and beside it the next run. */

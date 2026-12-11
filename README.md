@@ -503,7 +503,7 @@ insurance, salaries — are booked as by hand. Each open transaction of the last
 or purpose has one of a rule's words gets a voucher without PDF on the rule's account, at 0 %,
 numbered by the day booked (`20261116-1`), its text the rule's name and the period read from the
 purpose (*LSt 10/2026*, *KSt Q3/2026*), and is paid by the transaction. The first rule that fits
-applies; a transaction no rule fits is left alone. *Add the usual rules (SKR04)* fills in the
+applies — drag a rule by its grip (⠿) to move it, or use the arrow keys on it; a transaction no rule fits is left alone. *Add the usual rules (SKR04)* fills in the
 common ones.
 
 <p align="center"><img src="docs/recurring.png" alt="Recurring bookings on the Receipts card: what it does, Book now, and the rules — USt on UMS.ST to 3820, LSt on LOHNST to 3730, KSt, KapESt, GewSt, SV and Gehalt, each with its words and booking account" width="760"></p>

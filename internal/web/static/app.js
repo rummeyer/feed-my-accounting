@@ -66,6 +66,57 @@ function removeX(label, onClick, className = '') {
   return b;
 }
 
+/**
+ * A row's grip, first in it, to move the row in its list: dragged by mouse or finger, or with the
+ * arrow keys. The list's order is items' order: moved there too, then changed.
+ */
+function dragHandle(items, item, changed) {
+  const h = el('span', 'grip', '⠿');
+  h.tabIndex = 0;
+  h.title = T('Ziehen, um die Reihenfolge zu ändern', 'Drag to reorder');
+  h.setAttribute('aria-label', T('Position ändern (Pfeiltasten)', 'Move (arrow keys)'));
+  const moveTo = (to) => {
+    const from = items.indexOf(item);
+    if (to < 0 || to >= items.length || to === from) return;
+    items.splice(to, 0, ...items.splice(from, 1));
+    changed();
+  };
+  h.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    moveTo(items.indexOf(item) + (e.key === 'ArrowUp' ? -1 : 1));
+    // The list is drawn anew: the grip of the row moved keeps the focus.
+    document.querySelector(`.grip[data-list="${h.dataset.list}"][data-at="${items.indexOf(item)}"]`)?.focus();
+  });
+  // Followed on the document: moving the row in the page ends a pointer capture.
+  h.addEventListener('pointerdown', (e) => {
+    const li = h.closest('li');
+    const ul = li.parentElement;
+    e.preventDefault();
+    li.classList.add('dragging');
+    const move = (ev) => {
+      for (const other of ul.children) {
+        const r = other.getBoundingClientRect();
+        if (other === li || ev.clientY <= r.top || ev.clientY >= r.bottom) continue;
+        const before = ev.clientY < r.top + r.height / 2 ? other : other.nextSibling;
+        if (before !== li && before !== li.nextSibling) ul.insertBefore(li, before);
+        break;
+      }
+    };
+    const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', up);
+      li.classList.remove('dragging');
+      moveTo([...ul.children].indexOf(li));
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
+  });
+  return h;
+}
+
 /** Calls the API: JSON in and out, a form as it is; its error as the thrown message. */
 async function api(method, path, body) {
   const isForm = body instanceof FormData;
@@ -2525,15 +2576,18 @@ function renderBankRules(cfg) {
     on.title = T('an', 'on');
     on.setAttribute('aria-label', T('Regel an', 'Rule on'));
     on.addEventListener('change', () => { rule.Off = !on.checked; refreshSave(); });
-    return el('li', '', on,
+    const grip = dragHandle(rules, rule, changed);
+    grip.dataset.list = 'bank';
+    grip.dataset.at = String(i);
+    return el('li', '', grip, on,
       input(rule, 'Name', 'account', T('Name', 'Name')),
       input(rule, 'Match', 'grow', T('Wörter in Empfänger oder Verwendungszweck', 'Words in payee or purpose')),
       input(rule, 'Account', 'grow', T('Buchungskonto oder Kategorie', 'Booking account or category')),
       removeX(T('Regel entfernen', 'Remove rule'), () => { rules.splice(i, 1); changed(); }));
   }));
   return el('div', '',
-    el('p', 'muted', T('Je Regel: Wörter im Empfänger oder Verwendungszweck (mehrere mit Komma) und das Buchungskonto. Die erste passende Regel gilt.',
-      'Per rule: words in the payee or purpose (several with commas) and the booking account. The first rule that fits applies.')),
+    el('p', 'muted', T('Je Regel: Wörter im Empfänger oder Verwendungszweck (mehrere mit Komma) und das Buchungskonto. Die erste passende Regel gilt – mit ⠿ verschieben.',
+      'Per rule: words in the payee or purpose (several with commas) and the booking account. The first rule that fits applies – move it with ⠿.')),
     rules.length ? list : el('p', 'muted', T('Noch keine Regel.', 'No rule yet.')),
     el('div', 'actions',
       button(T('Regel hinzufügen', 'Add rule'), '', () => { rules.push({ Name: '', Match: '', Account: '' }); changed(); }),

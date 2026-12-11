@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Recurring bookings' rules can be reordered**: a grip (⠿) at the front of each row, dragged
+  by mouse or finger, or moved with the arrow keys. The first rule that fits applies.
+
 - **sevDesk's own invoice and the Bundesanzeiger's are read** and booked by the API, due by
   their *Zahlungsziel* and *innerhalb von 14 Tagen*. The built-in PDF reader finds no text in
   the one and garbles the other's figures, so a receipt it cannot read is read again by
