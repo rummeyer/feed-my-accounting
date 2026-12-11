@@ -454,7 +454,9 @@ it reads — Vodafone's, Apple's, Amazon's, Anthropic's, STRATO's, sevDesk's own
 layout — are booked as open vouchers on the booking account set with each source on *Receipts*,
 the PDF attached, for sevDesk to link to the payment: no draft to complete — a receipt is only
 booked when its sums add up. Both of sevDesk's bookkeeping systems: on 2.0 by DATEV's account and tax rule,
-on 1.0 by the category with the account's number, or its name.
+on 1.0 by the category with the account's number, or its name — a booking account made in sevDesk
+(*Einstellungen › Buchhaltung › Buchungskonten*: Körperschaftsteuer on 7600, say) by the number
+given it there.
 
 The travel expenses need no reading: made here, their totals are known — each PDF is a voucher
 at 0 %, its number and day as the PDF has them.
