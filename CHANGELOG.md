@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.2] - 2026-12-11
+
+### Fixed
+
+- **Recurring bookings on Körperschaftsteuer, Kapitalertragsteuer and social insurance** on
+  sevDesk's bookkeeping 1.0: these categories have no SKR04 number there, so the usual rules on
+  7600, 7630 and 3759 failed with *no category with the account or name 7600*. Now found by
+  their name.
+
 ## [2.4.1] - 2026-12-11
 
 ### Fixed
