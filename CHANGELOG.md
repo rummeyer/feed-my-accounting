@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.3] - 2026-12-11
+
+### Fixed
+
+- **Booking accounts made in sevDesk are found by their number** on bookkeeping 1.0 — sevDesk
+  keeps it apart from the category —, so any rule on one books: not only Körperschaftsteuer,
+  Kapitalertragsteuer and social insurance, whose names 2.4.2 knew.
+
 ## [2.4.2] - 2026-12-11
 
 ### Fixed
