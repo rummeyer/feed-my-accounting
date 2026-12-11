@@ -505,6 +505,8 @@ function lastText(job) {
 
 // The server names runs in German, kept so in the log: in English, the names it gives.
 const TITLES = [
+  [/^Reisekosten erstellen/, 'Create travel expenses'],
+  [/^Buchungen anlegen/, 'Create bookings'],
   [/^Reisekosten senden \(laufender Monat\)/, 'Send travel expenses (current month)'],
   [/^Belege abrufen – Sonstige/, 'Fetch receipts – Others'],
   [/^Belege abrufen – (\S+)/, 'Fetch receipts – $1'],

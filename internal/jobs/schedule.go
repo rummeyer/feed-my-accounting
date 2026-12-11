@@ -325,7 +325,7 @@ type scheduledJob struct {
 }
 
 var ScheduledJobs = map[string]scheduledJob{
-	"travel-expense": {"Reisekosten senden (laufender Monat)", noFiles(func(cfg *config.Config) error {
+	"travel-expense": {"Reisekosten erstellen", noFiles(func(cfg *config.Config) error {
 		now := time.Now()
 		return modules.RunTravelExpense(cfg, now.Year(), now.Month())
 	})},
@@ -334,7 +334,7 @@ var ScheduledJobs = map[string]scheduledJob{
 	"vodafone-invoice": {"Belege abrufen – Vodafone", noFiles(modules.RunVodafoneInvoice)},
 	"mail-receipts":    {"Belege abrufen – Sonstige", noFiles(modules.RunMailReceipts)},
 	"invoice-mails":    {"Kundenrechnungen ablegen", noFiles(invoices.RunInvoiceMails)},
-	"bank-bookings":    {"Wiederkehrende Buchungen anlegen", noFiles(sevdesk.RunBank)},
+	"bank-bookings":    {"Buchungen anlegen", noFiles(sevdesk.RunBank)},
 	"harvest-invoice": {"Kundenrechnungen (laufender Monat)", func(cfg *config.Config) ([]File, error) {
 		now := time.Now()
 		// Said on the closing: no customer invoice this month — no draft made.
