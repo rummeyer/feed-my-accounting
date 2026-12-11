@@ -329,10 +329,10 @@ var ScheduledJobs = map[string]scheduledJob{
 		now := time.Now()
 		return modules.RunTravelExpense(cfg, now.Year(), now.Month())
 	})},
-	"amazon-invoice":   {"Amazon-Rechnungen abholen", noFiles(modules.RunAmazonInvoice)},
-	"apple-invoice":    {"Apple-Rechnungen abholen", noFiles(modules.RunAppleInvoice)},
-	"vodafone-invoice": {"Vodafone-Rechnungen abholen", noFiles(modules.RunVodafoneInvoice)},
-	"mail-receipts":    {"Weitere Rechnungen abholen", noFiles(modules.RunMailReceipts)},
+	"amazon-invoice":   {"Belege abrufen – Amazon", noFiles(modules.RunAmazonInvoice)},
+	"apple-invoice":    {"Belege abrufen – Apple", noFiles(modules.RunAppleInvoice)},
+	"vodafone-invoice": {"Belege abrufen – Vodafone", noFiles(modules.RunVodafoneInvoice)},
+	"mail-receipts":    {"Belege abrufen – Sonstige", noFiles(modules.RunMailReceipts)},
 	"invoice-mails":    {"Kundenrechnungen aus dem Postfach ablegen", noFiles(invoices.RunInvoiceMails)},
 	"bank-bookings":    {"Wiederkehrende Buchungen anlegen", noFiles(sevdesk.RunBank)},
 	"harvest-invoice": {"Kundenrechnung Entwurf (laufender Monat)", func(cfg *config.Config) ([]File, error) {

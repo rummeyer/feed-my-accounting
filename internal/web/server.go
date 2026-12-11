@@ -699,7 +699,7 @@ func (s *server) mailReceiptsRun(send bool) http.HandlerFunc {
 	if send {
 		verb = "senden"
 	}
-	return s.rulesRun("mail-receipts", "Weitere Rechnungen", verb, send, modules.MailReceipts)
+	return s.rulesRun("mail-receipts", "Sonstige", verb, send, modules.MailReceipts)
 }
 
 // invoiceMailsRun takes the customers' invoices of a month from the mailboxes, by their rules:
@@ -712,7 +712,7 @@ func (s *server) invoiceMailsRun(store bool) http.HandlerFunc {
 	return s.rulesRun("invoice-mails", "Kundenrechnungen", verb, store, invoices.InvoiceMails)
 }
 
-// rulesRun runs a job of mail rules for the month asked — "Weitere Rechnungen 11/2026 senden" —
+// rulesRun runs a job of mail rules for the month asked — "Sonstige 11/2026 senden" —
 // its PDFs offered for download, whether act, sending or storing them, is asked or not.
 func (s *server) rulesRun(kind, title, verb string, act bool, run func(*config.Config, time.Time, bool, *[]email.Attachment) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, req *http.Request) {

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Names**: the schedule's receipt jobs are *Belege abrufen – Amazon*, *– Apple*, *– Vodafone*,
+  *– Sonstige* (*Fetch receipts – …*, *Others*), together in its job list, which is sorted by
+  name now; on *Receipts* *Weitere Rechnungen* is *Sonstige* (*Others*). Runs of before keep
+  their names in the log.
+
 ## [2.5.0] - 2026-12-11
 
 ### Changed

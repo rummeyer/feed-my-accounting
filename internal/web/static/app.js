@@ -435,7 +435,7 @@ document.addEventListener('click', async (ev) => {
 // the page's language. The rules' names are the person's own, as they are.
 const SOURCE_NAMES = { Reisekosten: T('Reisekosten', 'Travel expenses'), Kundenrechnung: T('Kundenrechnung', 'Customer invoice') };
 const sourceName = (source) => SOURCE_NAMES[source] ?? source;
-const SHORT = { 'travel-expense': T('Reisekosten', 'Travel'), 'amazon-invoice': 'Amazon', 'anthropic-invoice': 'Anthropic', 'apple-invoice': 'Apple', 'vodafone-invoice': 'Vodafone', 'harvest-invoice': T('Kundenrechnung', 'Invoice'), 'mail-receipts': T('Weitere Rechnungen', 'Further invoices'), 'invoice-mails': T('Kundenrechnungen', 'Invoices'), 'bank-bookings': T('Wiederkehrende Buchungen', 'Recurring bookings') };
+const SHORT = { 'travel-expense': T('Reisekosten', 'Travel'), 'amazon-invoice': 'Amazon', 'anthropic-invoice': 'Anthropic', 'apple-invoice': 'Apple', 'vodafone-invoice': 'Vodafone', 'harvest-invoice': T('Kundenrechnung', 'Invoice'), 'mail-receipts': T('Sonstige', 'Others'), 'invoice-mails': T('Kundenrechnungen', 'Invoices'), 'bank-bookings': T('Wiederkehrende Buchungen', 'Recurring bookings') };
 
 /** "nächster Lauf: Vodafone · Sa., 21.11. 07:30", from the schedule. */
 function nextText(next) {
@@ -506,6 +506,11 @@ function lastText(job) {
 // The server names runs in German, kept so in the log: in English, the names it gives.
 const TITLES = [
   [/^Reisekosten senden \(laufender Monat\)/, 'Send travel expenses (current month)'],
+  [/^Belege abrufen – Sonstige/, 'Fetch receipts – Others'],
+  [/^Belege abrufen – (\S+)/, 'Fetch receipts – $1'],
+  [/^Sonstige (\S+) ansehen/, 'Others $1, view'],
+  [/^Sonstige (\S+) senden/, 'Others $1, send'],
+  // the names before 2.6
   [/^Amazon-Rechnungen abholen/, 'Fetch Amazon invoices'],
   [/^Anthropic-Belege abholen/, 'Fetch Anthropic receipts'],
   [/^Apple-Rechnungen abholen/, 'Fetch Apple invoices'],
@@ -585,7 +590,10 @@ function amazonCronWarn() {
 function renderSchedule() {
   const rows = schedule.entries.map((e, i) => {
     const job = el('select');
-    job.append(...Object.entries(schedule.jobs).map(([name, jobTitle]) => {
+    // By name, the receipts together — "Belege abrufen – Amazon", … —, the others last of them.
+    const sortKey = (t) => title(t).replace(/(Sonstige|Others)$/, '\uffff');
+    const byName = Object.entries(schedule.jobs).sort(([, a], [, b]) => sortKey(a).localeCompare(sortKey(b), LOCALE));
+    job.append(...byName.map(([name, jobTitle]) => {
       const o = el('option', '', title(jobTitle));
       o.value = name;
       return o;
@@ -865,8 +873,8 @@ async function start(name, method, path, body, onDone) {
 
 // Apple's and the further senders' receipts by month: to look at, or sent after asking. The month as on
 // the command line, the current one at first.
-const NAMES = T({ amazon: 'Amazon-Rechnungen', apple: 'Apple-Rechnungen', vodafone: 'Vodafone-Rechnungen', mail: 'Belege weiterer Absender' },
-  { amazon: 'Amazon invoices', apple: 'Apple invoices', vodafone: 'Vodafone invoices', mail: "further senders' receipts" });
+const NAMES = T({ amazon: 'Amazon-Rechnungen', apple: 'Apple-Rechnungen', vodafone: 'Vodafone-Rechnungen', mail: 'Sonstige Belege' },
+  { amazon: 'Amazon invoices', apple: 'Apple invoices', vodafone: 'Vodafone invoices', mail: 'other receipts' });
 /** The month chosen for a kind of receipts: 11/2026. */
 const monthOf = (kind) => document.querySelector(`.receipt-month[data-for="${kind}"]`).value;
 {
@@ -1938,8 +1946,8 @@ $('proposals-scan').addEventListener('click', () => start('mail-proposals', 'POS
 const NOTES = {
   // By the provider chosen: only its own.
   accounting: {
-    sevdesk: ['Belege (Apple, Amazon, Vodafone, Weitere Rechnungen, Reisekosten) gehen per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier. Kopie an mich: an die E-Mail unter Firma.',
-      'Receipts (Apple, Amazon, Vodafone, further invoices, travel expenses) are mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here. Copy to me: to the e-mail under Company.'],
+    sevdesk: ['Belege (Apple, Amazon, Vodafone, Sonstige, Reisekosten) gehen per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier. Kopie an mich: an die E-Mail unter Firma.',
+      'Receipts (Apple, Amazon, Vodafone, others, travel expenses) are mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here. Copy to me: to the e-mail under Company.'],
     'sevdesk-api': ['API-Token aus sevDesk (Einstellungen › Benutzer, Tarif Pro). Belege mit Buchungskonto bucht fma direkt, mit PDF; der Rest geht an die Autobox. Die Kundenrechnung entsteht als Entwurf – den Zeitnachweis hängst du beim Senden an.',
       'API token from sevDesk (Settings › Users, Pro plan). Receipts with a booking account are booked directly, PDF attached; the rest goes to the Autobox. The customer invoice is drafted – attach the work log on sending.'],
     'datev-mail': ['Belege gehen per Mail an die Adresse für Rechnungseingang deines Mandanten in Belege online, statt an die sevDesk-Autobox. Die Kundenrechnung entsteht hier (Kundenrechnung › Rechnung schreiben) und geht an den Kunden und an die Adresse für Rechnungsausgang. Deine Absenderadresse muss bei DATEV für den Mandanten freigeschaltet sein. Kopie an mich: an die E-Mail unter Firma.',
