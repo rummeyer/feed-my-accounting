@@ -4,7 +4,10 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"os/exec"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ledongthuc/pdf"
 	"github.com/pdfcpu/pdfcpu/pkg/api"
@@ -13,8 +16,34 @@ import (
 
 // Text is the plain text of a PDF's first pages, up to pages of them: what a report or an
 // invoice says, to read figures from. A PDF locked against changes only — Strato's — is
-// unlocked first: it opens without a password, but the reader cannot decrypt it itself.
+// unlocked first: it opens without a password, but the reader cannot decrypt it itself. A PDF
+// whose text the reader finds none of — sevDesk's own invoice keeps it in form objects — is
+// given to pdftotext, by its layout, if that is installed.
 func Text(data []byte, pages int) (string, error) {
+	text, err := readText(data, pages)
+	if err == nil && strings.TrimSpace(text) == "" {
+		if t := pdftotext(data, pages); t != "" {
+			return t, nil
+		}
+	}
+	return text, err
+}
+
+// pdftotext is a PDF's text by poppler's pdftotext, its layout kept: "" if it is not installed or
+// fails.
+func pdftotext(data []byte, pages int) string {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "pdftotext", "-layout", "-l", strconv.Itoa(pages), "-", "-")
+	cmd.Stdin = bytes.NewReader(data)
+	out, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+	return string(out)
+}
+
+func readText(data []byte, pages int) (string, error) {
 	reader, err := pdf.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
 		var plain bytes.Buffer

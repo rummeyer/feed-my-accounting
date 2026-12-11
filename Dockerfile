@@ -23,7 +23,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
 
 FROM debian:bookworm-slim
 RUN apt-get update \
- && apt-get install -y --no-install-recommends chromium ca-certificates tzdata fonts-dejavu-core \
+ && apt-get install -y --no-install-recommends chromium poppler-utils ca-certificates tzdata fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --create-home --uid 1000 fma \
  && mkdir -p /app /data && chown fma:fma /app /data

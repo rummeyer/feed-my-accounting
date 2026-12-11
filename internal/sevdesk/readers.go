@@ -21,7 +21,7 @@ const money = `\d{1,3}(?:\.\d{3})*,\d\d`
 
 // readers are the layouts read, each telling by the text whether it is its own. The sender's
 // rule or source does not matter: a layout is known wherever the PDF comes from.
-var readers = []func(string) (Receipt, bool){ReadVodafone, readStrato, readStBVV, readAppStore, readAppleStore, readAnthropic, readAmazon}
+var readers = []func(string) (Receipt, bool){ReadVodafone, readStrato, readStBVV, readAppStore, readAppleStore, readAnthropic, readAmazon, readSevDesk}
 
 // ReadText reads a receipt's text by the first layout that knows it: false if none does, or the
 // receipt's figures do not add up.
@@ -29,7 +29,9 @@ func ReadText(text string) (Receipt, bool) {
 	text = strings.NewReplacer("\u00a0", " ", "\x00", " ").Replace(text)
 	for _, read := range readers {
 		if r, ok := read(text); ok {
-			r.Due = due(text, r.Date)
+			if r.Due.IsZero() {
+				r.Due = due(text, r.Date)
+			}
 			return r, true
 		}
 	}
@@ -73,6 +75,36 @@ func readStrato(text string) (Receipt, bool) {
 	rate, _ := strconv.Atoi(tax[1])
 	return checked(Receipt{Supplier: "STRATO GmbH", Number: number[1], Date: day(date[1]),
 		Net: amount(net[1]), Tax: amount(tax[2]), Gross: amount(gross[1]), Rate: rate})
+}
+
+var (
+	sevdeskHead  = regexp.MustCompile(`Rechnungsnummer\s+Zahlungsziel[^\n]*\n\s*(\d[\d-]{4,})\s+(\d\d\.\d\d\.\d{4})`)
+	sevdeskDate  = regexp.MustCompile(`Rechnungsdatum\s*\n\s*(\d\d\.\d\d\.\d{4})`)
+	sevdeskNet   = regexp.MustCompile(`Gesamt Netto\s+(-?` + money + `)`)
+	sevdeskTax   = regexp.MustCompile(`MwSt\. (\d{1,2})% von -?` + money + ` EUR\s+(-?` + money + `)`)
+	sevdeskGross = regexp.MustCompile(`Gesamtbetrag EUR\s+(-?` + money + `)`)
+)
+
+// readSevDesk reads sevDesk's own invoice, its subscription's, as billwerk writes it — its text by
+// pdftotext's layout: "Rechnungsnummer  Zahlungsziel …" over "92026-1  21.12.2026 …",
+// "Gesamt Netto 486,88", "MwSt. 19% von 486,88 EUR 92,50", "Gesamtbetrag EUR 579,38". Its
+// Zahlungsziel is the due day.
+func readSevDesk(text string) (Receipt, bool) {
+	if !strings.Contains(text, "sevDesk GmbH") || !strings.Contains(text, "Im Unteren Angel") {
+		return Receipt{}, false
+	}
+	head, date, net, tax, gross := sevdeskHead.FindStringSubmatch(text), sevdeskDate.FindStringSubmatch(text),
+		sevdeskNet.FindStringSubmatch(text), sevdeskTax.FindStringSubmatch(text), sevdeskGross.FindStringSubmatch(text)
+	if head == nil || date == nil || net == nil || tax == nil || gross == nil {
+		return Receipt{}, false
+	}
+	rate, _ := strconv.Atoi(tax[1])
+	r := Receipt{Supplier: "sevDesk GmbH", Number: head[1], Date: day(date[1]),
+		Net: amount(net[1]), Tax: amount(tax[2]), Gross: amount(gross[1]), Rate: rate}
+	if d := day(head[2]); !d.Before(r.Date) {
+		r.Due = d
+	}
+	return checked(r)
 }
 
 var (

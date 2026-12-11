@@ -27,6 +27,8 @@ func TestReadText(t *testing.T) {
 			Receipt{Supplier: "Muster Handel GmbH", Number: "DE0000AAAA", Date: date(2026, 10, 19), Net: 42.3, Tax: 8.04, Gross: 50.34, Rate: 19}},
 		{"Amazon from Poland", "Rechnung\nVerkauft von \nAmazon EU S.à r.l. \nRechnungsdatum \n/Lieferdatum\n17 November 2026\nRechnungsnummer\nPL0000AAAA\nSeite \n2\n von \n2\nUSt.\u00a0%\n \nZwischensumme\n(ohne\u00a0USt.)\nUSt.\n0%\n10,07 €\n0,00 €\nUSt. Gesamt\n10,07 €\n \n0,00 €\nPLN0.00\nGesamtpreis\n10,07 €\n(1) Steuerfreie innergemeinschaftliche Lieferung - Artikel 138",
 			Receipt{Supplier: "Amazon EU S.à r.l.", Number: "PL0000AAAA", Date: date(2026, 11, 17), Net: 10.07, Gross: 10.07, Rule: RuleIntraEU}},
+		{"sevDesk", "sevDesk GmbH · Im Unteren Angel 1 · 77652 Offenburg\nMuster GmbH\nRechnung\nRechnungsnummer          Zahlungsziel      Leistungszeitraum      Kundennummer\n12345-678901             21.11.2026        11.11.2026 - 11.11.2027    100000\nRechnungsdatum\n11.11.2026\n Buchhaltung    1 x 1   100,00   19   19,00   100,00\n                    Gesamt Netto                100,00\n          MwSt. 19% von 100,00 EUR                    19,00\n                    Gesamtbetrag EUR                119,00\n",
+			Receipt{Supplier: "sevDesk GmbH", Number: "12345-678901", Date: date(2026, 11, 11), Net: 100, Tax: 19, Gross: 119, Rate: 19, Due: date(2026, 11, 21)}},
 	}
 	for _, c := range cases {
 		got, ok := ReadText(c.text)
