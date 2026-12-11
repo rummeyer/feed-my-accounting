@@ -12,7 +12,7 @@ func runAPI(cfg Config, report *ReportData, log *pdfdoc.Document) (*pdfdoc.Docum
 	var invoice *APIInvoice
 	if cfg.SkipExisting {
 		logger.Println("Checking sevDesk's API for an invoice there already...")
-		existing, err := cfg.API.Find(report.ClientName, report.PeriodFrom, report.PeriodTo)
+		existing, err := cfg.API.Find(report)
 		if err != nil {
 			return log, false, fmt.Errorf("checking sevDesk for an invoice there already, so none is made twice: %w", err)
 		}

@@ -8,6 +8,7 @@ import (
 	"log"
 	"math"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/chromedp/chromedp"
@@ -21,6 +22,9 @@ var logger = log.New(os.Stderr, "[harvest-invoice] ", log.LstdFlags)
 // SetLogOutput redirects this package's log output to the given writer.
 func SetLogOutput(w io.Writer) { logger.SetOutput(w) }
 
+// Logf logs as the invoice's run does.
+func Logf(format string, args ...any) { logger.Printf(format, args...) }
+
 // Config holds all configuration for the harvest-invoice module.
 type Config struct {
 	SkipExisting bool
@@ -33,12 +37,23 @@ type Config struct {
 	// API, if set, makes and finds the draft by sevDesk's API, no browser: the work log is then
 	// attached by hand on sending, the API attaching nothing to an invoice.
 	API Drafter
+	// Positions, Shared: the report's — a line per project, the client's invoices this month
+	// more than one. See ReportData.
+	Positions []Position
+	Shared    bool
+	// Filter, if set, keeps of the Harvest API's entries those of this invoice: its projects.
+	Filter func(Entry) bool
+	// PerProject makes a line per project of the Harvest API's entries, what the budgets leave
+	// billable, by Article's number for it ("": the invoice's) — with more than one project.
+	PerProject bool
+	Article    func(Entry) string
 }
 
 // Drafter is sevDesk's API as the invoice needs it.
 type Drafter interface {
-	// Find is the client's invoice for the period, nil if none: its number, and whether a draft.
-	Find(client string, from, to time.Time) (*APIInvoice, error)
+	// Find is the report's invoice there already — the client's for the period, with its order
+	// number if the client has several —, nil if none: its number, and whether a draft.
+	Find(report *ReportData) (*APIInvoice, error)
 	// Create makes the draft for the report's hours.
 	Create(cfg SevDeskConfig, report *ReportData) (*APIInvoice, error)
 }
@@ -199,7 +214,8 @@ func monthReport(cfg Config) (*ReportData, *pdfdoc.Document, error) {
 		month = time.Now()
 	}
 	from := time.Date(month.Year(), month.Month(), 1, 0, 0, 0, 0, time.Local)
-	report := &ReportData{PeriodFrom: from, PeriodTo: from.AddDate(0, 1, -1), ClientName: cfg.SevDesk.ClientName}
+	report := &ReportData{PeriodFrom: from, PeriodTo: from.AddDate(0, 1, -1), ClientName: cfg.SevDesk.ClientName,
+		Reference: cfg.SevDesk.ReferenceNum, Shared: cfg.Shared, Positions: cfg.Positions}
 	own := cfg.Entries != nil
 	var entries []Entry
 	var err error
@@ -234,6 +250,12 @@ func monthReport(cfg Config) (*ReportData, *pdfdoc.Document, error) {
 		logger.Printf("Reading the time entries of %s%s for %s from the Harvest API...", client, who, from.Format("01/2006"))
 		if entries, err = APIEntries(cfg.Harvest, client, cfg.Harvest.Person, report.PeriodFrom, report.PeriodTo); err != nil {
 			return nil, nil, err
+		}
+		if cfg.Filter != nil {
+			entries = slices.DeleteFunc(entries, func(e Entry) bool { return !cfg.Filter(e) })
+			if len(entries) == 0 {
+				return nil, nil, fmt.Errorf("no time entries of this invoice's projects for %q: %w", client, ErrNoHours)
+			}
 		}
 	}
 	var booked float64
@@ -271,6 +293,9 @@ func monthReport(cfg Config) (*ReportData, *pdfdoc.Document, error) {
 	if in, beyond := Billable(entries, ours); beyond > 0 {
 		logger.Printf("WARNING: %.2f h of %.2f h beyond the budget: not billable, the draft takes %.2f h", beyond, booked, in)
 		report.TotalHours = in
+	}
+	if cfg.PerProject {
+		report.Positions = projectPositions(entries, ours, cfg.Article)
 	}
 	for _, b := range over {
 		logger.Printf("WARNING: %s", budgetWarning(b, account.BaseURI))
@@ -310,7 +335,7 @@ func CreateDraft(cfg Config, report *ReportData) error {
 		report.PeriodFrom.Format("02.01.2006"), report.PeriodTo.Format("02.01.2006"))
 	if cfg.API != nil {
 		if cfg.SkipExisting {
-			if existing, err := cfg.API.Find(report.ClientName, report.PeriodFrom, report.PeriodTo); err != nil {
+			if existing, err := cfg.API.Find(report); err != nil {
 				return fmt.Errorf("checking sevDesk for an invoice there already, so none is made twice: %w", err)
 			} else if existing != nil {
 				return ErrAlreadyInvoiced
@@ -364,10 +389,22 @@ func alreadyInvoiced(ctx context.Context, cfg Config, report *ReportData) (exist
 // month's own hours, which Harvest counts as spent already. A project without a budget in hours:
 // all of its hours.
 func Billable(entries []Entry, budgets []Budget) (in, beyond float64) {
+	fits, over := billableByProject(entries, budgets)
+	for id, h := range fits {
+		in += h
+		beyond += over[id]
+	}
+	return roundHours(in), roundHours(beyond)
+}
+
+// billableByProject is Billable by project: the hours each project's budget has room for, and
+// those beyond it.
+func billableByProject(entries []Entry, budgets []Budget) (fits, beyond map[int]float64) {
 	month := map[int]float64{}
 	for _, e := range entries {
 		month[e.ProjectID] += e.Hours
 	}
+	fits, beyond = map[int]float64{}, map[int]float64{}
 	capped := map[int]bool{}
 	for _, b := range budgets {
 		h, ours := month[b.ProjectID]
@@ -376,15 +413,38 @@ func Billable(entries []Entry, budgets []Budget) (in, beyond float64) {
 		}
 		capped[b.ProjectID] = true
 		fit := min(h, max(0, b.Budget-b.Spent+h))
-		in += fit
-		beyond += h - fit
+		fits[b.ProjectID] = fit
+		beyond[b.ProjectID] = h - fit
 	}
 	for id, h := range month {
 		if !capped[id] {
-			in += h
+			fits[id] = h
 		}
 	}
-	return roundHours(in), roundHours(beyond)
+	return fits, beyond
+}
+
+// projectPositions are a line per project, in the order first booked, with the hours billable;
+// none with one project only — the invoice's one line.
+func projectPositions(entries []Entry, budgets []Budget, article func(Entry) string) []Position {
+	fits, _ := billableByProject(entries, budgets)
+	var out []Position
+	seen := map[int]bool{}
+	for _, e := range entries {
+		if seen[e.ProjectID] {
+			continue
+		}
+		seen[e.ProjectID] = true
+		no := ""
+		if article != nil {
+			no = article(e)
+		}
+		out = append(out, Position{Project: e.Project, ArticleNo: no, Hours: roundHours(fits[e.ProjectID])})
+	}
+	if len(out) < 2 {
+		return nil
+	}
+	return out
 }
 
 // roundHours is hours to the hundredth, as the reports have them.

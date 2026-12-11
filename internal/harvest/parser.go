@@ -18,6 +18,19 @@ type ReportData struct {
 	PeriodFrom time.Time // first day of reported period
 	PeriodTo   time.Time // last day of reported period
 	ClientName string    // client in sevDesk
+	// Reference is the client's order number the invoice is for; Shared says the client has more
+	// than one invoice this month — one per order number —: one there counts only with the same.
+	Reference string
+	Shared    bool
+	// Positions are the invoice's lines, a project's hours each; none: one, of all the hours.
+	Positions []Position
+}
+
+// Position is a line of the invoice: a project's hours, by its article.
+type Position struct {
+	Project   string // its name: beside the article's text, with more than one line
+	ArticleNo string // sevDesk's article; empty: the invoice's
+	Hours     float64
 }
 
 // date pattern dd.mm.yyyy

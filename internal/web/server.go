@@ -774,7 +774,7 @@ func (s *server) harvestRun(logOnly bool) http.HandlerFunc {
 			title = fmt.Sprintf("Zeitnachweis %d/%d aus Harvest", month, year)
 		}
 		s.start(w, "harvest-invoice", title, func() ([]jobs.File, error) {
-			return jobs.WithFile(modules.RunHarvestInvoice(cfg, year, month, logOnly))
+			return jobs.WithFiles(modules.RunHarvestInvoice(cfg, year, month, logOnly))
 		})
 	}
 }
@@ -992,9 +992,11 @@ func (s *server) harvestUpload(w http.ResponseWriter, r *http.Request) {
 // typed, or filled from a PDF and checked.
 func (s *server) harvestDraft(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		From  string  `json:"from"`
-		To    string  `json:"to"`
-		Hours float64 `json:"hours"`
+		From    string  `json:"from"`
+		To      string  `json:"to"`
+		Hours   float64 `json:"hours"`
+		Client  string  `json:"client"`  // its ID on Kunden; empty: the invoice client
+		Project string  `json:"project"` // its ID, for its article and order number; empty: none
 	}
 	if !read(w, r, &in) {
 		return
@@ -1013,13 +1015,22 @@ func (s *server) harvestDraft(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusInternalServerError, err)
 		return
 	}
-	report := harvest.ReportData{TotalHours: in.Hours, PeriodFrom: from, PeriodTo: to}
+	hc, err := modules.ManualConfig(cfg, in.Client, in.Project)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err)
+		return
+	}
+	report := harvest.ReportData{TotalHours: in.Hours, PeriodFrom: from, PeriodTo: to, Reference: hc.SevDesk.ReferenceNum, Shared: hc.Shared}
 	title := fmt.Sprintf("Rechnungsentwurf %s – %s, %.2f h", from.Format("02.01."), to.Format("02.01.2006"), in.Hours)
 	s.start(w, "harvest-invoice", title, func() ([]jobs.File, error) {
-		if err := harvest.CreateDraft(modules.HarvestConfig(cfg), &report); err != nil {
+		if err := harvest.CreateDraft(hc, &report); err != nil {
 			return nil, err
 		}
-		ledger.RecordDraft(cfg, time.Date(from.Year(), from.Month(), 1, 0, 0, 0, 0, time.Local), "")
+		id := ""
+		if in.Client != "" && (in.Client != cfg.HarvestInvoice.ClientID || hc.Shared) {
+			id = strings.Trim(in.Client+"-"+hc.SevDesk.ReferenceNum, "-")
+		}
+		ledger.RecordDraftFor(cfg, time.Date(from.Year(), from.Month(), 1, 0, 0, 0, 0, time.Local), "", id)
 		return nil, nil
 	})
 }

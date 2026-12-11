@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Several clients and projects**: with sevDesk a month's hours make an invoice per client and
+  order number, from *Time tracking* or Harvest alike, each with its own work log, each in the
+  ledger. Projects of one client under the same order number are a line each on one invoice,
+  with their own article; different order numbers are invoices of their own, and sevDesk's
+  duplicate check goes by the order number then. *Manual entry* chooses the client and project.
+  The invoice written here (DATEV) stays one a month.
+
 ### Changed
 
 - **Names**: the schedule's receipt jobs are *Belege abrufen – Amazon*, *– Apple*, *– Vodafone*,
@@ -15,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   invoices (current month)*), storing their copies *Kundenrechnungen ablegen* (*Store customer
   invoices*), *Reisekosten erstellen (laufender Monat)* (*Create travel expenses (current
   month)*) and *Buchungen anlegen* (*Create
-  bookings*); the job list narrower, the cron field wider; on *Receipts* *Weitere Rechnungen* is *Sonstige* (*Others*). Runs of before keep
+  bookings*); the job list and the cron field equally wide; on *Receipts* *Weitere Rechnungen* is *Sonstige* (*Others*). Runs of before keep
   their names in the log.
 
 ## [2.5.0] - 2026-12-11

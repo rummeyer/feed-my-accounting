@@ -361,8 +361,7 @@ footer {
 .entry.off { border-style: dotted; }
 .entry.off select, .entry.off input:not([type=checkbox]) { color: var(--muted); }
 .entry-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.entry-head select { flex: 0 1 290px; min-width: 0; }
-.entry-head input:not([type=checkbox]) { flex: 1 1 200px; width: auto; min-width: 0; }
+.entry-head select, .entry-head input:not([type=checkbox]) { flex: 1 1 0; width: auto; min-width: 0; }
 .entry-line { margin-top: 6px; white-space: nowrap; overflow: hidden; }
 .small { font-size: 13px; }
 .totals .whole { grid-column: 1 / -1; }

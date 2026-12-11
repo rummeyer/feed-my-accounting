@@ -355,13 +355,23 @@ func LedgerMail(cfg *config.Config) email.MailConfig {
 // RecordDraft notes a draft invoice made in sevDesk for a month: the month's Kundenrechnung, with
 // its work log's name if there is one.
 func RecordDraft(cfg *config.Config, month time.Time, name string) {
+	RecordDraftFor(cfg, month, name, "")
+}
+
+// RecordDraftFor is RecordDraft for one of a month's several invoices: id tells it from the
+// others — its client and order number.
+func RecordDraftFor(cfg *config.Config, month time.Time, name, id string) {
 	if cfg.Dir == "" {
 		return
 	}
 	if name == "" {
 		name = month.Format("01_2006") + "_Rechnung_Entwurf"
 	}
-	draft := email.Attachment{Filename: name, Key: "draft-" + month.Format("2006-01")}
+	key := "draft-" + month.Format("2006-01")
+	if id != "" {
+		key += "-" + id
+	}
+	draft := email.Attachment{Filename: name, Key: key}
 	if err := LedgerOf(cfg).Record(JobSources["harvest-invoice"], []email.Attachment{draft}); err != nil {
 		ArchiveLog.Printf("WARNING: ledger: %v", err)
 	}

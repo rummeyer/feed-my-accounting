@@ -345,7 +345,7 @@ var ScheduledJobs = map[string]scheduledJob{
 		if cfg.InvoicesOff() {
 			return noHours(cfg, now)(draftInvoice(cfg, now))
 		}
-		doc, created, err := modules.RunHarvestDraft(cfg, now.Year(), now.Month())
+		docs, created, err := modules.RunHarvestDraft(cfg, now.Year(), now.Month())
 		if errors.Is(err, harvest.ErrNoHours) {
 			return noHours(cfg, now)(nil, err)
 		}
@@ -354,7 +354,7 @@ var ScheduledJobs = map[string]scheduledJob{
 			notify.PushLogged(cfg, "Rechnungsentwurf "+now.Format("01/2006"),
 				"Neuer Entwurf in sevDesk – dort prüfen und abschließen.")
 		}
-		return WithFile(doc, err)
+		return WithFiles(docs, err)
 	}},
 }
 
@@ -401,6 +401,15 @@ func WithFile(doc *pdfdoc.Document, err error) ([]File, error) {
 		return nil, err
 	}
 	return []File{{Name: doc.Filename, Size: len(doc.Data), Data: doc.Data}}, err
+}
+
+// WithFiles is a run's documents as its files.
+func WithFiles(docs []*pdfdoc.Document, err error) ([]File, error) {
+	var out []File
+	for _, doc := range docs {
+		out = append(out, File{Name: doc.Filename, Size: len(doc.Data), Data: doc.Data})
+	}
+	return out, err
 }
 
 // noFiles is a module run that makes no files to download.

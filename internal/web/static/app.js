@@ -1435,10 +1435,40 @@ function draftDefaults() {
 }
 draftDefaults();
 
-/** The sevDesk client the draft is for: as saved in the settings. */
+/** The clients and projects on Kunden, as saved: for Manuelle Eingabe's choice. */
+function draftSaved() {
+  return settings?.saved ? JSON.parse(settings.saved) : {};
+}
+
+/** Fills Manuelle Eingabe's client choice — the invoice client first chosen — and its projects. */
+function fillDraftChoice() {
+  const saved = draftSaved();
+  const clients = saved.TravelExpense?.Clients ?? [];
+  const sel = $('d-client');
+  const had = sel.value || (saved.HarvestInvoice?.ClientID ?? '').trim();
+  sel.replaceChildren(...clients.filter((c) => c.ID && c.Name).map((c) => new Option(c.Name, c.ID)));
+  if (clients.some((c) => c.ID === had)) sel.value = had;
+  fillDraftProjects();
+}
+
+/** The chosen client's projects: none chosen takes the client's article and order number. */
+function fillDraftProjects() {
+  const saved = draftSaved();
+  const id = $('d-client').value;
+  const sel = $('d-project');
+  const had = sel.value;
+  const projects = (saved.Projects ?? []).filter((p) => p.Client === id && !p.Archived);
+  sel.replaceChildren(new Option(T('– wie beim Kunden –', '– as for the client –'), ''),
+    ...projects.map((p) => new Option(p.OrderRef ? `${p.Name} (${p.OrderRef})` : p.Name, p.ID)));
+  if (projects.some((p) => p.ID === had)) sel.value = had;
+  sel.closest('label').hidden = projects.length < 2;
+}
+$('d-client').addEventListener('change', fillDraftProjects);
+
+/** The sevDesk client the draft is for: the one chosen, else as saved in the settings. */
 function draftClient() {
-  const saved = settings?.saved ? JSON.parse(settings.saved) : {};
-  const id = (saved.HarvestInvoice?.ClientID ?? '').trim();
+  const saved = draftSaved();
+  const id = $('d-client').value || (saved.HarvestInvoice?.ClientID ?? '').trim();
   const c = (saved.TravelExpense?.Clients ?? []).find((x) => id && x.ID === id);
   return (c?.Name ?? saved.HarvestInvoice?.SevDesk?.ClientName ?? '').trim();
 }
@@ -1478,7 +1508,7 @@ $('draft-form').addEventListener('submit', async (e) => {
   }
   if (!(await ask(T(`Rechnungsentwurf in sevDesk anlegen?\n${client}: ${dmy(from)} – ${dmy(to)}, ${hoursText(hours)} Stunden`,
     `Create the invoice draft in sevDesk?\n${client}: ${dmy(from)} – ${dmy(to)}, ${hoursText(hours)} hours`), { yes: T('Anlegen', 'Create') }))) return;
-  start('invoice', 'POST', '/api/harvest/draft', { from, to, hours });
+  start('invoice', 'POST', '/api/harvest/draft', { from, to, hours, client: $('d-client').value, project: $('d-project').value });
 });
 
 // ── Log ────────────────────────────────────────────────────────────────────
@@ -1937,6 +1967,7 @@ async function loadSettings() {
     return;
   }
   renderSettings();
+  fillDraftChoice();
   // Taken again once drawn: what the drawing fills in — an empty list for none — is no change.
   settings.saved = JSON.stringify(settings.config);
   refreshSave();

@@ -40,6 +40,7 @@ import (
 	"feed-my-accounting/internal/mailreceipts"
 	"feed-my-accounting/internal/pdfdoc"
 	"feed-my-accounting/internal/sevdesk"
+	"feed-my-accounting/internal/timesheet"
 	"feed-my-accounting/internal/travelexpense"
 	"feed-my-accounting/internal/vodafone"
 )
@@ -373,42 +374,155 @@ func harvestConfig(cfg *config.Config) harvest.Config {
 	}
 }
 
-// RunHarvestInvoice makes the sevDesk draft for the month's hours in Harvest, and their work
-// log; with logOnly just the work log.
-func RunHarvestInvoice(cfg *config.Config, year int, month time.Month, logOnly bool) (*pdfdoc.Document, error) {
-	if logOnly {
-		hc := HarvestConfig(cfg)
-		hc.Month = time.Date(year, month, 1, 0, 0, 0, 0, time.Local)
-		return harvest.WorkLogOnly(hc)
-	}
-	doc, _, err := RunHarvestDraft(cfg, year, month)
-	return doc, err
+// RunHarvestInvoice makes the sevDesk drafts for the month's hours, and their work logs; with
+// logOnly just the work logs.
+func RunHarvestInvoice(cfg *config.Config, year int, month time.Month, logOnly bool) ([]*pdfdoc.Document, error) {
+	m := time.Date(year, month, 1, 0, 0, 0, 0, time.Local)
+	docs, _, err := monthInvoices(cfg, m, logOnly)
+	return docs, err
 }
 
-// RunHarvestDraft is the month's draft in sevDesk, saying too whether it is new.
-func RunHarvestDraft(cfg *config.Config, year int, month time.Month) (*pdfdoc.Document, bool, error) {
-	hc := HarvestConfig(cfg)
-	hc.Month = time.Date(year, month, 1, 0, 0, 0, 0, time.Local)
-	doc, created, err := harvest.RunNew(hc)
-	// The draft made, its work log not attached: the draft noted all the same.
-	if err == nil || errors.Is(err, harvest.ErrNotAttached) {
-		name := ""
-		if doc != nil {
-			name = doc.Filename
+// docsOf is a document as a list: none of none.
+func docsOf(doc *pdfdoc.Document) []*pdfdoc.Document {
+	if doc == nil {
+		return nil
+	}
+	return []*pdfdoc.Document{doc}
+}
+
+// RunHarvestDraft is the month's drafts in sevDesk, saying too whether one is new: from
+// Zeiterfassung one per client and order number, from Harvest the invoice client's one.
+func RunHarvestDraft(cfg *config.Config, year int, month time.Month) ([]*pdfdoc.Document, bool, error) {
+	return monthInvoices(cfg, time.Date(year, month, 1, 0, 0, 0, 0, time.Local), false)
+}
+
+// oneInvoice is one of the month's invoices: its name in the log, its run's configuration, its
+// ledger id, and its bookings in Zeiterfassung (from Harvest: none).
+type oneInvoice struct {
+	label    string
+	hc       harvest.Config
+	id       string
+	bookings []timesheet.Entry
+}
+
+// monthInvoices are the month's invoices — a draft each, or with logOnly the work logs only: per
+// client and order number, from Zeiterfassung or Harvest alike. One failing stops not the others.
+func monthInvoices(cfg *config.Config, month time.Time, logOnly bool) ([]*pdfdoc.Document, bool, error) {
+	from := time.Date(month.Year(), month.Month(), 1, 0, 0, 0, 0, time.Local)
+	to := from.AddDate(0, 1, -1)
+	base := HarvestConfig(cfg)
+	// sevDesk's pages take one line: an invoice per project there; its API a line per project.
+	perProject := base.API == nil
+	var invoices []oneInvoice
+	label := func(name, ref string) string {
+		if ref != "" {
+			return name + " (" + ref + ")"
 		}
-		ledger.RecordDraft(cfg, hc.Month, name)
-		if merr := MarkInvoiced(cfg, hc.Month, "Entwurf "+hc.Month.Format("01/2006")); merr != nil {
-			ledger.ArchiveLog.Printf("WARNING: Zeiterfassung: %v", merr)
+		return name
+	}
+	if cfg.FromTimesheet() {
+		groups, err := invoiceGroups(cfg, from, to, perProject)
+		if err != nil {
+			return nil, false, err
 		}
-		// The work log kept beside the invoices, named after its own.
-		if doc != nil {
-			if aerr := archive.ArchiveInvoice(cfg.Archive, doc.Filename, doc.Data); aerr != nil {
-				ledger.ArchiveLog.Printf("Copy failed: %v", aerr)
-				err = errors.Join(err, fmt.Errorf("the draft is there; rclone: %w", aerr))
-			}
+		if len(groups) == 0 {
+			return nil, false, fmt.Errorf("no bookings in Zeiterfassung in %s: %w", from.Format("01/2006"), harvest.ErrNoHours)
+		}
+		for _, g := range groups {
+			invoices = append(invoices, oneInvoice{label(g.Client.Name, g.Ref), harvestConfigOf(cfg, g, from), g.key(), g.Entries})
+		}
+	} else {
+		if base.Harvest.Token == "" {
+			return nil, false, errors.New("no Harvest API token: set harvest.token")
+		}
+		groups, err := harvestGroups(cfg, base, from, to, perProject)
+		if err != nil {
+			return nil, false, err
+		}
+		if len(groups) == 0 {
+			return nil, false, fmt.Errorf("no time entries in Harvest of a client on Kunden in %s: %w", from.Format("01/2006"), harvest.ErrNoHours)
+		}
+		for _, g := range groups {
+			id := strings.Trim(g.Client.ID+"-"+g.Ref, "-")
+			invoices = append(invoices, oneInvoice{label(g.Client.Name, g.Ref), harvestConfigOfGroup(cfg, g, from), id, nil})
 		}
 	}
-	return doc, created, err
+	if len(invoices) > 1 {
+		harvest.Logf("%d invoices this month: per client and order number", len(invoices))
+	} else {
+		invoices[0].id = "" // the month's one, as ever
+	}
+	var docs []*pdfdoc.Document
+	var errs []error
+	created := false
+	for _, in := range invoices {
+		var doc *pdfdoc.Document
+		var err error
+		if logOnly {
+			doc, err = harvest.WorkLogOnly(in.hc)
+			// Without an invoice's number to tell them apart: the client's, and order number.
+			if doc != nil && len(invoices) > 1 {
+				doc.Filename = strings.TrimSuffix(doc.Filename, ".pdf") + "_" + fileSafe(in.id) + ".pdf"
+			}
+		} else {
+			var made bool
+			doc, made, err = harvest.RunNew(in.hc)
+			created = created || made
+			if err == nil || errors.Is(err, harvest.ErrNotAttached) {
+				err = errors.Join(err, keepDraft(cfg, from, doc, in.id, in.bookings))
+			}
+		}
+		if doc != nil {
+			docs = append(docs, doc)
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", in.label, err))
+		}
+	}
+	return docs, created, errors.Join(errs...)
+}
+
+// fileSafe is s fit for a file's name: letters, digits, - and _ only.
+func fileSafe(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '-' || r == '_' || r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' {
+			return r
+		}
+		return '_'
+	}, s)
+}
+
+// keepDraft notes a draft made — or there already — in the ledger, locks its bookings in
+// Zeiterfassung (from Harvest: none given, the invoice client's), and keeps its work log beside the
+// invoices.
+func keepDraft(cfg *config.Config, month time.Time, doc *pdfdoc.Document, id string, bookings []timesheet.Entry) error {
+	name := ""
+	if doc != nil {
+		name = doc.Filename
+	}
+	ledger.RecordDraftFor(cfg, month, name, id)
+	what := "Entwurf " + month.Format("01/2006")
+	var merr error
+	if bookings != nil {
+		ids := make(map[string]bool, len(bookings))
+		for _, e := range bookings {
+			ids[e.ID] = true
+		}
+		merr = timesheet.Of(cfg.Dir).MarkBilled(ids, what)
+	} else {
+		merr = MarkInvoiced(cfg, month, what)
+	}
+	if merr != nil {
+		ledger.ArchiveLog.Printf("WARNING: Zeiterfassung: %v", merr)
+	}
+	// The work log kept beside the invoices, named after its own.
+	if doc != nil {
+		if aerr := archive.ArchiveInvoice(cfg.Archive, doc.Filename, doc.Data); aerr != nil {
+			ledger.ArchiveLog.Printf("Copy failed: %v", aerr)
+			return fmt.Errorf("the draft is there; rclone: %w", aerr)
+		}
+	}
+	return nil
 }
 
 // SlashMonth reads a month as the command line takes it, "11/2026"; empty is the current one.

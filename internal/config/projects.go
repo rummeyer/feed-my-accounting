@@ -94,6 +94,43 @@ func (c *Config) invoiceProject(client string) (Project, bool) {
 	return Project{}, false
 }
 
+// ClientByHarvestName is the client on Kunden of the hours in Harvest: by the name it has there —
+// "Kunde in Harvest" for the invoice client —, else by its name.
+func (c *Config) ClientByHarvestName(harvestName string) (Client, bool) {
+	want := strings.ToLower(strings.TrimSpace(harvestName))
+	for _, cl := range c.TravelExpense.Clients {
+		h := ""
+		if strings.TrimSpace(cl.ID) == strings.TrimSpace(c.HarvestInvoice.ClientID) {
+			h = c.HarvestInvoice.Harvest.Client // the name in Harvest, if another
+		}
+		if h == "" {
+			h = cl.Name
+		}
+		if want != "" && (strings.ToLower(strings.TrimSpace(h)) == want || strings.ToLower(strings.TrimSpace(cl.Name)) == want) {
+			return cl, true
+		}
+	}
+	return Client{}, false
+}
+
+// ProjectLike is the project on Kunden that a Harvest project is — of the client, by its code,
+// else its name: what its invoice says, its order number.
+func (c *Config) ProjectLike(client, code, name string) (Project, bool) {
+	for _, p := range c.Projects {
+		if strings.TrimSpace(p.Client) != strings.TrimSpace(client) {
+			continue
+		}
+		if code != "" && strings.TrimSpace(p.Code) == strings.TrimSpace(code) || strings.EqualFold(strings.TrimSpace(p.Name), strings.TrimSpace(name)) {
+			return p, true
+		}
+	}
+	return Project{}, false
+}
+
+// WithProject is the client with the project's invoice fields, where it has them: what an invoice
+// of the project's hours says.
+func WithProject(cl Client, p Project) Client { return withProject(cl, p) }
+
 // withProject is the client with its project's invoice fields, where the project has them.
 func withProject(cl Client, p Project) Client {
 	set := func(dst *string, v string) {

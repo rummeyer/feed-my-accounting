@@ -91,18 +91,8 @@ func folder(cfg *config.Config) string { return filepath.Join(cfg.Dir, "invoices
 
 // Client is the client of the hours in Harvest: by its name in Harvest, else its name.
 func Client(cfg *config.Config, harvestName string) (config.Client, error) {
-	want := strings.ToLower(strings.TrimSpace(harvestName))
-	for _, c := range cfg.TravelExpense.Clients {
-		h := ""
-		if strings.TrimSpace(c.ID) == strings.TrimSpace(cfg.HarvestInvoice.ClientID) {
-			h = cfg.HarvestInvoice.Harvest.Client // the name in Harvest, if another
-		}
-		if h == "" {
-			h = c.Name
-		}
-		if want != "" && (strings.ToLower(strings.TrimSpace(h)) == want || strings.ToLower(strings.TrimSpace(c.Name)) == want) {
-			return cfg.WithInvoiceFields(c), nil
-		}
+	if c, ok := cfg.ClientByHarvestName(harvestName); ok {
+		return cfg.WithInvoiceFields(c), nil
 	}
 	return config.Client{}, fmt.Errorf("kein Kunde „%s“ unter Kunden – dort anlegen, oder „Kunde in Harvest“ eintragen (Rechnung › Rechnungsangaben)", harvestName)
 }

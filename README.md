@@ -1031,6 +1031,28 @@ to the project: the invoice takes the first project of its client not archived. 
 before has these on the client: they move to the invoice details and a project by themselves.
 With sevDesk the article number picks sevDesk's article, and its price is sevDesk's.
 
+### Several clients and projects
+
+With sevDesk a month's hours make **an invoice per client and order number** — from *Time
+tracking* or from Harvest alike, each with its own work log, each in the ledger and on the closing:
+
+- Every client on *Clients* with hours in the month gets its own draft. A client in Harvest not
+  on *Clients* gets none, and the run says so.
+- Projects of one client under the same order number (the project's, else the client's) are
+  lines of one invoice: a line per project, its hours, its article — its name beneath the
+  article's text. From Harvest each line takes what its budget leaves billable.
+- Projects with different order numbers are invoices of their own. sevDesk's duplicate check then
+  goes by the order number too: an invoice of the month counts only for its own order.
+- With sevDesk's web pages instead of its API each project is an invoice of its own, the pages
+  taking one line.
+- A Harvest project is matched to a project here by its code, else its name: that is where its
+  order number and article come from. A project not matched takes the client's.
+- *Work log only* makes one work log per invoice, named with its client and order number.
+
+*Manual entry* has a choice of client and, with more than one, project: the draft takes the
+project's article and order number. The invoice written here (with DATEV) stays one a month, for
+the client of *The month's invoice*.
+
 ### The client's fields in sevDesk
 
 sevDesk keeps its own contacts and products: the draft is put together from those, and the
@@ -1060,7 +1082,7 @@ The work log is made before the sevDesk check, so it comes even when the draft e
 
 **Attached to the draft**: the draft there already gets the work log too, if it does not have one of that name — run again, it is left as it is; an invoice no longer a draft (*Offen*, *Bezahlt*) is not changed. Attaching failing — sevDesk's page changed, say — the draft stays and is noted, the run says *the draft is there, the work log not attached*: attach it by hand, or run again.
 
-On the web interface, *Manual entry* creates the draft without the API: *Leistung von*, *Leistung bis* and *Stunden gesamt* typed in, or filled from a work log PDF dropped in — Harvest's report or one from here: the hours (`157,00 Hours`, `157,00 Stunden`) and the period (the first two dates as `dd.mm.yyyy`) — and correctable either way. The client, article and reference are `sevdesk.*` as for the run; the duplicate check the same.
+On the web interface, *Manual entry* creates the draft without the API: *Leistung von*, *Leistung bis* and *Stunden gesamt* typed in, or filled from a work log PDF dropped in — Harvest's report or one from here: the hours (`157,00 Hours`, `157,00 Stunden`) and the period (the first two dates as `dd.mm.yyyy`) — and correctable either way. The client is the one chosen — first the month's invoice client —, with a project chosen its article and order number; else `sevdesk.*` as for the run. The duplicate check the same. See [Several clients and projects](#several-clients-and-projects).
 
 ### harvest-invoice config options
 

@@ -23,6 +23,9 @@ type Invoice struct {
 	Date   time.Time
 	From   time.Time // the service period
 	To     time.Time
+	// Reference is the order number it was made for: its internal note, the foot text's
+	// [%REFNUMMER%].
+	Reference string
 }
 
 // Draft says whether the invoice is still a draft.
@@ -37,6 +40,15 @@ type InvoiceSpec struct {
 	From, To  time.Time
 	Reference string
 	Date      time.Time // the invoice's date; zero is today
+	// Positions are its lines, if more than the one of ArticleNo and Hours: a project's each.
+	Positions []PositionSpec
+}
+
+// PositionSpec is a line of a draft: an article's hours, a note beneath its text — the project.
+type PositionSpec struct {
+	ArticleNo string
+	Hours     float64
+	Note      string
 }
 
 // apiDate reads sevDesk's dates, "2026-11-30T00:00:00+01:00".
@@ -84,6 +96,7 @@ func (c *Client) Invoices(contactID string) ([]Invoice, error) {
 		Date   string      `json:"invoiceDate"`
 		From   string      `json:"deliveryDate"`
 		To     string      `json:"deliveryDateUntil"`
+		Note   string      `json:"customerInternalNote"`
 	}
 	query := url.Values{"contact[id]": {contactID}, "contact[objectName]": {"Contact"}, "limit": {"1000"}}
 	if err := c.call(http.MethodGet, "/Invoice", query, nil, "", &raw); err != nil {
@@ -94,7 +107,8 @@ func (c *Client) Invoices(contactID string) ([]Invoice, error) {
 		if r.Type != "" && r.Type != "RE" {
 			continue
 		}
-		out = append(out, Invoice{ID: r.ID.String(), Number: r.Number, Status: r.Status.String(), Date: apiDate(r.Date), From: apiDate(r.From), To: apiDate(r.To)})
+		out = append(out, Invoice{ID: r.ID.String(), Number: r.Number, Status: r.Status.String(), Date: apiDate(r.Date), From: apiDate(r.From), To: apiDate(r.To),
+			Reference: strings.TrimSpace(r.Note)})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Date.Before(out[j].Date) })
 	return out, nil
@@ -103,6 +117,12 @@ func (c *Client) Invoices(contactID string) ([]Invoice, error) {
 // InvoiceFor is the client's invoice for the period from to: one whose service starts in it, or
 // dated within it — nil if there is none.
 func (c *Client) InvoiceFor(client string, from, to time.Time) (*Invoice, error) {
+	return c.InvoiceForOrder(client, "", false, from, to)
+}
+
+// InvoiceForOrder is InvoiceFor, and with shared — the client has an invoice per order number
+// this month — only one made for reference.
+func (c *Client) InvoiceForOrder(client, reference string, shared bool, from, to time.Time) (*Invoice, error) {
 	contact, err := c.ContactID(client)
 	if err != nil {
 		return nil, err
@@ -113,6 +133,9 @@ func (c *Client) InvoiceFor(client string, from, to time.Time) (*Invoice, error)
 	}
 	within := func(t time.Time) bool { return !t.IsZero() && !t.Before(from) && !t.After(to) }
 	for i := len(invoices) - 1; i >= 0; i-- {
+		if shared && invoices[i].Reference != strings.TrimSpace(reference) {
+			continue
+		}
 		if within(invoices[i].From) || within(invoices[i].Date) {
 			return &invoices[i], nil
 		}
@@ -138,11 +161,44 @@ func (c *Client) NextInvoiceNumber() (string, error) {
 	if format == "" {
 		format = "%NUMBER"
 	}
-	number := strings.ReplaceAll(format, "%NUMBER", seq.Next.String())
-	if strings.Contains(number, "%") {
-		return "", fmt.Errorf("sevDesk: the invoice numbers' format %q is not one known here", seq.Format)
+	next, err := strconv.Atoi(seq.Next.String())
+	if err != nil {
+		return "", fmt.Errorf("sevDesk: the next invoice number %q: %w", seq.Next, err)
 	}
-	return number, nil
+	// A draft takes its number before sevDesk counts on: one there — another client's of the same
+	// run, say — has it already, the next is taken. Width as sevDesk's: "104" after "0103".
+	drafts, err := c.draftNumbers()
+	if err != nil {
+		return "", err
+	}
+	width := len(seq.Next.String())
+	for {
+		number := strings.ReplaceAll(format, "%NUMBER", fmt.Sprintf("%0*d", width, next))
+		if strings.Contains(number, "%") {
+			return "", fmt.Errorf("sevDesk: the invoice numbers' format %q is not one known here", seq.Format)
+		}
+		if !drafts[number] {
+			return number, nil
+		}
+		next++
+	}
+}
+
+// draftNumbers are the numbers the drafts there have.
+func (c *Client) draftNumbers() (map[string]bool, error) {
+	var raw []struct {
+		Number string `json:"invoiceNumber"`
+	}
+	if err := c.call(http.MethodGet, "/Invoice", url.Values{"status": {"100"}, "limit": {"1000"}}, nil, "", &raw); err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, r := range raw {
+		if r.Number != "" {
+			out[r.Number] = true
+		}
+	}
+	return out, nil
 }
 
 // part is an article as sevDesk has it.
@@ -185,8 +241,15 @@ var templateFields = []string{
 // — address, texts, contact person, payment, tax — the article's position, the service period,
 // today's date and the next number. The client's first invoice is made by hand.
 func (c *Client) CreateInvoiceDraft(spec InvoiceSpec) (Invoice, error) {
-	if spec.Hours <= 0 {
-		return Invoice{}, fmt.Errorf("sevDesk: no hours to invoice (%.2f)", spec.Hours)
+	hours := spec.Hours
+	if len(spec.Positions) > 0 {
+		hours = 0
+		for _, p := range spec.Positions {
+			hours += p.Hours
+		}
+	}
+	if hours <= 0 {
+		return Invoice{}, fmt.Errorf("sevDesk: no hours to invoice (%.2f)", hours)
 	}
 	contact, err := c.ContactID(spec.Client)
 	if err != nil {
@@ -204,9 +267,24 @@ func (c *Client) CreateInvoiceDraft(spec InvoiceSpec) (Invoice, error) {
 	if err := c.call(http.MethodGet, "/Invoice/"+last.ID, nil, nil, "", &full); err != nil || len(full) == 0 {
 		return Invoice{}, fmt.Errorf("sevDesk: the last invoice %s: %v", last.Number, err)
 	}
-	article, err := c.articleByNumber(spec.ArticleNo)
-	if err != nil {
-		return Invoice{}, err
+	lines := spec.Positions
+	if len(lines) == 0 {
+		lines = []PositionSpec{{ArticleNo: spec.ArticleNo, Hours: spec.Hours}}
+	}
+	articles := map[string]part{}
+	for _, l := range lines {
+		no := l.ArticleNo
+		if no == "" {
+			no = spec.ArticleNo
+		}
+		if _, ok := articles[no]; ok {
+			continue
+		}
+		a, err := c.articleByNumber(no)
+		if err != nil {
+			return Invoice{}, err
+		}
+		articles[no] = a
 	}
 	number, err := c.NextInvoiceNumber()
 	if err != nil {
@@ -251,18 +329,30 @@ func (c *Client) CreateInvoiceDraft(spec InvoiceSpec) (Invoice, error) {
 	} {
 		head[k] = v
 	}
-	price, _ := article.Price.Float64()
-	rate, _ := article.Tax.Float64()
-	pos := map[string]any{
-		"objectName": "InvoicePos",
-		"mapAll":     true,
-		"part":       ref{article.ID.String(), "Part"},
-		"name":       article.Name,
-		"text":       article.Text,
-		"quantity":   spec.Hours,
-		"price":      price,
-		"taxRate":    rate,
-		"unity":      ref{article.Unity.ID.String(), "Unity"},
+	var positions []map[string]any
+	for _, l := range lines {
+		no := l.ArticleNo
+		if no == "" {
+			no = spec.ArticleNo
+		}
+		article := articles[no]
+		price, _ := article.Price.Float64()
+		rate, _ := article.Tax.Float64()
+		text := article.Text
+		if l.Note != "" && len(lines) > 1 {
+			text = strings.TrimSpace(text + "\n" + l.Note) // which project's hours
+		}
+		positions = append(positions, map[string]any{
+			"objectName": "InvoicePos",
+			"mapAll":     true,
+			"part":       ref{article.ID.String(), "Part"},
+			"name":       article.Name,
+			"text":       text,
+			"quantity":   l.Hours,
+			"price":      price,
+			"taxRate":    rate,
+			"unity":      ref{article.Unity.ID.String(), "Unity"},
+		})
 	}
 	// The order matters to sevDesk, and all four are sent.
 	body := struct {
@@ -271,7 +361,7 @@ func (c *Client) CreateInvoiceDraft(spec InvoiceSpec) (Invoice, error) {
 		InvoicePosDelete any              `json:"invoicePosDelete"`
 		DiscountSave     any              `json:"discountSave"`
 		DiscountDelete   any              `json:"discountDelete"`
-	}{head, []map[string]any{pos}, nil, nil, nil}
+	}{head, positions, nil, nil, nil}
 	data, err := json.Marshal(body)
 	if err != nil {
 		return Invoice{}, err
@@ -303,8 +393,8 @@ func (c *Client) CreateInvoiceDraft(spec InvoiceSpec) (Invoice, error) {
 type Drafter struct{ Client *Client }
 
 // Find is the client's invoice for the period, nil if there is none.
-func (d Drafter) Find(client string, from, to time.Time) (*harvest.APIInvoice, error) {
-	invoice, err := d.Client.InvoiceFor(client, from, to)
+func (d Drafter) Find(report *harvest.ReportData) (*harvest.APIInvoice, error) {
+	invoice, err := d.Client.InvoiceForOrder(report.ClientName, report.Reference, report.Shared, report.PeriodFrom, report.PeriodTo)
 	if err != nil || invoice == nil {
 		return nil, err
 	}
@@ -313,10 +403,14 @@ func (d Drafter) Find(client string, from, to time.Time) (*harvest.APIInvoice, e
 
 // Create makes the draft for the report's hours: the article and order number configured.
 func (d Drafter) Create(cfg harvest.SevDeskConfig, report *harvest.ReportData) (*harvest.APIInvoice, error) {
-	invoice, err := d.Client.CreateInvoiceDraft(InvoiceSpec{
+	spec := InvoiceSpec{
 		Client: report.ClientName, ArticleNo: cfg.ProductNum, Hours: report.TotalHours,
 		From: report.PeriodFrom, To: report.PeriodTo, Reference: cfg.ReferenceNum,
-	})
+	}
+	for _, p := range report.Positions {
+		spec.Positions = append(spec.Positions, PositionSpec{ArticleNo: p.ArticleNo, Hours: p.Hours, Note: p.Project})
+	}
+	invoice, err := d.Client.CreateInvoiceDraft(spec)
 	if err != nil {
 		return nil, err
 	}
