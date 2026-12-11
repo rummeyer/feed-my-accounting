@@ -325,7 +325,7 @@ type scheduledJob struct {
 }
 
 var ScheduledJobs = map[string]scheduledJob{
-	"travel-expense": {"Reisekosten erstellen", noFiles(func(cfg *config.Config) error {
+	"travel-expense": {"Reisekosten erstellen (laufender Monat)", noFiles(func(cfg *config.Config) error {
 		now := time.Now()
 		return modules.RunTravelExpense(cfg, now.Year(), now.Month())
 	})},

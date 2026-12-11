@@ -13,7 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   *– Sonstige* (*Fetch receipts – …*, *Others*), together in its job list, which is sorted by
   name now; the customer invoice's draft is *Kundenrechnungen (laufender Monat)* (*Customer
   invoices (current month)*), storing their copies *Kundenrechnungen ablegen* (*Store customer
-  invoices*), *Reisekosten erstellen* (*Create travel expenses*) and *Buchungen anlegen* (*Create
+  invoices*), *Reisekosten erstellen (laufender Monat)* (*Create travel expenses (current
+  month)*) and *Buchungen anlegen* (*Create
   bookings*); the job list narrower, the cron field wider; on *Receipts* *Weitere Rechnungen* is *Sonstige* (*Others*). Runs of before keep
   their names in the log.
 
