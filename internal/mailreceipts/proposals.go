@@ -8,8 +8,8 @@ import (
 	"feed-my-accounting/internal/email"
 )
 
-// Proposals: senders not known yet who send PDFs month by month — an invoice, likely — offered as
-// rules to be confirmed. A sender is known by a rule of its own (on or off), as one the plugin
+// Proposals: senders not known yet who sent a PDF — an invoice, likely — offered as rules to be
+// confirmed; once is enough, a yearly invoice is one too. A sender is known by a rule of its own (on or off), as one the plugin
 // fetches otherwise (Amazon, Apple, Vodafone, sevDesk), as one ignored, or as one's own domain.
 
 // Proposal is a sender offered as a rule: its domain, its name, a subject and a PDF of its, the
@@ -27,9 +27,6 @@ type Proposal struct {
 
 // Logf says something in this package's log: a run's output, on the page.
 func Logf(format string, args ...any) { logger.Printf(format, args...) }
-
-// minMonths is in how many months a sender must have sent a PDF to be proposed: once is no rhythm.
-const minMonths = 2
 
 // builtIn are the senders fetched otherwise: not proposed.
 var builtIn = []string{"apple.com", "amazon.", "vodafone", "sevdesk", "harvestapp.com", "getharvest.com"}
@@ -78,8 +75,8 @@ func known(host string, rules []Rule, ignored, own []string) bool {
 	return false
 }
 
-// Propose groups the mails with PDFs by their sender's domain and offers those not known yet that
-// sent in minMonths months or more, the newest first.
+// Propose groups the mails with PDFs by their sender's domain and offers those not known yet, the
+// newest first.
 func Propose(mails []email.SenderMail, rules []Rule, ignored, own []string) []Proposal {
 	byDomain := map[string][]email.SenderMail{}
 	for _, m := range mails {
@@ -104,9 +101,6 @@ func Propose(mails []email.SenderMail, rules []Rule, ignored, own []string) []Pr
 			if n := strings.TrimSpace(m.Name); n != "" {
 				names[n]++
 			}
-		}
-		if len(order) < minMonths {
-			continue
 		}
 		p := Proposal{Domain: domain, Subject: ms[0].Subject, PDF: ms[0].PDF, Months: order, Count: len(ms), Last: ms[0].Date}
 		p.Name = mostOf(names)
@@ -133,6 +127,9 @@ func mostOf(names map[string]int) string {
 
 // ruleName is a sender's name fit for file names and a mail's subject: without its company form.
 func ruleName(name string) string {
+	if i := strings.Index(name, "|"); i > 0 { // "sevdesk | Vertrag & Rechnung": the part before
+		name = strings.TrimSpace(name[:i])
+	}
 	fields := strings.Fields(name)
 	var keep []string
 	for _, f := range fields {

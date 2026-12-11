@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Every sender of a PDF not known yet is proposed as a rule**, not only those of two months
+  or more: a yearly invoice is proposed at once. A name like *sevdesk | Vertrag & Rechnung*
+  becomes the rule *sevdesk*.
+
 - **The log says how the receipts reach the books** under `[books-transfer]` — *booked as a
   voucher* by the API, or mailed; only the mail itself is `[email]`. sevDesk's lines show in a
   run's console too.
