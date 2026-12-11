@@ -12,7 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Names**: the schedule's receipt jobs are *Belege abrufen – Amazon*, *– Apple*, *– Vodafone*,
   *– Sonstige* (*Fetch receipts – …*, *Others*), together in its job list, which is sorted by
   name now; the customer invoice's draft is *Kundenrechnungen (laufender Monat)* (*Customer
-  invoices (current month)*); on *Receipts* *Weitere Rechnungen* is *Sonstige* (*Others*). Runs of before keep
+  invoices (current month)*), storing their copies *Kundenrechnungen ablegen* (*Store customer
+  invoices*); on *Receipts* *Weitere Rechnungen* is *Sonstige* (*Others*). Runs of before keep
   their names in the log.
 
 ## [2.5.0] - 2026-12-11

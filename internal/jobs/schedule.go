@@ -333,7 +333,7 @@ var ScheduledJobs = map[string]scheduledJob{
 	"apple-invoice":    {"Belege abrufen – Apple", noFiles(modules.RunAppleInvoice)},
 	"vodafone-invoice": {"Belege abrufen – Vodafone", noFiles(modules.RunVodafoneInvoice)},
 	"mail-receipts":    {"Belege abrufen – Sonstige", noFiles(modules.RunMailReceipts)},
-	"invoice-mails":    {"Kundenrechnungen aus dem Postfach ablegen", noFiles(invoices.RunInvoiceMails)},
+	"invoice-mails":    {"Kundenrechnungen ablegen", noFiles(invoices.RunInvoiceMails)},
 	"bank-bookings":    {"Wiederkehrende Buchungen anlegen", noFiles(sevdesk.RunBank)},
 	"harvest-invoice": {"Kundenrechnungen (laufender Monat)", func(cfg *config.Config) ([]File, error) {
 		now := time.Now()
