@@ -3092,7 +3092,10 @@ function renderClosing(data) {
     const filed = r.docs.filter((d) => d.filed && !d.private).length;
     const booked = sent - filed - priv;
     const counted = [booked && T(`${booked} gesendet`, `${booked} sent`), filed && T(`${filed} von Hand`, `${filed} by hand`), priv && T(`${priv} privat`, `${priv} private`)].filter(Boolean).join(', ');
-    const state = sent ? el('span', 'badge ok', r.source === 'Kundenrechnung' ? T('Entwurf angelegt', 'draft created') : counted)
+    // The customer invoice: drafted, or sent — its copy back from the mailbox, no draft's note.
+    const mailed = r.docs.some((d) => !(d.key || '').startsWith('draft-'));
+    const invoice = mailed ? T('Rechnung versendet', 'invoice sent') : T('Entwurf angelegt', 'draft created');
+    const state = sent ? el('span', 'badge ok', r.source === 'Kundenrechnung' ? invoice : counted)
       : !never(r.none) ? el('span', 'badge ok', T('diesen Monat keine', 'none this month'))
       : !never(r.checked) ? el('span', 'badge ok', r.job === 'harvest-invoice' ? T('keine Stunden', 'no hours') : T('nichts gefunden', 'nothing found'))
         : r.open ? el('span', 'badge failed', T('offen', 'open'))
