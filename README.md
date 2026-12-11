@@ -157,13 +157,15 @@ Five fields, `minute hour day month weekday`, as in crontab — `*`, numbers, ra
 | `L-n` | day | n days before it | `0 7 L-2 * *` |
 | `nW` | day | the workday nearest the nth, within the month | `0 7 15W * *` |
 | `LW` | day | the month's last workday | `0 7 LW * *` |
-
-A workday for `W` and `LW` is one as the travel expenses count it: Monday to Friday, no public holiday — Germany's, in the state of the first German client — no blocked day, and not in the Christmas week if that is off. With the 31st of December blocked, `LW` in December 2026 is the 30th.
 | `nL` | weekday | the month's last such weekday | `0 7 * * 5L` — the last Friday |
 | `n#k` | weekday | the kth such weekday | `0 7 * * 1#2` — the second Monday |
 | `JAN`–`DEC`, `SUN`–`SAT` | month, weekday | names for the numbers | `0 7 * * MON-FRI` |
 | `?` | day, weekday | the same as `*` | |
 | `@yearly`, `@monthly`, `@weekly`, `@daily`, `@hourly` | — | shorthands, at midnight | `@monthly` |
+
+A workday for `W` and `LW` is one as the travel expenses count it: Monday to Friday, no public holiday — Germany's, in the state of the first German client — no blocked day, and not in the Christmas week if that is off. With the 31st of December blocked, `LW` in December 2026 is the 30th.
+
+Several expressions, split by `;`, run the job when any of them matches: `0 6 * * 1; 0 18 L * *` — Mondays at 6:00 and the month's last day at 18:00. The comma stays the list within a field.
 
 New entries start at `0 7 1 * *`, the 1st at 7:00.
 

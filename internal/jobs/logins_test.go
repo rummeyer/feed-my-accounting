@@ -55,3 +55,29 @@ func TestRunTimesSkipVodafoneMonthInTheBooks(t *testing.T) {
 		t.Errorf("apple: runs %v, want the 21.12.", times)
 	}
 }
+
+// Several expressions split by ";": the job runs when any matches; the next run is the earliest.
+func TestCronSeveral(t *testing.T) {
+	spec, err := ParseCron("0 6 * * 1; 0 18 L * *")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mon := time.Date(2026, 12, 14, 6, 0, 0, 0, time.Local)   // a Monday
+	last := time.Date(2026, 12, 31, 18, 0, 0, 0, time.Local) // a Thursday, the last
+	if !spec.Matches(mon) || !spec.Matches(last) || spec.Matches(mon.Add(time.Hour)) || spec.Matches(last.AddDate(0, 0, -1)) {
+		t.Error("matches")
+	}
+	if got := spec.next(time.Date(2026, 12, 28, 7, 0, 0, 0, time.Local)); !got.Equal(last) {
+		t.Errorf("next %v", got)
+	}
+	// Months of the second only: the first's months no hindrance.
+	spec, _ = ParseCron("0 7 1 JAN *; 0 7 1 JUN *")
+	if got := spec.next(time.Date(2026, 2, 1, 0, 0, 0, 0, time.Local)); !got.Equal(time.Date(2026, 6, 1, 7, 0, 0, 0, time.Local)) {
+		t.Errorf("next in June: %v", got)
+	}
+	for _, bad := range []string{"0 6 * * 1; 0 18", ";", "0 6 * * 1,"} {
+		if _, err := ParseCron(bad); err == nil {
+			t.Errorf("%q taken", bad)
+		}
+	}
+}

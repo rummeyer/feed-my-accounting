@@ -43,6 +43,9 @@ type cronSpec struct {
 
 	// workday says which days W and LW count, a date at midnight UTC: Monday to Friday if nil.
 	workday func(time.Time) bool
+
+	// or are the expressions after a ";": the job runs when any matches.
+	or []*cronSpec
 }
 
 // nthDay is a weekday's nth time in the month: 1#2, the second Monday.
@@ -65,8 +68,29 @@ var cronShorthands = map[string]string{
 }
 
 // ParseCron reads "m h dom mon dow" with *, numbers, ranges a-b, lists a,b and steps */n or a-b/n,
-// and the Quartz forms above.
+// and the Quartz forms above; several, split by ";", run when any matches.
 func ParseCron(expr string) (*cronSpec, error) {
+	parts := strings.Split(expr, ";")
+	var specs []*cronSpec
+	for _, part := range parts {
+		if strings.TrimSpace(part) == "" {
+			continue
+		}
+		spec, err := parseOneCron(part)
+		if err != nil {
+			return nil, err
+		}
+		specs = append(specs, spec)
+	}
+	if len(specs) == 0 {
+		return nil, fmt.Errorf("cron %q: want 5 fields: minute hour day month weekday", expr)
+	}
+	specs[0].or = specs[1:]
+	return specs[0], nil
+}
+
+// parseOneCron reads one expression of ParseCron's.
+func parseOneCron(expr string) (*cronSpec, error) {
 	if long, ok := cronShorthands[strings.ToLower(strings.TrimSpace(expr))]; ok {
 		expr = long
 	}
@@ -204,6 +228,16 @@ func parseCronField(field string, min, max int, names []string, set *[64]bool) e
 
 // Matches says whether the spec fires in t's minute.
 func (c *cronSpec) Matches(t time.Time) bool {
+	for _, o := range c.or {
+		if o.Matches(t) {
+			return true
+		}
+	}
+	return c.matchesOne(t)
+}
+
+// matchesOne is Matches for the first expression alone.
+func (c *cronSpec) matchesOne(t time.Time) bool {
 	if !c.minute[t.Minute()] || !c.hour[t.Hour()] || !c.month[int(t.Month())] {
 		return false
 	}
@@ -291,18 +325,37 @@ func (c *cronSpec) isWorkday(date time.Time) bool {
 // the blocked days and, when off, the Christmas week, as the Reisekosten have them.
 func ScheduleSpec(cfg *config.Config, expr string) (*cronSpec, error) {
 	spec, err := ParseCron(expr)
-	// The holiday calendar only for the expressions that ask for it: it is built anew each time.
-	if err == nil && (len(spec.nearest) > 0 || spec.lastWorkday) {
-		spec.workday = modules.Workdays(cfg)
+	if err != nil {
+		return nil, err
 	}
-	return spec, err
+	// The holiday calendar only for the expressions that ask for it: it is built anew each time.
+	var workdays func(time.Time) bool
+	for _, s := range append([]*cronSpec{spec}, spec.or...) {
+		if len(s.nearest) > 0 || s.lastWorkday {
+			if workdays == nil {
+				workdays = modules.Workdays(cfg)
+			}
+			s.workday = workdays
+		}
+	}
+	return spec, nil
+}
+
+// inMonth says whether any of the expressions runs in the month.
+func (c *cronSpec) inMonth(m time.Month) bool {
+	for _, o := range c.or {
+		if o.month[int(m)] {
+			return true
+		}
+	}
+	return c.month[int(m)]
 }
 
 // next is the first minute after t the spec fires in, within a year and a day; zero if none.
 func (c *cronSpec) next(t time.Time) time.Time {
 	t = t.Truncate(time.Minute).Add(time.Minute)
 	for end := t.AddDate(1, 0, 1); t.Before(end); t = t.Add(time.Minute) {
-		if !c.month[int(t.Month())] {
+		if !c.inMonth(t.Month()) {
 			t = time.Date(t.Year(), t.Month()+1, 1, 0, 0, 0, 0, t.Location()).Add(-time.Minute)
 			continue
 		}

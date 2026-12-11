@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with their own article; different order numbers are invoices of their own, and sevDesk's
   duplicate check goes by the order number then. *Manual entry* chooses the client and project.
   The invoice written here (DATEV) stays one a month.
+- **Schedule**: several cron expressions, split by `;`, run the job when any matches —
+  `0 6 * * 1; 0 18 L * *`.
 
 ### Changed
 
@@ -24,7 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   invoices (current month)*), storing their copies *Kundenrechnungen ablegen* (*Store customer
   invoices*), *Reisekosten erstellen (laufender Monat)* (*Create travel expenses (current
   month)*) and *Buchungen anlegen* (*Create
-  bookings*); the job list and the cron field equally wide; on *Receipts* *Weitere Rechnungen* is *Sonstige* (*Others*). Runs of before keep
+  bookings*); the job list and the cron field equally wide; on *Receipts* *Weitere Rechnungen* is *Sonstige* (*Others*); the bank rules' hint without
+  the app's name. Runs of before keep
   their names in the log.
 
 ## [2.5.0] - 2026-12-11
