@@ -155,110 +155,6 @@ func TestParseInvoiceInfoEdgeCases(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// parseArchiveFirstEntry
-// ---------------------------------------------------------------------------
-
-func TestParseArchiveFirstEntry(t *testing.T) {
-	tests := []struct {
-		name      string
-		text      string
-		wantMonth string
-		wantYear  string
-		wantName  string
-		wantNil   bool
-	}{
-		{
-			"typical archive page",
-			"Aktuelle Rechnung Februar 2026\nRechnungsarchiv\nDatum\tBetrag\tRechnung\nJanuar\n04.01.2026\n24,98 €\nDezember\n04.12.2025\n24,98 €",
-			"01", "2026", "Januar", false,
-		},
-		{
-			"März with umlaut",
-			"Rechnungsarchiv\nMärz\n15.03.2026\n44,98 €",
-			"03", "2026", "März", false,
-		},
-		{
-			"picks first entry not second",
-			"Rechnungsarchiv\nNovember\n10.11.2025\n44,98 €\nOktober\n09.10.2025\n44,98 €",
-			"11", "2025", "November", false,
-		},
-		{"no Rechnungsarchiv section", "Aktuelle Rechnung Februar 2026\nKeine weiteren Rechnungen.", "", "", "", true},
-		{"Rechnungsarchiv but no entries", "Rechnungsarchiv\nKeine Rechnungen vorhanden.", "", "", "", true},
-		{"empty text", "", "", "", "", true},
-		{
-			"ignores current invoice before archive section",
-			"Aktuelle Rechnung Februar 2026\nRechnung vom 10.02.2026\nRechnungsarchiv\nJanuar\n04.01.2026\n24,98 €",
-			"01", "2026", "Januar", false,
-		},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			info := parseArchiveFirstEntry(tc.text, "", "")
-			if tc.wantNil {
-				if info != nil {
-					t.Errorf("expected nil, got month=%s year=%s", info.Month, info.Year)
-				}
-				return
-			}
-			if info == nil {
-				t.Fatal("expected archive entry, got nil")
-			}
-			if info.Month != tc.wantMonth {
-				t.Errorf("Month = %q, want %q", info.Month, tc.wantMonth)
-			}
-			if info.Year != tc.wantYear {
-				t.Errorf("Year = %q, want %q", info.Year, tc.wantYear)
-			}
-			if info.MonthName != tc.wantName {
-				t.Errorf("MonthName = %q, want %q", info.MonthName, tc.wantName)
-			}
-		})
-	}
-}
-
-func TestParseArchiveFirstEntryEdgeCases(t *testing.T) {
-	tests := []struct {
-		name    string
-		text    string
-		wantNil bool
-		wantM   string
-		wantY   string
-		wantN   string
-	}{
-		{"unknown month", "Rechnungsarchiv\nJanuary\n04.01.2026\n24,98 €", true, "", "", ""},
-		{
-			"Dezember in archive",
-			"Rechnungsarchiv\nDezember\n15.12.2025\n44,98 €",
-			false, "12", "2025", "Dezember",
-		},
-		{"only header text", "Rechnungsarchiv\nDatum\tBetrag\tRechnung", true, "", "", ""},
-		{
-			"multiple archive sections picks first",
-			"Rechnungsarchiv\nApril\n01.04.2026\n30,00 €\nRechnungsarchiv\nMai\n01.05.2026\n35,00 €",
-			false, "04", "2026", "April",
-		},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			info := parseArchiveFirstEntry(tc.text, "", "")
-			if tc.wantNil {
-				if info != nil {
-					t.Errorf("expected nil, got month=%s year=%s", info.Month, info.Year)
-				}
-				return
-			}
-			if info == nil {
-				t.Fatal("expected archive entry, got nil")
-			}
-			if info.Month != tc.wantM || info.Year != tc.wantY || info.MonthName != tc.wantN {
-				t.Errorf("got month=%s year=%s name=%s, want %s/%s/%s",
-					info.Month, info.Year, info.MonthName, tc.wantM, tc.wantY, tc.wantN)
-			}
-		})
-	}
-}
-
-// ---------------------------------------------------------------------------
 // Data structure consistency
 // ---------------------------------------------------------------------------
 
@@ -298,7 +194,7 @@ func TestMonthNamesCompleteness(t *testing.T) {
 
 func TestContractTypes(t *testing.T) {
 	// Mobilfunk first, then Kabel: the same order every run.
-	want := []struct{ key, name string }{{"mobilfunk", "Mobilfunk"}, {"kabel", "Kabel"}}
+	want := []string{"Mobilfunk", "Kabel"}
 	if len(contractTypes) != len(want) {
 		t.Fatalf("contractTypes has %d entries, want %d", len(contractTypes), len(want))
 	}

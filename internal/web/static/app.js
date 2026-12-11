@@ -1750,7 +1750,6 @@ const PARTS = {
   ]]],
   vodafone: [['', [
     ['VodafoneInvoice.Username', T('Benutzer', 'User')], ['VodafoneInvoice.Password', T('Passwort', 'Password'), 'secret', 1],
-    ['VodafoneInvoice.FallbackToLastMonth', T('Sonst die Rechnung vom Vormonat', 'Else the previous month\'s invoice'), 'bool', true],
     ['VodafoneInvoice.StayLoggedIn', T('Eingeloggt bleiben (bis 180 Tage)', 'Stay logged in (up to 180 days)'), 'bool', true],
     // With sevDesk's API, the booking accounts the invoices are booked on.
     ...onlyIf(SEVDESK_API, [

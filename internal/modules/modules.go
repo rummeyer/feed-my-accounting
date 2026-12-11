@@ -287,12 +287,11 @@ func VodafoneConfig(cfg *config.Config) vodafone.Config {
 		profile = filepath.Join(cfg.Dir, vodafoneBrowser)
 	}
 	return vodafone.Config{
-		Mail:                archive.BelegeMail(cfg),
-		Username:            cfg.VodafoneInvoice.Username,
-		Password:            cfg.VodafoneInvoice.Password,
-		FallbackToLastMonth: *cfg.VodafoneInvoice.FallbackToLastMonth,
-		Profile:             profile,
-		Live:                LiveView,
+		Mail:     archive.BelegeMail(cfg),
+		Username: cfg.VodafoneInvoice.Username,
+		Password: cfg.VodafoneInvoice.Password,
+		Profile:  profile,
+		Live:     LiveView,
 	}
 }
 

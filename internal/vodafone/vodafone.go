@@ -34,10 +34,9 @@ func SetLogOutput(w io.Writer) { logger.SetOutput(w) }
 
 // Config is the MeinVodafone login and where the invoices are mailed.
 type Config struct {
-	Mail                email.MailConfig
-	Username            string // Vodafone portal username
-	Password            string // Vodafone portal password
-	FallbackToLastMonth bool   // if false, skip sending when current month invoice not yet available
+	Mail     email.MailConfig
+	Username string // Vodafone portal username
+	Password string // Vodafone portal password
 	// Profile keeps the browser's cookies from run to run, and "Eingeloggt bleiben" is ticked at
 	// the login: the next run finds the login still there. Empty: a fresh browser each run.
 	Profile string
@@ -50,14 +49,9 @@ type Config struct {
 // Internal types
 // ---------------------------------------------------------------------------
 
-// contract is a Vodafone contract: its key on the page, its name — in the receipt's name, too.
-type contract struct{ key, name string }
-
-// contractTypes are searched in this order: Mobilfunk first, then Kabel — the same every run.
-var contractTypes = []contract{
-	{"mobilfunk", "Mobilfunk"},
-	{"kabel", "Kabel"},
-}
+// contractTypes are Vodafone's contracts, by their names on the page and in the receipts', searched
+// in this order: Mobilfunk first, then Kabel — the same every run.
+var contractTypes = []string{"Mobilfunk", "Kabel"}
 
 var months = map[string]string{
 	"Januar": "01", "Februar": "02", "März": "03", "April": "04",
@@ -84,9 +78,6 @@ var (
 		regexp.MustCompile(`Rechnung (\p{L}+) (\d{4})`),
 		regexp.MustCompile(`Rechnungsdatum[:\s]+\d+\.\s*(\p{L}+)\s+(\d{4})`),
 	}
-	archiveEntryPattern = regexp.MustCompile(
-		`(Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\s+\d{2}\.\d{2}\.(\d{4})`,
-	)
 )
 
 // ---------------------------------------------------------------------------
@@ -107,8 +98,8 @@ func Send(cfg Config, attachments []email.Attachment) error {
 	return email.SendPDFs(cfg.Mail, "Vodafone", attachments)
 }
 
-// Collect downloads the current Vodafone invoices — MeinVodafone has the current month's, or with
-// FallbackToLastMonth the last one — without sending them.
+// Collect downloads the current month's Vodafone invoices not in the books yet, without sending
+// them.
 func Collect(cfg Config) ([]email.Attachment, error) {
 	// A fresh browser each run, unless a profile is kept. A kept one carried Vodafone's bot
 	// check's cookies from run to run, and logins were taken for a robot with them (17.11.2026)
@@ -118,10 +109,10 @@ func Collect(cfg Config) ([]email.Attachment, error) {
 	// is not looked for: none of both missing, no login at all.
 	now := time.Now()
 	have := func(name string) string { return inBooks(cfg.Mail.Ledger, name) }
-	var missing []contract
+	var missing []string
 	for _, ct := range contractTypes {
-		if how := have(vodafoneName(fmt.Sprintf("%02d", now.Month()), strconv.Itoa(now.Year()), ct.name)); how != "" {
-			logger.Printf("%s %s %d: %s — not looked for", ct.name, monthNames[now.Month()], now.Year(), how)
+		if how := have(vodafoneName(fmt.Sprintf("%02d", now.Month()), strconv.Itoa(now.Year()), ct)); how != "" {
+			logger.Printf("%s %s %d: %s — not looked for", ct, monthNames[now.Month()], now.Year(), how)
 			continue
 		}
 		missing = append(missing, ct)
@@ -146,8 +137,8 @@ func Collect(cfg Config) ([]email.Attachment, error) {
 
 	var results []invoice
 	for _, ct := range missing {
-		logger.Printf("Searching %s...", ct.name)
-		if inv := downloadInvoice(ctx, ct.key, ct.name, cfg.FallbackToLastMonth, have); inv != nil {
+		logger.Printf("Searching %s...", ct)
+		if inv := downloadInvoice(ctx, ct); inv != nil {
 			results = append(results, *inv)
 		}
 	}
@@ -438,17 +429,9 @@ const clickCurrentInvoice = `(() => {
 	}
 })()`
 
-const clickFirstArchiveEntry = `(() => {
-	const links = [...document.querySelectorAll('button, a')].filter(b =>
-		b.innerText.trim() === 'Rechnung (PDF)' &&
-		b.classList.contains('ws10-button-link'));
-	if (links.length > 0) links[0].click();
-})()`
-
-// downloadInvoice is a contract's current invoice with its PDF — last month's, with the fallback,
-// while this month's is not there yet; nil if there is none.
-// One in the books already, as have tells by its name, is not downloaded.
-func downloadInvoice(ctx context.Context, contractType, typeName string, fallbackToLastMonth bool, have func(name string) string) *invoice {
+// downloadInvoice is a contract's invoice of the current month with its PDF; nil while it is not
+// there yet, or its download failed.
+func downloadInvoice(ctx context.Context, typeName string) *invoice {
 	if err := navigateToInvoicePage(ctx, typeName); err != nil {
 		logger.Printf("%s: failed to navigate to invoice page: %v", typeName, err)
 		return nil
@@ -461,58 +444,21 @@ func downloadInvoice(ctx context.Context, contractType, typeName string, fallbac
 	}
 
 	now := time.Now()
-	currentMonth := fmt.Sprintf("%02d", now.Month())
-	currentYear := fmt.Sprintf("%d", now.Year())
-
 	info := parseInvoiceInfo(pageText)
-	if info != nil {
-		isCurrentMonth := info.Month == currentMonth && info.Year == currentYear
-		if how := have(vodafoneName(info.Month, info.Year, typeName)); how != "" && (isCurrentMonth || fallbackToLastMonth) {
-			logger.Printf("%s %s %s: %s — not downloaded", typeName, info.MonthName, info.Year, how)
-			return nil
-		}
-		if isCurrentMonth || fallbackToLastMonth {
-			logger.Printf("Downloading %s %s %s...", typeName, info.MonthName, info.Year)
-			pdfData, err := capturePDF(ctx, clickCurrentInvoice)
-			if err == nil {
-				info.Type = typeName
-				info.Filename = vodafoneName(info.Month, info.Year, typeName)
-				info.PDFData = pdfData
-				return info
-			}
-			logger.Printf("%s current invoice download failed, trying archive...", typeName)
-		} else {
-			logger.Printf("%s: no invoice for %s %s yet, skipping", typeName, monthNames[now.Month()], currentYear)
-			return nil
-		}
-	}
-
-	if !fallbackToLastMonth {
-		logger.Printf("%s: no current month invoice found, skipping", typeName)
+	if info == nil || info.Month != fmt.Sprintf("%02d", now.Month()) || info.Year != strconv.Itoa(now.Year()) {
+		logger.Printf("%s: no invoice for %s %d yet, skipping", typeName, monthNames[now.Month()], now.Year())
 		return nil
 	}
-
-	archiveInfo := parseArchiveFirstEntry(pageText, currentMonth, currentYear)
-	if archiveInfo == nil {
-		logger.Printf("%s: no archive entry found", typeName)
-		return nil
-	}
-
-	if how := have(vodafoneName(archiveInfo.Month, archiveInfo.Year, typeName)); how != "" {
-		logger.Printf("%s %s %s: %s — not downloaded", typeName, archiveInfo.MonthName, archiveInfo.Year, how)
-		return nil
-	}
-	logger.Printf("Downloading %s %s %s from archive...", typeName, archiveInfo.MonthName, archiveInfo.Year)
-	pdfData, err := capturePDF(ctx, clickFirstArchiveEntry)
+	logger.Printf("Downloading %s %s %s...", typeName, info.MonthName, info.Year)
+	pdfData, err := capturePDF(ctx, clickCurrentInvoice)
 	if err != nil {
-		logger.Printf("%s archive download failed!", typeName)
+		logger.Printf("%s: download failed: %v", typeName, err)
 		return nil
 	}
-
-	archiveInfo.Type = typeName
-	archiveInfo.Filename = vodafoneName(archiveInfo.Month, archiveInfo.Year, typeName)
-	archiveInfo.PDFData = pdfData
-	return archiveInfo
+	info.Type = typeName
+	info.Filename = vodafoneName(info.Month, info.Year, typeName)
+	info.PDFData = pdfData
+	return info
 }
 
 // InBooks is, by contract — Mobilfunk, Kabel —, how its invoice of month went to the books:
@@ -521,8 +467,8 @@ func downloadInvoice(ctx context.Context, contractType, typeName string, fallbac
 func InBooks(l email.Ledger, month time.Time) map[string]string {
 	out := map[string]string{}
 	for _, ct := range contractTypes {
-		if how := inBooks(l, vodafoneName(fmt.Sprintf("%02d", month.Month()), strconv.Itoa(month.Year()), ct.name)); how != "" {
-			out[ct.name] = how
+		if how := inBooks(l, vodafoneName(fmt.Sprintf("%02d", month.Month()), strconv.Itoa(month.Year()), ct)); how != "" {
+			out[ct] = how
 		}
 	}
 	return out
@@ -640,34 +586,6 @@ func capturePDF(ctx context.Context, clickJS string) ([]byte, error) {
 
 	pdfBase64 := strings.TrimPrefix(captured[0], "data:application/pdf;base64,")
 	return base64.StdEncoding.DecodeString(pdfBase64)
-}
-
-// parseArchiveFirstEntry finds the first archive entry after the "Rechnungsarchiv"
-// section heading, skipping any entry that matches skipMonth/skipYear (the current
-// month, which should be downloaded via the primary button instead).
-func parseArchiveFirstEntry(text, skipMonth, skipYear string) *invoice {
-	idx := strings.Index(text, "Rechnungsarchiv")
-	if idx == -1 {
-		return nil
-	}
-	archiveText := text[idx:]
-
-	for _, matches := range archiveEntryPattern.FindAllStringSubmatch(archiveText, -1) {
-		if len(matches) < 3 {
-			continue
-		}
-		monthName := matches[1]
-		year := matches[2]
-		month, ok := months[monthName]
-		if !ok {
-			continue
-		}
-		if month == skipMonth && year == skipYear {
-			continue
-		}
-		return &invoice{Month: month, Year: year, MonthName: monthName}
-	}
-	return nil
 }
 
 // parseInvoiceInfo is the invoice's month and year as the page's text says; nil if it does not.

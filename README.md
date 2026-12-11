@@ -343,7 +343,6 @@ vodafone-invoice:
   username: "your-vodafone-email@example.com"
   password: "your-vodafone-password"
   stayLoggedIn: true              # keep the browser, tick "Eingeloggt bleiben" (default)
-  fallbackToLastMonth: true      # optional, default: true
 
 harvest-invoice:
   skipExisting: true               # optional, default: true
@@ -913,15 +912,13 @@ Logs into the MeinVodafone portal via headless Chrome, downloads Mobilfunk and K
 
 ### How it works
 
-1. **Only what is missing:** a contract whose invoice of the month is in the books already — sent, or filed by hand in the storage — is not looked for; with Mobilfunk and Kabel both in, the run ends before the browser starts, no login. The schedule leaves such a run out of the runs to come (*next run*, *Schedule*), and on *Receipts › Vodafone* *Send to …* is off, saying both are in; with one in, the line says only the other is fetched. An invoice found but in the books already — last month's, by `fallbackToLastMonth` — is not downloaded either.
+1. **Only what is missing:** a contract whose invoice of the month is in the books already — sent, or filed by hand in the storage — is not looked for; with Mobilfunk and Kabel both in, the run ends before the browser starts, no login. The schedule leaves such a run out of the runs to come (*next run*, *Schedule*), and on *Receipts › Vodafone* *Send to …* is off, saying both are in; with one in, the line says only the other is fetched.
 1. Launches headless Chrome with bot-detection evasion (new headless mode, custom user agent, `navigator.webdriver` removed via CDP)
 2. Opens MeinVodafone with the browser profile kept beside `config.yaml` (`feed-my-accounting-vodafone-browser/`): still logged in from the last run, it goes on at once. Else it logs in at a person's pace: a look at the page, the fields typed key by key with uneven gaps, *Eingeloggt bleiben* ticked — its overlay, *bis zu 180 Tage*, read and closed with its ×, as a person does — and a pause before *Login*. *Stay logged in (up to 180 days)* in *Receipts › Vodafone* (`stayLoggedIn`, default on) switched off: a fresh browser each run, nothing kept. A login MeinVodafone turns down stops the run with why: *username or password wrong*, or blocked for now after too many tries.
 3. **Logging in by hand:** without a password stored, or when MeinVodafone neither lets it in nor says why — a captcha, as a rule — a run started in the web interface, by hand or on schedule, waits up to 10 minutes. A window opens on the page with the Vodafone page as the run sees it: used as the page itself — a click on the picture clicks there, the keyboard types into the field clicked (a phone's keyboard too, pasting as well), the mouse wheel scrolls; once you are logged in the run goes on by itself, the login kept for the next runs. *Lauf abbrechen* ends it.
-4. Navigates to the invoice page for each contract type, Mobilfunk first, then Kabel
-5. Downloads the invoice shown in the "Aktuelle Rechnung" block by intercepting the blob URL created by the browser
-6. If that download fails and `fallbackToLastMonth` is true, tries the first entry in the Rechnungsarchiv instead
-7. If the shown invoice is not for the current month and `fallbackToLastMonth` is false, skips and sends no email
-8. Sends all found invoices as attachments in a single email
+4. Navigates to the invoice page of each contract still missing, Mobilfunk first, then Kabel
+5. Downloads the invoice shown in the "Aktuelle Rechnung" block by intercepting the blob URL created by the browser — the current month's only: one not there yet is left for a later run
+6. Sends the invoices found
 
 ### When to run
 
@@ -950,7 +947,6 @@ var contractTypes = map[string]string{
 |-------|-------------|---------|
 | `username` | MeinVodafone login email | required |
 | `password` | MeinVodafone password | required |
-| `fallbackToLastMonth` | If `true`, send last month's invoice when current month is not yet available. If `false`, skip sending entirely until the current month's invoice is ready. | `true` |
 
 ---
 

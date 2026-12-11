@@ -404,12 +404,10 @@ type InvoiceMailsConfig struct {
 	Rules   []mailreceipts.Rule `yaml:"rules,omitempty"`
 }
 
-// VodafoneInvoiceConfig is the MeinVodafone login, and whether last month's invoice will do
-// while this month's is not there yet.
+// VodafoneInvoiceConfig is the MeinVodafone login.
 type VodafoneInvoiceConfig struct {
-	Username            string `yaml:"username"`
-	Password            string `yaml:"password"`
-	FallbackToLastMonth *bool  `yaml:"fallbackToLastMonth,omitempty"` // default: true
+	Username string `yaml:"username"`
+	Password string `yaml:"password"`
 	// StayLoggedIn keeps the browser beside the configuration and ticks "Eingeloggt bleiben":
 	// MeinVodafone keeps the login up to 180 days. Default: true.
 	StayLoggedIn *bool `yaml:"stayLoggedIn,omitempty"`
@@ -756,10 +754,6 @@ func applyDefaults(cfg *Config) {
 	}
 	if cfg.Archive.Folder == "" {
 		cfg.Archive.Folder = "Belege/{YYYY}/{MM}"
-	}
-	if cfg.VodafoneInvoice.FallbackToLastMonth == nil {
-		t := true
-		cfg.VodafoneInvoice.FallbackToLastMonth = &t
 	}
 	if cfg.VodafoneInvoice.StayLoggedIn == nil {
 		t := true

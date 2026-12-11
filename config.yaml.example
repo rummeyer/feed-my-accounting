@@ -79,7 +79,6 @@ amazon-invoice:
 vodafone-invoice:
   username: "your-vodafone-email@example.com"
   password: "your-vodafone-password"
-  fallbackToLastMonth: true      # optional, default: true (send last month's invoice if current not yet available)
 
 harvest-invoice:
   skipExisting: true               # optional, default: true (skip if sevDesk already has invoice for same period)
