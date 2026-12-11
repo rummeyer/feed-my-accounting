@@ -420,7 +420,10 @@ input.missing { border-color: var(--bad); }
 ul.rows.staff li { align-items: center; }
 ul.rows li .grip { cursor: grab; touch-action: none; user-select: none; color: var(--muted); font-size: 1.25em; padding: 0 2px; line-height: 1; }
 ul.rows li .grip:active { cursor: grabbing; }
-ul.rows li.dragging { opacity: .6; background: var(--panel); }
+ul.rows.drag-ghost { position: fixed; z-index: 1000; margin: 0; pointer-events: none; cursor: grabbing; }
+ul.rows.drag-ghost li { background: var(--panel); box-shadow: 0 6px 18px rgba(0, 0, 0, .18); border-radius: 6px; border-bottom: none; }
+ul.rows li.drop-gap { border: 1px dashed var(--panel-edge); border-radius: 6px; }
+ul.rows li.drop-gap > * { visibility: hidden; }
 ul.rows.staff li input[type=radio] { width: auto; margin: 0; }
 
 /* The employee selected, and beside it the next run. */

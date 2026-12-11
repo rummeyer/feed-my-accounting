@@ -88,26 +88,40 @@ function dragHandle(items, item, changed) {
     // The list is drawn anew: the grip of the row moved keeps the focus.
     document.querySelector(`.grip[data-list="${h.dataset.list}"][data-at="${items.indexOf(item)}"]`)?.focus();
   });
-  // Followed on the document: moving the row in the page ends a pointer capture.
+  // Picked up: a copy of the row floats under the pointer — in a list of the same kind on the
+  // page itself, as a parent's transform would shift a fixed one — and the row stays as the gap
+  // where it would land; dropped, it goes there. Followed on the document: moving the row in the
+  // page ends a pointer capture.
   h.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
     const li = h.closest('li');
     const ul = li.parentElement;
-    e.preventDefault();
-    li.classList.add('dragging');
+    const box = li.getBoundingClientRect();
+    const dy = e.clientY - box.top;
+    const ghost = el('ul', `${ul.className} drag-ghost`, li.cloneNode(true));
+    ghost.style.width = `${box.width}px`;
+    document.body.append(ghost);
+    // The page's zoom (90 %) scales what is set in px: measured, and taken out.
+    const k = ghost.getBoundingClientRect().width / box.width || 1;
+    Object.assign(ghost.style, { left: `${box.left / k}px`, top: `${box.top / k}px`, width: `${box.width / k}px` });
+    li.classList.add('drop-gap');
     const move = (ev) => {
-      for (const other of ul.children) {
-        const r = other.getBoundingClientRect();
-        if (other === li || ev.clientY <= r.top || ev.clientY >= r.bottom) continue;
-        const before = ev.clientY < r.top + r.height / 2 ? other : other.nextSibling;
-        if (before !== li && before !== li.nextSibling) ul.insertBefore(li, before);
-        break;
-      }
+      ghost.style.top = `${(ev.clientY - dy) / k}px`;
+      // The gap goes before the first other row whose middle is below the pointer.
+      const next = [...ul.children].find((c) => {
+        if (c === li) return false;
+        const r = c.getBoundingClientRect();
+        return ev.clientY < r.top + r.height / 2;
+      }) ?? null;
+      if (li.nextElementSibling !== next) ul.insertBefore(li, next);
     };
     const up = () => {
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', up);
       document.removeEventListener('pointercancel', up);
-      li.classList.remove('dragging');
+      ghost.remove();
+      li.classList.remove('drop-gap');
       moveTo([...ul.children].indexOf(li));
     };
     document.addEventListener('pointermove', move);
