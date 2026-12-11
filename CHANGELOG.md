@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-11
+
 ### Added
 
 - **Several clients and projects**: with sevDesk's API a month's hours make an invoice per client and
