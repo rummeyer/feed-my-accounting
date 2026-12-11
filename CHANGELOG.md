@@ -38,7 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   month)*) and *Buchungen anlegen* (*Create
   bookings*); the job list and the cron field equally wide; on *Receipts* *Weitere Rechnungen* is *Sonstige* (*Others*); the bank rules' hint without
   the app's name; with the hours from *Time tracking* the invoice's block is *Aus der
-  Zeiterfassung* (*From time tracking*), its button *Entwürfe anlegen* (*Create drafts*). Runs of before keep
+  Zeiterfassung* (*From time tracking*), its button *Entwürfe anlegen* (*Create drafts*); *Nur Zeitnachweis* is *Zeitnachweis* (*Work log*). Runs of before keep
   their names in the log.
 
 ## [2.5.0] - 2026-12-11
