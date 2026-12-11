@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-11
+
 ### Added
 
 - **Closing's receipts open from the storage**: a click on a name shows the PDF in a tab of its
@@ -16,8 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   mailbox*, it is listed under *Kundenrechnung* beside the draft's work log, and the row says
   *Rechnung versendet* instead of *Entwurf angelegt*.
 
-- **Recurring bookings' rules can be reordered**: a grip (⠿) at the front of each row, dragged
-  by mouse or finger, or moved with the arrow keys. The first rule that fits applies.
+- **Recurring bookings' rules can be reordered**: a grip (⠿) at the front of each row — the row
+  floats under the pointer, a gap shows where it lands — by mouse or finger, or with the arrow
+  keys. The first rule that fits applies.
 
 - **sevDesk's own invoice and the Bundesanzeiger's are read** and booked by the API, due by
   their *Zahlungsziel* and *innerhalb von 14 Tagen*. The built-in PDF reader finds no text in
@@ -42,8 +45,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The log says how the receipts reach the books** under `[books-transfer]` — *booked as a
   voucher* by the API, or mailed; only the mail itself is `[email]`. sevDesk's lines show in a
   run's console too.
-
-### Changed
 
 - **No login gate for Amazon and Vodafone any more**: their *Send* buttons work at any time and
   the schedule runs them as set. Both keep their login in a browser profile, so a run signs in
