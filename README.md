@@ -50,7 +50,7 @@ Start the program and open the **web interface**: first the month's **closing** 
 
 - Google Chrome or Chromium (required by `amazon-invoice`, `apple-invoice`, `vodafone-invoice`, and `harvest-invoice`) — in the Docker image already
 - [rclone](https://rclone.org/) for the storage, if wanted (1.69 or later for iCloud) — in the Docker image already
-- `pdftotext` (poppler-utils) for receipts whose text the built-in reader finds none of, sevDesk's own invoice say — in the Docker image already
+- `pdftotext` (poppler-utils) for receipts the built-in PDF reader cannot read: sevDesk's own invoice, the Bundesanzeiger's — in the Docker image already
 - Go 1.26+ only to build it yourself
 
 ## Installation
@@ -450,7 +450,7 @@ accounting:
 #### sevDesk (API)
 
 As sevDesk, and with the API token of sevDesk's Pro plan (*Settings › Accounting*) the receipts
-it reads — Vodafone's, Apple's, Amazon's, Anthropic's, STRATO's, sevDesk's own, a tax adviser's by DATEV's
+it reads — Vodafone's, Apple's, Amazon's, Anthropic's, STRATO's, sevDesk's own, the Bundesanzeiger's, a tax adviser's by DATEV's
 layout — are booked as open vouchers on the booking account set with each source on *Receipts*,
 the PDF attached, for sevDesk to link to the payment: no draft to complete — a receipt is only
 booked when its sums add up. Both of sevDesk's bookkeeping systems: on 2.0 by DATEV's account and tax rule,

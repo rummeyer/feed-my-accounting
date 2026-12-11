@@ -22,16 +22,16 @@ import (
 func Text(data []byte, pages int) (string, error) {
 	text, err := readText(data, pages)
 	if err == nil && strings.TrimSpace(text) == "" {
-		if t := pdftotext(data, pages); t != "" {
+		if t := LayoutText(data, pages); t != "" {
 			return t, nil
 		}
 	}
 	return text, err
 }
 
-// pdftotext is a PDF's text by poppler's pdftotext, its layout kept: "" if it is not installed or
-// fails.
-func pdftotext(data []byte, pages int) string {
+// LayoutText is a PDF's text by poppler's pdftotext, its layout kept — the columns of a table in
+// one line, as the page shows them: "" if pdftotext is not installed or fails.
+func LayoutText(data []byte, pages int) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "pdftotext", "-layout", "-l", strconv.Itoa(pages), "-", "-")

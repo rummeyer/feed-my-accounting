@@ -21,7 +21,7 @@ const money = `\d{1,3}(?:\.\d{3})*,\d\d`
 
 // readers are the layouts read, each telling by the text whether it is its own. The sender's
 // rule or source does not matter: a layout is known wherever the PDF comes from.
-var readers = []func(string) (Receipt, bool){ReadVodafone, readStrato, readStBVV, readAppStore, readAppleStore, readAnthropic, readAmazon, readSevDesk}
+var readers = []func(string) (Receipt, bool){ReadVodafone, readStrato, readStBVV, readAppStore, readAppleStore, readAnthropic, readAmazon, readSevDesk, readBundesanzeiger}
 
 // ReadText reads a receipt's text by the first layout that knows it: false if none does, or the
 // receipt's figures do not add up.
@@ -103,6 +103,37 @@ func readSevDesk(text string) (Receipt, bool) {
 		Net: amount(net[1]), Tax: amount(tax[2]), Gross: amount(gross[1]), Rate: rate}
 	if d := day(head[2]); !d.Before(r.Date) {
 		r.Due = d
+	}
+	return checked(r)
+}
+
+var (
+	banzHead  = regexp.MustCompile(`Rechnungsnummer\s+Kundennummer\s+Rechnungsdatum\s*\n\s*(\d{5,})\s+\d+\s+(\d\d\.\d\d\.\d{4})`)
+	banzNet   = regexp.MustCompile(`Netto-Rechnungsbetrag\s+(-?` + money + `)`)
+	banzTax   = regexp.MustCompile(`MwSt-Schlüssel\s*:\s*\d+\s+(\d{1,2}),\d\d %\s+(-?` + money + `)`)
+	banzGross = regexp.MustCompile(`Brutto-Rechnungsbetrag\s+(-?` + money + `)`)
+	banzDays  = regexp.MustCompile(`Zahlbar ohne Abzüge innerhalb von (\d{1,3}) Tagen`)
+)
+
+// readBundesanzeiger reads the Bundesanzeiger Verlag's invoice — disclosure, the registers' yearly
+// fees — by pdftotext's layout: "Rechnungsnummer  Kundennummer  Rechnungsdatum" over
+// "98000001  100000001  07.09.2026", "Netto-Rechnungsbetrag 41,30", "MwSt-Schlüssel : 3 19,00 %
+// 7,85", "Brutto-Rechnungsbetrag 49,15"; due "innerhalb von 14 Tagen". One rate only.
+func readBundesanzeiger(text string) (Receipt, bool) {
+	if !strings.Contains(text, "Bundesanzeiger Verlag GmbH") {
+		return Receipt{}, false
+	}
+	head, net, gross := banzHead.FindStringSubmatch(text), banzNet.FindStringSubmatch(text), banzGross.FindStringSubmatch(text)
+	taxes := banzTax.FindAllStringSubmatch(text, -1)
+	if head == nil || net == nil || gross == nil || len(taxes) != 1 {
+		return Receipt{}, false
+	}
+	rate, _ := strconv.Atoi(taxes[0][1])
+	r := Receipt{Supplier: "Bundesanzeiger Verlag GmbH", Number: head[1], Date: day(head[2]),
+		Net: amount(net[1]), Tax: amount(taxes[0][2]), Gross: amount(gross[1]), Rate: rate}
+	if d := banzDays.FindStringSubmatch(text); d != nil && !r.Date.IsZero() {
+		n, _ := strconv.Atoi(d[1])
+		r.Due = r.Date.AddDate(0, 0, n)
 	}
 	return checked(r)
 }

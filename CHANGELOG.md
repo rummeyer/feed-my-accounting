@@ -9,9 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **sevDesk's own invoice is read** and booked by the API, its *Zahlungsziel* as due day. Its
-  text sits where the built-in PDF reader finds none, so such PDFs go to `pdftotext`
-  (poppler-utils, in the Docker image now) by their layout.
+- **sevDesk's own invoice and the Bundesanzeiger's are read** and booked by the API, due by
+  their *Zahlungsziel* and *innerhalb von 14 Tagen*. The built-in PDF reader finds no text in
+  the one and garbles the other's figures, so a receipt it cannot read is read again by
+  `pdftotext` (poppler-utils, in the Docker image now), by its layout.
 
 - **A warning when a receipt meant for sevDesk's API was not read**: its source has a booking
   account, but fma did not know its layout or its sums did not add up, so it went to the

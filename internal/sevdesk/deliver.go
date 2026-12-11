@@ -44,13 +44,19 @@ func accounts(cfg *config.Config) map[string]string {
 	return all
 }
 
-// Read is what a receipt says, if its layout is one this package reads: see readers.
+// Read is what a receipt says, if its layout is one this package reads: see readers. Its text
+// as the built-in reader finds it first, then as pdftotext lays it out — the Bundesanzeiger's
+// figures come apart in the first.
 func Read(a email.Attachment) (Receipt, bool) {
-	text, err := pdfdoc.Text(a.Data, 4)
-	if err != nil {
-		return Receipt{}, false
+	if text, err := pdfdoc.Text(a.Data, 4); err == nil {
+		if r, ok := ReadText(text); ok {
+			return r, true
+		}
 	}
-	return ReadText(text)
+	if text := pdfdoc.LayoutText(a.Data, 4); text != "" {
+		return ReadText(text)
+	}
+	return Receipt{}, false
 }
 
 // Deliverer files the receipts it can read — or knows, as the travel expenses made here — as
