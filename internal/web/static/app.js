@@ -525,6 +525,7 @@ const TITLES = [
   [/^Weitere Absender (\S+) senden/, 'Further senders $1, send'],
   [/^Kundenrechnung aus Harvest \(laufender Monat\)/, 'Invoice from Harvest (current month)'],
   [/^Kundenrechnung: Entwurf aus Harvest \(laufender Monat\)/, 'Invoice: draft from Harvest (current month)'],
+  [/^Kundenrechnungen \(laufender Monat\)/, 'Customer invoices (current month)'],
   [/^Kundenrechnung Entwurf \(laufender Monat\)/, 'Customer invoice draft (current month)'],
   [/^Kundenrechnungen aus dem Postfach ablegen/, 'Store invoices from the mailbox'],
   [/^Kundenrechnungen (\S+) ansehen/, 'Invoices $1, view'],

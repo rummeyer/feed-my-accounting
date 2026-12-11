@@ -335,7 +335,7 @@ var ScheduledJobs = map[string]scheduledJob{
 	"mail-receipts":    {"Belege abrufen – Sonstige", noFiles(modules.RunMailReceipts)},
 	"invoice-mails":    {"Kundenrechnungen aus dem Postfach ablegen", noFiles(invoices.RunInvoiceMails)},
 	"bank-bookings":    {"Wiederkehrende Buchungen anlegen", noFiles(sevdesk.RunBank)},
-	"harvest-invoice": {"Kundenrechnung Entwurf (laufender Monat)", func(cfg *config.Config) ([]File, error) {
+	"harvest-invoice": {"Kundenrechnungen (laufender Monat)", func(cfg *config.Config) ([]File, error) {
 		now := time.Now()
 		// Said on the closing: no customer invoice this month — no draft made.
 		if d, err := ledger.LedgerOf(cfg).Data(); err == nil && !d.None[ledger.JobSources["harvest-invoice"]][now.Format("2006-01")].IsZero() {
