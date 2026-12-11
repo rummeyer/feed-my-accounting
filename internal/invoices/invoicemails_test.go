@@ -7,6 +7,7 @@ import (
 
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/email"
+	"feed-my-accounting/internal/ledger"
 	mailreceipts "feed-my-accounting/internal/mailreceipts"
 	"feed-my-accounting/internal/paperless"
 )
@@ -101,5 +102,13 @@ func TestStoreInvoiceToPaperless(t *testing.T) {
 	}
 	if n := waiting(t, dir); n != 0 {
 		t.Fatalf("%d waiting again", n)
+	}
+	// In the ledger as the month's Kundenrechnung, once; its work log not.
+	l, err := ledger.LedgerOf(cfg).Data()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(l.Docs) != 1 || l.Docs[0].Source != "Kundenrechnung" || l.Docs[0].Name != "11_2026_Rechnung_0203.pdf" || l.Docs[0].Month != "2026-11" {
+		t.Errorf("ledger: %+v", l.Docs)
 	}
 }

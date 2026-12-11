@@ -1091,6 +1091,7 @@ Sent from sevDesk with a copy to yourself, each invoice comes back: *Kopie von R
 - is named after its number, `11_2026_Rechnung_0203.pdf`: the number the PDF's (`0203.pdf`, `RE-0203.pdf`), else the subject's (*Nr. 0203*); the month the work log's in the same mail, else the mail's — none found, it is left out, said so
 - goes to the storage's *Folder for invoices*, if rclone is used, beside its work log — once: one of that name there stays as it is. The mail's work log goes there too, should it be missing
 - goes to Paperless, if used: the rule's name — the customer — as correspondent, *Rechnung 0203 Acme GmbH* as title, the day of the mail as created, and the tags for invoices (`paperless.invoiceTags`, *Settings › Storage › Paperless*). Its work log too, as *Zeitnachweis zu Rechnung 0203 Acme GmbH*. Each once: a part taken from a PDF with both is known by that PDF
+- shows on *Closing* under *Kundenrechnung*, beside the draft's work log: noted in the ledger, once
 - is mailed nowhere: the books have it from sevDesk
 
 <p align="center"><img src="docs/invoicemails.png" alt="From the mailbox on the Invoice card: the month, View PDFs and Store — off here, with neither storage nor Paperless set up; beneath, the rules opened — Acme GmbH, sevdesk.de, Kopie von Rechnung — and the folders searched, INBOX" width="760"></p>

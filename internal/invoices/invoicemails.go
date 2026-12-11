@@ -215,7 +215,8 @@ func InvoiceMails(cfg *config.Config, month time.Time, store bool, found *[]emai
 }
 
 // storeInvoice puts an invoice, or its work log, in the storage's folder for invoices, and in
-// Paperless's queue, as far as they are used.
+// Paperless's queue, as far as they are used. The invoice itself is noted in the ledger as the
+// month's Kundenrechnung: the closing shows it beside the draft's work log.
 func storeInvoice(cfg *config.Config, inv customerInvoice) error {
 	if cfg.Paperless.Enabled && cfg.Dir != "" {
 		title := "Rechnung " + inv.Number + " " + inv.Customer
@@ -238,7 +239,15 @@ func storeInvoice(cfg *config.Config, inv customerInvoice) error {
 			paperless.PaperlessLog.Printf("WARNING: not queued for Paperless: %v", err)
 		}
 	}
-	return archive.ArchiveInvoice(cfg.Archive, inv.File.Filename, inv.File.Data)
+	if err := archive.ArchiveInvoice(cfg.Archive, inv.File.Filename, inv.File.Data); err != nil {
+		return err
+	}
+	if !inv.WorkLog && cfg.Dir != "" {
+		if err := ledger.LedgerOf(cfg).Record(ledger.JobSources["harvest-invoice"], []email.Attachment{inv.File}); err != nil {
+			InvoiceLog.Printf("WARNING: ledger: %v", err)
+		}
+	}
+	return nil
 }
 
 // runInvoiceMails stores the current month's invoices, and the month before's: one sent on the

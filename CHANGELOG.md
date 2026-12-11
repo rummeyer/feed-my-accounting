@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The customer invoice from the mailbox shows on Closing**: stored by *Store invoices from the
+  mailbox*, it is listed under *Kundenrechnung* beside the draft's work log.
+
 - **Recurring bookings' rules can be reordered**: a grip (⠿) at the front of each row, dragged
   by mouse or finger, or moved with the arrow keys. The first rule that fits applies.
 
