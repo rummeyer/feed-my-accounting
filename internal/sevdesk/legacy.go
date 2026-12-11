@@ -51,18 +51,11 @@ func (c *Client) Account(number string, rate int, rule string) (Account, error) 
 	return account, nil
 }
 
-// skr04Names are SKR04 accounts sevDesk 1.0 keeps a category for by its name only, no number:
-// the taxes and duties of the recurring bookings' usual rules. Their number finds them by it.
-var skr04Names = map[string]string{
-	"7600": "Körperschaftsteuer",
-	"7630": "Kapitalertragsteuer 25 %",
-	"3759": "Voraussichtliche Beitragsschuld gegenüber den Sozialversicherungsträgern",
-}
-
 // Category is the category (accounting type) of a 1.0 account with that SKR04 number, or that
 // name. Several may be meant — 6805 is both Festnetz and Mobil, and a category sevDesk made on
 // booking without a receipt has the name of one with a number but no number — so it is the one
-// booked on most so far. A number no category carries is looked for by its name in skr04Names.
+// booked on most so far. A booking account made in sevDesk — Körperschaftsteuer on 7600, say —
+// carries its number not itself but in an AccountingSystemNumber of SKR04's: found by that.
 func (c *Client) Category(number string) (Account, error) {
 	var types []struct {
 		ID     json.Number `json:"id"`
@@ -75,20 +68,19 @@ func (c *Client) Category(number string) (Account, error) {
 	}
 	number = strings.TrimSpace(number)
 	names := map[string]bool{strings.ToLower(number): true}
-	numbered := false
-	for _, t := range types {
-		if t.Skr04 == number && t.Active != "0" {
-			names[strings.ToLower(t.Name)] = true
-			numbered = true
-		}
+	own, err := c.ownAccounts(number)
+	if err != nil {
+		return Account{}, err
 	}
-	if name, ok := skr04Names[number]; ok && !numbered {
-		names[strings.ToLower(name)] = true
+	for _, t := range types {
+		if (t.Skr04 == number || own[t.ID.String()]) && t.Active != "0" {
+			names[strings.ToLower(t.Name)] = true
+		}
 	}
 	var best Account
 	most := -1
 	for _, t := range types {
-		if t.Skr04 != number && !names[strings.ToLower(t.Name)] || t.Active == "0" {
+		if t.Skr04 != number && !own[t.ID.String()] && !names[strings.ToLower(t.Name)] || t.Active == "0" {
 			continue
 		}
 		var used struct {
@@ -106,4 +98,31 @@ func (c *Client) Category(number string) (Account, error) {
 		return Account{}, fmt.Errorf("sevDesk: no category with the account or name %s", number)
 	}
 	return best, nil
+}
+
+// skr04System is sevDesk's accounting system SKR04, as its AccountingSystemNumbers name it.
+const skr04System = "2"
+
+// ownAccounts are the categories, by id, that carry number in SKR04 by an AccountingSystemNumber:
+// the booking accounts made in sevDesk, whose number is not in the category itself.
+func (c *Client) ownAccounts(number string) (map[string]bool, error) {
+	var nums []struct {
+		Number         string `json:"number"`
+		AccountingType struct {
+			ID json.Number `json:"id"`
+		} `json:"accountingType"`
+		AccountingSystem struct {
+			ID json.Number `json:"id"`
+		} `json:"accountingSystem"`
+	}
+	if err := c.call(http.MethodGet, "/AccountingSystemNumber", url.Values{"number": {number}, "limit": {"100"}}, nil, "", &nums); err != nil {
+		return nil, err
+	}
+	own := map[string]bool{}
+	for _, n := range nums {
+		if n.Number == number && n.AccountingSystem.ID.String() == skr04System {
+			own[n.AccountingType.ID.String()] = true
+		}
+	}
+	return own, nil
 }

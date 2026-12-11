@@ -115,6 +115,15 @@ func (f *fakeSevdesk) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			{"id":"1164580","name":"Verbindlichkeiten aus Lohn- und Kirchensteuer","skr04":null,"active":"1"},
 			{"id":"1185022","name":"Körperschaftsteuer","skr04":null,"active":"1"},
 			{"id":"25234","name":"Reisekosten Verpflegungsmehraufwand Arbeitnehmer","skr04":"6664","active":"1"}]}`)
+	case r.Method == http.MethodGet && r.URL.Path == "/AccountingSystemNumber":
+		// A booking account made in sevDesk: its number here, SKR04's system 2 — the other
+		// systems' the same number for something else.
+		nums := map[string]string{"7600": `[{"number":"7600","accountingType":{"id":"72"},"accountingSystem":{"id":"3"}},
+			{"number":"7600","accountingType":{"id":"1185022"},"accountingSystem":{"id":"2"}}]`}[r.URL.Query().Get("number")]
+		if nums == "" {
+			nums = "[]"
+		}
+		_, _ = io.WriteString(w, `{"objects":`+nums+`}`)
 	case r.Method == http.MethodGet && r.URL.Path == "/VoucherPos":
 		// How often each category was booked on: Mobil most.
 		total := map[string]string{"88": "0", "90": "25", "91": "99", "72": "39", "25230": "0", "1164580": "12", "1185022": "3", "25234": "23"}[r.URL.Query().Get("accountingType[id]")]
@@ -344,8 +353,9 @@ func TestFileDraftLegacy(t *testing.T) {
 	}
 }
 
-// On 1.0 an account sevDesk keeps by its name only — Körperschaftsteuer, 7600 — is found by its
-// number too; a number neither carries nor names, not.
+// On 1.0 a booking account made in sevDesk — Körperschaftsteuer, its 7600 in SKR04's
+// AccountingSystemNumber, not in itself — is found by its number too; one of another system's
+// number, or none, not.
 func TestCategoryByName(t *testing.T) {
 	server := httptest.NewServer(&fakeSevdesk{legacy: true})
 	defer server.Close()
