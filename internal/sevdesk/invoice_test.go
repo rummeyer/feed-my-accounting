@@ -115,12 +115,25 @@ func TestInvoiceDraftPerOrder(t *testing.T) {
 	if got, err := client.InvoiceForOrder("Muster GmbH", "4500000009", false, nov0, nov1); err != nil || got == nil {
 		t.Errorf("one invoice a month: any of the month's: %+v, %v", got, err)
 	}
+	if got, err := client.InvoiceForOrder("Muster GmbH", "00000001", true, nov0, nov1); err != nil || got == nil {
+		t.Errorf("the number in the note: %+v, %v", got, err)
+	}
+	if got, err := client.InvoiceForOrder("Muster GmbH", "", true, nov0, nov1); err != nil || got != nil {
+		t.Errorf("no order: only a note empty: %+v, %v", got, err)
+	}
 
 	if n, err := client.NextInvoiceNumber(); err != nil || n != "0106" {
 		t.Errorf("next number %q, %v; want 0106, past the drafts", n, err)
 	}
 
 	dec0, dec1 := time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local), time.Date(2026, 12, 31, 0, 0, 0, 0, time.Local)
+	// The client's invoices per order: the note this one's, empty too — not the last one's.
+	if _, err := client.CreateInvoiceDraft(InvoiceSpec{Client: "Muster GmbH", ArticleNo: "0102", Hours: 1, From: dec0, To: dec1, Shared: true}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(fake.saved, `"customerInternalNote":""`) {
+		t.Errorf("the last invoice's order number taken:\n%s", fake.saved)
+	}
 	if _, err := client.CreateInvoiceDraft(InvoiceSpec{Client: "Muster GmbH", ArticleNo: "0102", From: dec0, To: dec1, Reference: "4500000002",
 		Positions: []PositionSpec{{ArticleNo: "0102", Hours: 40, Note: "Portal"}, {ArticleNo: "0103", Hours: 12.5, Note: "App"}}}); err != nil {
 		t.Fatal(err)

@@ -1,10 +1,12 @@
 package modules
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	"feed-my-accounting/internal/config"
+	"feed-my-accounting/internal/harvest"
 	"feed-my-accounting/internal/timesheet"
 )
 
@@ -38,7 +40,7 @@ func TestInvoiceGroups(t *testing.T) {
 		}
 	}
 	from := time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local)
-	groups, err := invoiceGroups(cfg, from, from.AddDate(0, 1, -1), false)
+	groups, err := invoiceGroups(cfg, from, from.AddDate(0, 1, -1))
 	if err != nil || len(groups) != 3 {
 		t.Fatalf("%d groups, %v", len(groups), err)
 	}
@@ -68,11 +70,6 @@ func TestInvoiceGroups(t *testing.T) {
 		t.Errorf("Globex's invoice: %+v %+v", hc.SevDesk, hc.Positions)
 	}
 
-	// sevDesk's pages: an invoice per project.
-	if groups, _ := invoiceGroups(cfg, from, from.AddDate(0, 1, -1), true); len(groups) != 4 {
-		t.Errorf("per project: %d", len(groups))
-	}
-
 	// Manuelle Eingabe: Acme's App project, its article and the client's order number; shared.
 	m, err := ManualConfig(cfg, "1", "b")
 	if err != nil || m.SevDesk.ClientName != "Acme GmbH" || m.SevDesk.ProductNum != "0103" || m.SevDesk.ReferenceNum != "4500000001" || !m.Shared {
@@ -85,3 +82,53 @@ func TestInvoiceGroups(t *testing.T) {
 		t.Error("another client's project taken")
 	}
 }
+
+// From Harvest: the invoice client's order number and article from the invoice details, the
+// projects in the order booked; the invoice client of the settings, not on Kunden, its invoice
+// as ever.
+func TestHarvestGroupConfig(t *testing.T) {
+	cfg := &config.Config{Dir: t.TempDir()}
+	cfg.TravelExpense.Clients = []config.Client{{ID: "1", Name: "Acme GmbH"}, {ID: "2", Name: "Globex Inc."}}
+	cfg.Projects = []config.Project{{ID: "a", Name: "Portal", Client: "1", Item: "Entwicklung"}, {ID: "b", Name: "App", Client: "1", ArticleNo: "0103"}}
+	h := &cfg.HarvestInvoice
+	h.ClientID, h.OrderRef, h.ArticleNo, h.Item = "1", "4500000001", "0102", "Beratung"
+	skip := true
+	h.SkipExisting = &skip
+	from := time.Date(2026, 11, 1, 0, 0, 0, 0, time.Local)
+
+	acme := clientFields(cfg, cfg.TravelExpense.Clients[0])
+	if acme.OrderRef != "4500000001" || acme.ArticleNo != "0102" {
+		t.Fatalf("invoice details not taken: %+v", acme)
+	}
+	if g := clientFields(cfg, cfg.TravelExpense.Clients[1]); g.OrderRef != "" || g.ArticleNo != "" {
+		t.Errorf("another client with the invoice client's details: %+v", g)
+	}
+	g := harvestGroup{Client: acme, Harvest: "ACME", Ref: acme.OrderRef, Order: []int{7, 8},
+		Projects: map[int]config.Project{7: cfg.Projects[0], 8: cfg.Projects[1]}}
+	for range 20 { // the same each time, map or not
+		hc := harvestConfigOfGroup(cfg, g, from)
+		if hc.SevDesk.ProductNum != "0102" || hc.SevDesk.ProductName != "Entwicklung" || hc.SevDesk.ReferenceNum != "4500000001" || !hc.PerProject {
+			t.Fatalf("%+v", hc.SevDesk)
+		}
+		if a := hc.Article(harvestEntry(8)); a != "0103" {
+			t.Fatalf("App's article %q", a)
+		}
+		if a := hc.Article(harvestEntry(7)); a != "0102" {
+			t.Fatalf("Portal's article %q", a)
+		}
+	}
+
+	h.Harvest.Client, h.SevDesk.ClientName = "Old Corp", "Old Corp GmbH"
+	hc := harvestConfigOfGroup(cfg, harvestGroup{Client: config.Client{Name: "Old Corp GmbH"}, Harvest: "Old Corp", Settings: true}, from)
+	if hc.Filter != nil || hc.Shared || !strings.EqualFold(hc.Harvest.Client, "Old Corp") {
+		t.Errorf("the settings' client: %+v", hc)
+	}
+
+	// Manuelle Eingabe for the invoice client, a project chosen: its article, the details' order.
+	m, err := ManualConfig(cfg, "1", "b")
+	if err != nil || m.SevDesk.ProductNum != "0103" || m.SevDesk.ReferenceNum != "4500000001" {
+		t.Errorf("manual: %+v %v", m.SevDesk, err)
+	}
+}
+
+func harvestEntry(project int) harvest.Entry { return harvest.Entry{ProjectID: project} }

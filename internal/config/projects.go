@@ -127,6 +127,10 @@ func (c *Config) ProjectLike(client, code, name string) (Project, bool) {
 	return Project{}, false
 }
 
+// ProjectFor is the project a client's invoice takes its fields from when none is chosen: the
+// first not archived with them, else the first.
+func (c *Config) ProjectFor(clientID string) (Project, bool) { return c.invoiceProject(clientID) }
+
 // WithProject is the client with the project's invoice fields, where it has them: what an invoice
 // of the project's hours says.
 func WithProject(cl Client, p Project) Client { return withProject(cl, p) }

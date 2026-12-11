@@ -3,7 +3,6 @@ package modules
 import (
 	"fmt"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -54,9 +53,9 @@ type invoiceGroup struct {
 func (g invoiceGroup) key() string { return strings.Trim(g.Client.ID+"-"+g.Ref, "-") }
 
 // invoiceGroups are the month's customer invoices from Zeiterfassung: the current employee's
-// bookings, an invoice per client and order number — perProject, one per project, for sevDesk's
-// pages, which take one line. In the clients' order on Kunden, then by order number.
-func invoiceGroups(cfg *config.Config, from, to time.Time, perProject bool) ([]invoiceGroup, error) {
+// bookings, an invoice per client and order number. In the clients' order on Kunden, then by
+// order number.
+func invoiceGroups(cfg *config.Config, from, to time.Time) ([]invoiceGroup, error) {
 	d, err := timesheet.Of(cfg.Dir).Data()
 	if err != nil {
 		return nil, err
@@ -79,9 +78,6 @@ func invoiceGroups(cfg *config.Config, from, to time.Time, perProject bool) ([]i
 			ref = strings.TrimSpace(cl.OrderRef)
 		}
 		key := cl.ID + "|" + ref
-		if perProject {
-			key += "|" + p.ID
-		}
 		i, seen := index[key]
 		if !seen {
 			groups = append(groups, invoiceGroup{Client: cl, Ref: ref, Hours: map[string]float64{}})
@@ -119,20 +115,37 @@ func invoiceGroups(cfg *config.Config, from, to time.Time, perProject bool) ([]i
 // harvestGroup is what one customer invoice of a month takes from Harvest: a client's projects
 // under the same order number.
 type harvestGroup struct {
-	Client   config.Client // as on Kunden
+	Client   config.Client // as on Kunden, with the invoice details for the invoice client
 	Harvest  string        // its name in Harvest
 	Ref      string
 	Projects map[int]config.Project // by Harvest's project ID; a project not on Kunden: empty
+	Order    []int                  // the projects' IDs, in the order first booked
 	Shared   bool
+	// Settings says the client is not on Kunden but the invoice's of the settings — a config of
+	// before, sevdesk.clientName only: its invoice as ever, of all its hours.
+	Settings bool
+}
+
+// clientFields is the client with what its invoice says where not its projects': for the invoice
+// client with the hours from Harvest the invoice details; else the client as on Kunden.
+func clientFields(cfg *config.Config, cl config.Client) config.Client {
+	if !cfg.FromTimesheet() && strings.TrimSpace(cl.ID) != "" && strings.TrimSpace(cl.ID) == strings.TrimSpace(cfg.HarvestInvoice.ClientID) {
+		return cfg.WithInvoiceFields(cl)
+	}
+	return cl
 }
 
 // harvestGroups are the month's customer invoices from Harvest's API: the person's entries, an
-// invoice per client and order number — perProject, one per project. A client in Harvest not on
-// Kunden has none: logged.
-func harvestGroups(cfg *config.Config, hc harvest.Config, from, to time.Time, perProject bool) ([]harvestGroup, error) {
+// invoice per client and order number. A client in Harvest not on Kunden has none, logged — but
+// the invoice client of the settings, which has its one.
+func harvestGroups(cfg *config.Config, hc harvest.Config, from, to time.Time) ([]harvestGroup, error) {
 	entries, err := harvest.APIEntries(hc.Harvest, "", hc.Harvest.Person, from, to)
 	if err != nil {
 		return nil, err
+	}
+	settingsClient := strings.TrimSpace(hc.Harvest.Client)
+	if settingsClient == "" {
+		settingsClient = strings.TrimSpace(hc.SevDesk.ClientName)
 	}
 	index := map[string]int{}
 	var groups []harvestGroup
@@ -140,26 +153,34 @@ func harvestGroups(cfg *config.Config, hc harvest.Config, from, to time.Time, pe
 	for _, e := range entries {
 		cl, ok := cfg.ClientByHarvestName(e.Client)
 		if !ok {
+			if settingsClient != "" && strings.EqualFold(strings.TrimSpace(e.Client), settingsClient) {
+				if _, seen := index["settings"]; !seen {
+					groups = append(groups, harvestGroup{Client: config.Client{Name: hc.SevDesk.ClientName}, Harvest: e.Client, Settings: true})
+					index["settings"] = len(groups) - 1
+				}
+				continue
+			}
 			if !skipped[e.Client] {
 				harvest.Logf("WARNING: %s in Harvest is not on Kunden: no invoice for its hours", e.Client)
 				skipped[e.Client] = true
 			}
 			continue
 		}
+		base := clientFields(cfg, cl)
 		p, _ := cfg.ProjectLike(cl.ID, e.Code, e.Project)
 		ref := strings.TrimSpace(p.OrderRef)
 		if ref == "" {
-			ref = strings.TrimSpace(cl.OrderRef)
+			ref = strings.TrimSpace(base.OrderRef)
 		}
 		key := cl.ID + "|" + ref
-		if perProject {
-			key += "|" + strconv.Itoa(e.ProjectID)
-		}
 		i, seen := index[key]
 		if !seen {
-			groups = append(groups, harvestGroup{Client: cl, Harvest: e.Client, Ref: ref, Projects: map[int]config.Project{}})
+			groups = append(groups, harvestGroup{Client: base, Harvest: e.Client, Ref: ref, Projects: map[int]config.Project{}})
 			i = len(groups) - 1
 			index[key] = i
+		}
+		if _, has := groups[i].Projects[e.ProjectID]; !has {
+			groups[i].Order = append(groups[i].Order, e.ProjectID)
 		}
 		groups[i].Projects[e.ProjectID] = p
 	}
@@ -168,7 +189,7 @@ func harvestGroups(cfg *config.Config, hc harvest.Config, from, to time.Time, pe
 		count[g.Client.ID]++
 	}
 	for i := range groups {
-		groups[i].Shared = count[groups[i].Client.ID] > 1
+		groups[i].Shared = !groups[i].Settings && count[groups[i].Client.ID] > 1
 	}
 	return groups, nil
 }
@@ -178,9 +199,13 @@ func harvestGroups(cfg *config.Config, hc harvest.Config, from, to time.Time, pe
 func harvestConfigOfGroup(cfg *config.Config, g harvestGroup, month time.Time) harvest.Config {
 	hc := HarvestConfig(cfg)
 	hc.Month = month
-	fields := cfg.WithInvoiceFields(g.Client)
-	for _, p := range g.Projects {
-		if p.Item != "" || p.ArticleNo != "" || p.Rate != 0 {
+	if g.Settings {
+		hc.Harvest.Client = g.Harvest
+		return hc
+	}
+	fields := g.Client
+	for _, id := range g.Order {
+		if p := g.Projects[id]; p.Item != "" || p.ArticleNo != "" || p.Rate != 0 {
 			fields = config.WithProject(g.Client, p)
 			break
 		}
@@ -284,14 +309,12 @@ func ManualConfig(cfg *config.Config, clientID, projectID string) (harvest.Confi
 	if !ok {
 		return hc, fmt.Errorf("kein Kunde %q unter Kunden", clientID)
 	}
-	fields := cfg.WithInvoiceFields(cl)
-	if strings.TrimSpace(clientID) != strings.TrimSpace(cfg.HarvestInvoice.ClientID) {
-		fields = cl // the invoice project's fields are the invoice client's only
-		for _, p := range cfg.Projects {
-			if strings.TrimSpace(p.Client) == strings.TrimSpace(cl.ID) && !p.Archived {
-				fields = config.WithProject(cl, p)
-				break
-			}
+	base := clientFields(cfg, cl)
+	fields := base
+	if cfg.FromTimesheet() {
+		// No project chosen: the first of the client's not archived, as the month's run.
+		if p, ok := cfg.ProjectFor(cl.ID); ok {
+			fields = config.WithProject(cl, p)
 		}
 	}
 	refs := map[string]bool{}
@@ -299,7 +322,7 @@ func ManualConfig(cfg *config.Config, clientID, projectID string) (harvest.Confi
 		if strings.TrimSpace(p.Client) == strings.TrimSpace(cl.ID) && !p.Archived {
 			ref := strings.TrimSpace(p.OrderRef)
 			if ref == "" {
-				ref = strings.TrimSpace(cl.OrderRef)
+				ref = strings.TrimSpace(base.OrderRef)
 			}
 			refs[ref] = true
 		}
@@ -309,7 +332,7 @@ func ManualConfig(cfg *config.Config, clientID, projectID string) (harvest.Confi
 		if !ok || strings.TrimSpace(p.Client) != strings.TrimSpace(cl.ID) {
 			return hc, fmt.Errorf("kein Projekt %q von %s", projectID, cl.Name)
 		}
-		fields = config.WithProject(cl, p)
+		fields = config.WithProject(base, p)
 	}
 	hc.SevDesk.ClientName = cl.Name
 	hc.SevDesk.ProductName = fields.Item

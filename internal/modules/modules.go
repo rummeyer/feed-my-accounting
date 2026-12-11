@@ -411,8 +411,7 @@ func monthInvoices(cfg *config.Config, month time.Time, logOnly bool) ([]*pdfdoc
 	from := time.Date(month.Year(), month.Month(), 1, 0, 0, 0, 0, time.Local)
 	to := from.AddDate(0, 1, -1)
 	base := HarvestConfig(cfg)
-	// sevDesk's pages take one line: an invoice per project there; its API a line per project.
-	perProject := base.API == nil
+	base.Month = from
 	var invoices []oneInvoice
 	label := func(name, ref string) string {
 		if ref != "" {
@@ -420,8 +419,13 @@ func monthInvoices(cfg *config.Config, month time.Time, logOnly bool) ([]*pdfdoc
 		}
 		return name
 	}
-	if cfg.FromTimesheet() {
-		groups, err := invoiceGroups(cfg, from, to, perProject)
+	switch {
+	case base.API == nil:
+		// sevDesk's pages find an invoice by client and month only, and take one line: the
+		// invoice client's one invoice there, as ever.
+		invoices = append(invoices, oneInvoice{label(base.SevDesk.ClientName, ""), base, "", nil})
+	case cfg.FromTimesheet():
+		groups, err := invoiceGroups(cfg, from, to)
 		if err != nil {
 			return nil, false, err
 		}
@@ -431,11 +435,11 @@ func monthInvoices(cfg *config.Config, month time.Time, logOnly bool) ([]*pdfdoc
 		for _, g := range groups {
 			invoices = append(invoices, oneInvoice{label(g.Client.Name, g.Ref), harvestConfigOf(cfg, g, from), g.key(), g.Entries})
 		}
-	} else {
+	default:
 		if base.Harvest.Token == "" {
 			return nil, false, errors.New("no Harvest API token: set harvest.token")
 		}
-		groups, err := harvestGroups(cfg, base, from, to, perProject)
+		groups, err := harvestGroups(cfg, base, from, to)
 		if err != nil {
 			return nil, false, err
 		}
@@ -454,7 +458,7 @@ func monthInvoices(cfg *config.Config, month time.Time, logOnly bool) ([]*pdfdoc
 	}
 	var docs []*pdfdoc.Document
 	var errs []error
-	created := false
+	created, empty := false, 0
 	for _, in := range invoices {
 		var doc *pdfdoc.Document
 		var err error
@@ -475,9 +479,21 @@ func monthInvoices(cfg *config.Config, month time.Time, logOnly bool) ([]*pdfdoc
 		if doc != nil {
 			docs = append(docs, doc)
 		}
+		// One without hours of several — its entries gone since they were read —: logged, not
+		// the month's "no hours", which the others' invoices are not.
+		if errors.Is(err, harvest.ErrNoHours) {
+			empty++
+			if len(invoices) > 1 {
+				harvest.Logf("%s: %v", in.label, err)
+				continue
+			}
+		}
 		if err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", in.label, err))
 		}
+	}
+	if empty == len(invoices) && len(invoices) > 1 {
+		return docs, created, fmt.Errorf("no hours on any of the month's invoices: %w", harvest.ErrNoHours)
 	}
 	return docs, created, errors.Join(errs...)
 }

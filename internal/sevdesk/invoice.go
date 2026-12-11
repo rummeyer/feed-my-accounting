@@ -42,6 +42,9 @@ type InvoiceSpec struct {
 	Date      time.Time // the invoice's date; zero is today
 	// Positions are its lines, if more than the one of ArticleNo and Hours: a project's each.
 	Positions []PositionSpec
+	// Shared says the client has an invoice per order number this month: its internal note is
+	// Reference, empty too — never the last invoice's, another order's.
+	Shared bool
 }
 
 // PositionSpec is a line of a draft: an article's hours, a note beneath its text — the project.
@@ -132,15 +135,36 @@ func (c *Client) InvoiceForOrder(client, reference string, shared bool, from, to
 		return nil, err
 	}
 	within := func(t time.Time) bool { return !t.IsZero() && !t.Before(from) && !t.After(to) }
+	reference = strings.TrimSpace(reference)
+	var unknown []string
 	for i := len(invoices) - 1; i >= 0; i-- {
-		if shared && invoices[i].Reference != strings.TrimSpace(reference) {
+		in := invoices[i]
+		if !within(in.From) && !within(in.Date) {
 			continue
 		}
-		if within(invoices[i].From) || within(invoices[i].Date) {
+		if !shared || ofOrder(in.Reference, reference) {
 			return &invoices[i], nil
 		}
+		if in.Reference == "" {
+			unknown = append(unknown, in.Number)
+		}
+	}
+	// One there without an order number — written by hand, say —: maybe this order's. Said,
+	// the draft made all the same.
+	if len(unknown) > 0 {
+		logger.Printf("WARNING: %s has invoice %s for the period without an order number in its internal note; if it is order %s's, enter the number there and delete the new draft",
+			client, strings.Join(unknown, ", "), reference)
 	}
 	return nil, nil
+}
+
+// ofOrder says whether an invoice's internal note names the order: the number in it, "PO
+// 4500000777" too; no order, an empty note.
+func ofOrder(note, reference string) bool {
+	if reference == "" {
+		return note == ""
+	}
+	return strings.Contains(note, reference)
 }
 
 // NextInvoiceNumber is the number the next invoice gets, as sevDesk's number range says: "0205".
@@ -312,7 +336,7 @@ func (c *Client) CreateInvoiceDraft(spec InvoiceSpec) (Invoice, error) {
 			head[k] = v
 		}
 	}
-	if spec.Reference != "" {
+	if spec.Reference != "" || spec.Shared {
 		head["customerInternalNote"] = spec.Reference // the order number, the foot text's [%REFNUMMER%]
 	}
 	for k, v := range map[string]any{
@@ -405,7 +429,7 @@ func (d Drafter) Find(report *harvest.ReportData) (*harvest.APIInvoice, error) {
 func (d Drafter) Create(cfg harvest.SevDeskConfig, report *harvest.ReportData) (*harvest.APIInvoice, error) {
 	spec := InvoiceSpec{
 		Client: report.ClientName, ArticleNo: cfg.ProductNum, Hours: report.TotalHours,
-		From: report.PeriodFrom, To: report.PeriodTo, Reference: cfg.ReferenceNum,
+		From: report.PeriodFrom, To: report.PeriodTo, Reference: cfg.ReferenceNum, Shared: report.Shared,
 	}
 	for _, p := range report.Positions {
 		spec.Positions = append(spec.Positions, PositionSpec{ArticleNo: p.ArticleNo, Hours: p.Hours, Note: p.Project})

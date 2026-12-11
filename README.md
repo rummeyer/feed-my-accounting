@@ -1038,7 +1038,7 @@ With sevDesk the article number picks sevDesk's article, and its price is sevDes
 
 ### Several clients and projects
 
-With sevDesk a month's hours make **an invoice per client and order number** — from *Time
+With sevDesk's API a month's hours make **an invoice per client and order number** — from *Time
 tracking* or from Harvest alike, each with its own work log, each in the ledger and on the closing:
 
 - Every client on *Clients* with hours in the month gets its own draft. A client in Harvest not
@@ -1047,9 +1047,14 @@ tracking* or from Harvest alike, each with its own work log, each in the ledger 
   lines of one invoice: a line per project, its hours, its article — its name beneath the
   article's text. From Harvest each line takes what its budget leaves billable.
 - Projects with different order numbers are invoices of their own. sevDesk's duplicate check then
-  goes by the order number too: an invoice of the month counts only for its own order.
-- With sevDesk's web pages instead of its API each project is an invoice of its own, the pages
-  taking one line.
+  goes by the order number too: an invoice of the month counts only for the order its internal
+  note (*Interne Notiz*) names — the drafts made here have it there. An invoice written by hand
+  for such a client wants the order number there too; one in the month without any is named in
+  the log, and the draft made all the same.
+- With sevDesk's web pages instead of its API it stays one invoice a month, for the client of
+  *The month's invoice*: the pages find an invoice by client and month only, and take one line.
+- A client on *The month's invoice* only by its sevDesk name, not on *Clients* — a configuration
+  from before — keeps its one invoice of all its hours in Harvest.
 - A Harvest project is matched to a project here by its code, else its name: that is where its
   order number and article come from. A project not matched takes the client's.
 - *Work log only* makes one work log per invoice, named with its client and order number.

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Several clients and projects**: with sevDesk a month's hours make an invoice per client and
+- **Several clients and projects**: with sevDesk's API a month's hours make an invoice per client and
   order number, from *Time tracking* or Harvest alike, each with its own work log, each in the
   ledger. Projects of one client under the same order number are a line each on one invoice,
   with their own article; different order numbers are invoices of their own, and sevDesk's
