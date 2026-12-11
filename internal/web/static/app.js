@@ -3103,7 +3103,16 @@ function renderClosing(data) {
       // Filed by hand: said on a line of its own beneath the name, the date being the finding's.
       const filed = d.filed && el('span', 'filed muted', d.filed === d.name ? T('von Hand abgelegt', 'filed by hand') : T(`von Hand abgelegt als ${d.filed}`, `filed by hand as ${d.filed}`));
       const priv = d.private && el('span', 'filed muted', T('privat – nicht gebucht, wird nie wieder gesendet', 'private – not booked, never sent again'));
-      lines.push(el('div', d.private ? 'doc private' : 'doc', el('span', 'grow', d.name), !d.filed && el('span', 'muted', shortWhen(d.at)),
+      // From the storage, to look at and save: a file there only, not a draft's mere note.
+      const stored = data.advisor.zip && /\.(pdf|jpe?g|png)$/i.test(d.filed || d.name);
+      const link = stored ? el('a', '', d.name) : d.name;
+      if (stored) {
+        link.href = `/api/closing/file?source=${encodeURIComponent(r.source)}&name=${encodeURIComponent(d.name)}`;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.title = T('Aus der Ablage öffnen', 'Open from the storage');
+      }
+      lines.push(el('div', d.private ? 'doc private' : 'doc', el('span', 'grow', link), !d.filed && el('span', 'muted', shortWhen(d.at)),
         // A draft in sevDesk is made once; a receipt taken out goes again with the next run — not
         // one paid privately.
         // Private: no paper plane, its place kept so the dates line up.

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Closing's receipts open from the storage**: a click on a name shows the PDF in a tab of its
+  own, read from the storage by rclone, to look at and save.
+
 - **The customer invoice from the mailbox shows on Closing**: stored by *Store invoices from the
   mailbox*, it is listed under *Kundenrechnung* beside the draft's work log.
 

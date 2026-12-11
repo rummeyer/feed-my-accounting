@@ -195,6 +195,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("DELETE /api/sent", s.forgetSent)
 	mux.HandleFunc("POST /api/sent/private", s.privateSent)
 	mux.HandleFunc("POST /api/closing/none", s.closingNone)
+	mux.HandleFunc("GET /api/closing/file", s.closingFile)
 	mux.HandleFunc("GET /api/times", s.getTimes)
 	mux.HandleFunc("POST /api/times", s.addTime)
 	mux.HandleFunc("PUT /api/times/{id}", s.putTime)
@@ -1500,6 +1501,67 @@ func (s *server) getClosing(w http.ResponseWriter, r *http.Request) {
 		"notify":     notify.NotifyOn(cfg),
 		"advisor":    map[string]any{"to": mail.To, "subject": mail.Subject, "text": mail.Text, "informed": d.Informed[month.Format("2006-01")], "zip": cfg.Archive.Enabled && cfg.Archive.Remote != ""},
 	})
+}
+
+// closingFile is a receipt of the closing's, as the storage keeps it: to look at, inline, and
+// to save from there. Only one the ledger lists, by its source and name — read with rclone from
+// its month's folder; the customer invoice's from the folder for invoices first.
+func (s *server) closingFile(w http.ResponseWriter, r *http.Request) {
+	cfg, err := s.config()
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	source, name := r.URL.Query().Get("source"), r.URL.Query().Get("name")
+	d, err := ledger.LedgerOf(cfg).Data()
+	if err != nil {
+		fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	i := slices.IndexFunc(d.Docs, func(doc ledger.SentDoc) bool { return doc.Source == source && doc.Name == name })
+	if i < 0 {
+		http.Error(w, say(r, "Beleg nicht im Abschluss", "receipt not in the closing"), http.StatusNotFound)
+		return
+	}
+	doc := d.Docs[i]
+	file := doc.Name
+	if doc.Filed != "" {
+		file = doc.Filed
+	}
+	if strings.ContainsAny(file, `/\`) || !cfg.Archive.Enabled || cfg.Archive.Remote == "" {
+		http.Error(w, say(r, "Keine Ablage, aus der er kommen könnte", "no storage to take it from"), http.StatusNotFound)
+		return
+	}
+	folders := []string{cfg.Archive.Folder}
+	if source == ledger.JobSources["harvest-invoice"] {
+		folders = []string{cfg.Archive.InvoiceFolder, cfg.Archive.Folder}
+	}
+	for _, f := range folders {
+		if strings.TrimSpace(f) == "" {
+			continue
+		}
+		path := file
+		if dir := ledger.ArchiveFolder(f, file, doc.At); dir != "" {
+			path = dir + "/" + file
+		}
+		data, err := archive.ReadRemote(cfg.Archive, path)
+		if err != nil {
+			continue
+		}
+		kind := "application/pdf"
+		switch strings.ToLower(filepath.Ext(file)) {
+		case ".jpg", ".jpeg":
+			kind = "image/jpeg"
+		case ".png":
+			kind = "image/png"
+		}
+		w.Header().Set("Content-Type", kind)
+		w.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=%q", file))
+		w.Header().Set("Cache-Control", "private, no-store")
+		_, _ = w.Write(data)
+		return
+	}
+	http.Error(w, say(r, "Nicht in der Ablage gefunden: "+file, "not found in the storage: "+file), http.StatusNotFound)
 }
 
 // closingNone says a month has nothing from a source — no customer invoice this month — or
