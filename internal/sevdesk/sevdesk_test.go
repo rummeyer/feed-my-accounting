@@ -33,7 +33,7 @@ const mobile2Text = "    Vodafone GmbH KundenBetreuung 40000 MusterstadtKunden-N
 	"Summe             43,67EUR              8,30EUR             51,97EURDen zu zahlenden Betrag buchen wir ab."
 
 func TestReadVodafoneSinceDecember2026(t *testing.T) {
-	r, ok := ReadVodafone(mobile2Text)
+	r, ok := readVodafone(mobile2Text)
 	if !ok {
 		t.Fatal("the mobile invoice not read")
 	}
@@ -41,13 +41,13 @@ func TestReadVodafoneSinceDecember2026(t *testing.T) {
 	if r != want {
 		t.Errorf("%+v, want %+v", r, want)
 	}
-	if _, ok := ReadVodafone(strings.Replace(mobile2Text, "51,97EURDen", "52,97EURDen", 1)); ok {
+	if _, ok := readVodafone(strings.Replace(mobile2Text, "51,97EURDen", "52,97EURDen", 1)); ok {
 		t.Error("read with sums that do not add up")
 	}
 }
 
 func TestReadVodafone(t *testing.T) {
-	r, ok := ReadVodafone(strings.ReplaceAll(mobileText, "25,254,8030,05", "\n25,25\n4,80\n30,05\n"))
+	r, ok := readVodafone(strings.ReplaceAll(mobileText, "25,254,8030,05", "\n25,25\n4,80\n30,05\n"))
 	if !ok {
 		t.Fatal("the mobile invoice not read")
 	}
@@ -55,7 +55,7 @@ func TestReadVodafone(t *testing.T) {
 	if r != want {
 		t.Errorf("mobile: %+v, want %+v", r, want)
 	}
-	r, ok = ReadVodafone(cableText)
+	r, ok = readVodafone(cableText)
 	if !ok {
 		t.Fatal("the cable invoice not read")
 	}
@@ -64,10 +64,10 @@ func TestReadVodafone(t *testing.T) {
 		t.Errorf("cable: %+v, want %+v", r, want)
 	}
 	// Sums that do not add up, or no invoice at all: not read, mailed to the Autobox instead.
-	if _, ok := ReadVodafone(strings.Replace(cableText, "Rechnungsbetrag44,98", "Rechnungsbetrag45,98", 1)); ok {
+	if _, ok := readVodafone(strings.Replace(cableText, "Rechnungsbetrag44,98", "Rechnungsbetrag45,98", 1)); ok {
 		t.Error("sums that do not add up were read")
 	}
-	if _, ok := ReadVodafone("Apple Rechnung Datum: 01.11.2026"); ok {
+	if _, ok := readVodafone("Apple Rechnung Datum: 01.11.2026"); ok {
 		t.Error("something that is no Vodafone invoice was read")
 	}
 }
