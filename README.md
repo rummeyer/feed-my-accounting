@@ -506,7 +506,7 @@ purpose (*LSt 10/2026*, *KSt Q3/2026*), and is paid by the transaction. The firs
 applies — drag a rule by its grip (⠿) to move it, or use the arrow keys on it; a transaction no rule fits is left alone. *Add the usual rules (SKR04)* fills in the
 common ones.
 
-<p align="center"><img src="docs/recurring.png" alt="Recurring bookings on the Receipts card: what it does, Book now, and the rules — USt on UMS.ST to 3820, LSt on LOHNST to 3730, KSt, KapESt, GewSt, SV and Gehalt, each with its words and booking account" width="760"></p>
+<p align="center"><img src="docs/recurring.png" alt="Recurring bookings on the Receipts card: what it does, Book now, and the rules — USt on UMS.ST to 3820, LSt on LOHNST to 3730, KSt, KapESt, GewSt, SV and Gehalt, each with a grip to move it, its words and booking account" width="760"></p>
 
 ```yaml
 accounting:
@@ -633,8 +633,10 @@ Paperless on a NAS that is off most of the time is fine: each receipt waits in `
 What goes to sevDesk's Autobox is booked — twice if it comes twice. So every receipt mailed is noted in `feed-my-accounting-sent.json` beside the configuration: its name, its SHA-256, and what it is — the Amazon order and its invoice, the Apple order, the mail and attachment of a rule's receipt — Anthropic's, say. A run, scheduled or by hand, leaves out what was sent before, the same file or the same receipt fetched anew, and says so: *sent on 12.11.2026 11:37 already — not again*. Nothing new: no mail. The travel expenses, made anew each time, are left alone by the schedule once sent, filed by hand in the storage under their name, or marked private; sent by a press on *Travel* they go again — a correction — with a warning in the log. A receipt that should go again: the paper plane beside it on *Closing*, and the next run sends it.
 
 <p align="center">
-  <img src="docs/closing.png" alt="The Closing card for November 2026 with made-up receipts: a road block, the month under way, still open the customer invoice and the tax adviser's invoice; source by source the receipts sent — travel expenses, Amazon filed by hand, Apple, Vodafone, an Anthropic receipt marked private, Strato — each with when, a paper plane and a no-entry sign; beneath, Inform tax adviser" width="760">
+  <img src="docs/closing.png" alt="The Closing card for November 2026 with made-up receipts: a green tick, all sources done; source by source the receipts, each name a link to the file in the storage — travel expenses, the customer invoice 0203 marked Invoice sent beside its work log, Amazon, Apple, Vodafone, Anthropic, Strato, the tax adviser with nothing found — each with when, a paper plane and a no-entry sign; beneath, the tax adviser informed" width="760">
 </p>
+
+**Open a receipt**: each name on *Closing* is a link — the file is read from the storage by rclone, from its month's folder (the customer invoice and its work log from the folder for invoices), and shown in a tab of its own, to look at and save. Only what the ledger lists can be opened; without a storage the names are plain text. The customer invoice's row says *Rechnung versendet* once its copy came back from the mailbox, *Entwurf angelegt* while only the draft is there.
 
 **Paid privately**: a receipt the company is not to book — an Anthropic invoice paid privately, found by the rule all the same — the red no-entry sign (⃠), last beside it on *Closing* marks it *privat*. It stays in the ledger, struck through as *privat – nicht gebucht*, so no run ever sends it again, from the mail or found in the storage, and its paper plane is gone until the mark is taken off — the sign is a green tick then, a click on it takes the mark off. It is left out of the tax adviser's zip, by its file or its name; a receipt still waiting for Paperless is taken out of the queue, one Paperless took already is moved to its trash — at once, or once the NAS answers. What went to sevDesk before is deleted there by hand, and the file in the storage too, if wanted.
 
@@ -829,7 +831,7 @@ the invoice itself is this upload.
 
 ## Module: mail-receipts
 
-<p align="center"><img src="docs/rules.png" alt="The rules on Receipts › Further invoices, beneath the senders proposed and Look for new senders now: Anthropic, Strato, the tax adviser by datev.de, a railway rule switched off — each with its sender domains, the word in the subject and in the PDF's name" width="760"></p>
+<p align="center"><img src="docs/rules.png" alt="Further invoices on Receipts with made-up senders: two senders proposed — a hoster of three months, a register's yearly fee of one — each with Take on as a rule and Ignore, Look for new senders now; beneath, the rules Anthropic, Steuerberater and Strato, each with its sender domains, the word in the subject and in the PDF's name" width="760"></p>
 
 The PDF invoices of senders without a module of their own, by rules set up on *Receipts › Further invoices* — no code for a new one. Each rule: a name, the sender's domains, and if need be what the subject and the PDF's name contain.
 
@@ -860,7 +862,7 @@ PDFs only: a sender whose invoice is the mail itself, as Apple's, needs a module
 
 Fetches Apple invoice emails from an IMAP inbox, converts their HTML body to PDF using headless Chrome, and sends all PDFs as attachments in a single email.
 
-<p align="center"><img src="docs/receipts.png" alt="The Receipts card with made-up data, each source with its enabled tick: Apple with the month, View PDFs and Send to sevDesk; Amazon with Send to sevDesk, beneath it ⚠ Code needed. · signed in 31/10/2026; Vodafone with Send to sevDesk only" width="760"></p>
+<p align="center"><img src="docs/receipts.png" alt="The Receipts card with made-up data, each source with its enabled tick: Apple with the month, View PDFs and Send to sevDesk; Amazon with Send to sevDesk, its last run failed for a code not entered, beneath it ⚠ Login expired." width="760"></p>
 
 ### How it works
 

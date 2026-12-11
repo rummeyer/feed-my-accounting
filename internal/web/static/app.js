@@ -2539,7 +2539,9 @@ function renderProposals() {
       renderSettings();
       refreshSave();
     });
-    const months = T(`${p.months.length} Monate, ${p.count} PDFs`, `${p.months.length} months, ${p.count} PDFs`);
+    const m = p.months.length;
+    const months = T(`${m} ${m === 1 ? 'Monat' : 'Monate'}, ${p.count} ${p.count === 1 ? 'PDF' : 'PDFs'}`,
+      `${m} ${m === 1 ? 'month' : 'months'}, ${p.count} ${p.count === 1 ? 'PDF' : 'PDFs'}`);
     return el('li', '', el('div', 'grow', el('strong', '', p.name), ` · ${p.domain} · ${months}`,
       el('div', 'muted', `${p.subject} — ${p.pdf}`)), take, ignore);
   }) : [el('li', 'muted', T('Keine neuen Absender.', 'No new senders.'))]));

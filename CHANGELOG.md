@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-11
+
+### Fixed
+
+- **Senders proposed say it right**: *Senders who sent PDFs*, not *regularly* — one PDF is enough
+  since 2.4.0 — and *1 month, 1 PDF* in the singular.
+
+### Changed
+
+- **README and website** describe what 2.4.0 brought — receipts opened from *Closing*, the
+  readers, due days, ⚠ for a receipt not read, reordering the recurring bookings — with new
+  screenshots of *Closing*, *Receipts*, the further senders and the recurring bookings.
+
 ## [2.4.0] - 2026-12-11
 
 ### Added
