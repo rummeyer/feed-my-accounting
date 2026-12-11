@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-11
+
 ### Changed
 
 - **Vodafone fetches only what is missing**: a contract whose invoice of the month is in the
