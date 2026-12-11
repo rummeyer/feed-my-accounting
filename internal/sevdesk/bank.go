@@ -72,11 +72,12 @@ func (c *Client) Book(t Transaction, account Account, number, what string) error
 		side, gross = "D", t.Amount // paid in: a refund
 	}
 	id, err := c.saveVoucher(map[string]any{
-		"voucherDate":  t.Date.Format("02.01.2006"),
-		"supplierName": t.Payee,
-		"description":  number,
-		"status":       100,
-		"creditDebit":  side,
+		"voucherDate":     t.Date.Format("02.01.2006"),
+		"paymentDeadline": t.Date.Format("02.01.2006"), // due the day the bank paid it
+		"supplierName":    t.Payee,
+		"description":     number,
+		"status":          100,
+		"creditDebit":     side,
 	}, 0, gross, gross, account, strings.TrimSpace(what+" · "+t.Purpose), "")
 	if err != nil {
 		return err

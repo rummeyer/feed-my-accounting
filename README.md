@@ -504,7 +504,8 @@ again, whether it comes in one PDF with the invoice or as a file of its own, wha
 insurance, salaries — are booked as by hand. Each open transaction of the last 45 days whose payee
 or purpose has one of a rule's words gets a voucher without PDF on the rule's account, at 0 %,
 numbered by the day booked (`20261116-1`), its text the rule's name and the period read from the
-purpose (*LSt 10/2026*, *KSt Q3/2026*), and is paid by the transaction. The first rule that fits
+purpose (*LSt 10/2026*, *KSt Q3/2026*), due — sevDesk's *Fälligkeit* — the day the bank paid it,
+and is paid by the transaction. The first rule that fits
 applies — drag a rule by its grip (⠿) to move it, or use the arrow keys on it; a transaction no rule fits is left alone. *Add the usual rules (SKR04)* fills in the
 common ones.
 

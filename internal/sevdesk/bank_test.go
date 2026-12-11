@@ -89,7 +89,7 @@ func TestBookOpen(t *testing.T) {
 		t.Fatalf("%d vouchers saved", len(fake.saves))
 	}
 	// 3730 means the category of that name booked on most — the one sevDesk made, without a number.
-	for _, want := range []string{`"description":"20261116-2"`, `"comment":"LSt 10/2026 · STEUERNR 99/123/45678 LOHNST OKT.26 379,08EUR"`, `"creditDebit":"C"`, `"status":100`, `"sumGross":379.08`, `"id":"1164580"`, `"taxType":"default"`, `"taxRate":0`, `"supplierName":"Finanzamt Musterstadt"`} {
+	for _, want := range []string{`"description":"20261116-2"`, `"comment":"LSt 10/2026 · STEUERNR 99/123/45678 LOHNST OKT.26 379,08EUR"`, `"creditDebit":"C"`, `"status":100`, `"sumGross":379.08`, `"id":"1164580"`, `"taxType":"default"`, `"taxRate":0`, `"supplierName":"Finanzamt Musterstadt"`, `"paymentDeadline":"16.11.2026"`} {
 		if !strings.Contains(fake.saves[0], want) {
 			t.Errorf("first voucher without %s: %s", want, fake.saves[0])
 		}

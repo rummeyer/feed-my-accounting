@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.5] - 2026-12-11
+
+### Changed
+
+- **A recurring booking is due the day the bank paid it** — sevDesk's *Fälligkeit*, not the
+  day booked.
+- **Screenshots anew** with the dark grey buttons; Vodafone's with an unread receipt's ⚠ in
+  place of the login gate gone in 2.4.0.
+
 ## [2.4.4] - 2026-12-11
 
 ### Changed
