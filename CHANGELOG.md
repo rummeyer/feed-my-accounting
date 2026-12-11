@@ -15,8 +15,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with their own article; different order numbers are invoices of their own, and sevDesk's
   duplicate check goes by the order number then. *Manual entry* chooses the client and project.
   The invoice written here (DATEV) stays one a month.
+- **Order number in the texts**: written into the last invoice's head or foot text as a number,
+  not `[%REFNUMMER%]`, it is changed to the new draft's.
 - **Schedule**: several cron expressions, split by `;`, run the job when any matches —
   `0 6 * * 1; 0 18 L * *`.
+
+### Removed
+
+- **sevDesk's web pages**: the customer invoice's draft is made by sevDesk's API only. The way by
+  headless Chrome with sevDesk's login — finding the invoice in the Rechnungen list, typing the
+  draft, attaching the work log — is gone, and with it the login's fields; a config keeping
+  `sevdesk.username` and `password` is read all the same, they unused. Plain *sevDesk* mails the
+  receipts to the Autobox as before, without drafts.
 
 ### Changed
 

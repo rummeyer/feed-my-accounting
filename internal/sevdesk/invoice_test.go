@@ -29,7 +29,7 @@ func (f *fakeInvoices) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			{"id":"102","invoiceNumber":"0103","status":"200","invoiceType":"RE","invoiceDate":"2026-11-30T00:00:00+01:00","deliveryDate":"2026-11-01T00:00:00+01:00","deliveryDateUntil":"2026-11-30T00:00:00+01:00","customerInternalNote":"4500000001"}]}`)
 	case r.URL.Path == "/Invoice/102":
 		_, _ = io.WriteString(w, `{"objects":[{"id":"102","invoiceNumber":"0103","header":"Rechnungs Nr. 0103","address":"Muster GmbH\nMusterweg 1\n12345 Musterstadt",
-			"footText":"<p>Bestellung Nr. [%REFNUMMER%]</p>","customerInternalNote":"4500000001","contactPerson":{"id":"5","objectName":"SevUser"},
+			"headText":"<p>zu Ihrer Bestellung 4500000001</p>","footText":"<p>Bestellung Nr. [%REFNUMMER%]</p>","customerInternalNote":"4500000001","contactPerson":{"id":"5","objectName":"SevUser"},
 			"paymentMethod":{"id":"6","objectName":"PaymentMethod"},"timeToPay":"14","taxType":"default","currency":"EUR","showNet":"1","sumGross":"999","status":"200"}]}`)
 	case r.URL.Path == "/SevSequence/Factory/getByType":
 		_, _ = io.WriteString(w, `{"objects":{"format":"0%NUMBER","nextSequence":"104"}}`)
@@ -80,7 +80,7 @@ func TestInvoiceDraft(t *testing.T) {
 	for _, want := range []string{
 		`"invoiceNumber":"0104"`, `"header":"Rechnungs Nr. 0104"`, `"status":100`, `"invoiceType":"RE"`,
 		`"contact":{"id":"7","objectName":"Contact"}`, `"invoiceDate":"31.12.2026"`, `"deliveryDate":"01.12.2026"`, `"deliveryDateUntil":"31.12.2026"`,
-		`"customerInternalNote":"4500000002"`, `"footText":"\u003cp\u003eBestellung Nr. [%REFNUMMER%]\u003c/p\u003e"`,
+		`"customerInternalNote":"4500000002"`, `"headText":"\u003cp\u003ezu Ihrer Bestellung 4500000002\u003c/p\u003e"`, `"footText":"\u003cp\u003eBestellung Nr. [%REFNUMMER%]\u003c/p\u003e"`,
 		`"contactPerson":{"id":"5","objectName":"SevUser"}`, `"timeToPay":"14"`, `"address":"Muster GmbH\nMusterweg 1\n12345 Musterstadt"`,
 		`"part":{"id":"55","objectName":"Part"}`, `"quantity":80.5`, `"price":120`, `"taxRate":19`, `"name":"Beratung"`,
 		`"invoicePosDelete":null,"discountSave":null,"discountDelete":null`,

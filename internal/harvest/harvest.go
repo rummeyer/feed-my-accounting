@@ -1,7 +1,6 @@
 package harvest
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -11,9 +10,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/chromedp/chromedp"
-
-	"feed-my-accounting/internal/browser"
 	"feed-my-accounting/internal/pdfdoc"
 )
 
@@ -34,8 +30,8 @@ type Config struct {
 	// Entries, if set, are the month's bookings from elsewhere — Zeiten — instead of the Harvest
 	// API's: from and to the month's first and last day. No budgets then, nor Harvest's account.
 	Entries func(from, to time.Time) ([]Entry, error)
-	// API, if set, makes and finds the draft by sevDesk's API, no browser: the work log is then
-	// attached by hand on sending, the API attaching nothing to an invoice.
+	// API makes and finds the draft by sevDesk's API; none, no draft. The work log is attached by
+	// hand on sending, the API attaching nothing to an invoice.
 	API Drafter
 	// Positions, Shared: the report's — a line per project, the client's invoices this month
 	// more than one. See ReportData.
@@ -91,11 +87,21 @@ type HarvestAPI struct {
 	Company   string `yaml:"-"`         // the company's name; empty: Harvest's account's
 }
 
-// Run reads the month's time entries of the client from the Harvest API, makes their work log,
-// and creates a sevDesk draft invoice for their hours via browser automation — unless sevDesk has
-// one for the month already. The work log is attached to the draft, the new one or the one there,
-// as "0203_WorkLog.pdf"; an invoice no longer a draft is left as it is. The work log comes back
-// either way, once made.
+// SevDeskConfig is what the draft says: the client by its name in sevDesk, the article by its
+// number, the order number. ProductName is the position's name where sevDesk's article has none.
+type SevDeskConfig struct {
+	ClientName   string `yaml:"clientName"`
+	ProductName  string `yaml:"productName"`
+	ProductNum   string `yaml:"productNum"`
+	ReferenceNum string `yaml:"referenceNum"` // the order number: Kundenreferenz for the E-Rechnung
+}
+
+// ErrNoAPI is a draft asked for without sevDesk's API: it is made only by the API.
+var ErrNoAPI = errors.New("kein sevDesk-API-Token: Rechnungsentwürfe nur über die API (Einstellungen › Buchhaltung)")
+
+// Run reads the month's hours — Harvest's API or the time tracking's —, makes their work log,
+// and creates a sevDesk draft invoice for them by sevDesk's API — unless sevDesk has one for the
+// month already. The work log, named after the invoice, comes back either way, once made.
 func Run(cfg Config) (*pdfdoc.Document, error) {
 	doc, _, err := RunNew(cfg)
 	return doc, err
@@ -107,97 +113,14 @@ func RunNew(cfg Config) (doc *pdfdoc.Document, created bool, err error) {
 	if err != nil {
 		return nil, false, err
 	}
-	if cfg.API != nil {
-		return runAPI(cfg, report, log)
+	if cfg.API == nil {
+		return log, false, ErrNoAPI
 	}
-
-	ctx, cancel := browser.NewContext(browser.WithGermanLocale())
-	defer cancel()
-
-	// Guard: check if sevDesk already has an invoice for this client+period
-	existing, sevdeskLoggedIn, err := alreadyInvoiced(ctx, cfg, report)
-	if err != nil {
-		return log, false, err
-	}
-	if existing != nil {
-		return withNumber(log, report.PeriodFrom, existing), false, attachTo(ctx, existing, log)
-	}
-
-	logger.Println("Creating sevDesk invoice...")
-	if err := createInvoice(ctx, cfg.SevDesk, report, sevdeskLoggedIn); err != nil {
-		return log, false, fmt.Errorf("creating sevDesk invoice: %w", err)
-	}
-	draft := newDraft(ctx, report)
-	return withNumber(log, report.PeriodFrom, draft), true, attachTo(ctx, draft, log)
+	return runAPI(cfg, report, log)
 }
-
-// ErrNotAttached is the draft there, but the work log not attached to it: to do by hand, or by
-// running again.
-var ErrNotAttached = errors.New("the draft is there, the work log not attached")
 
 // ErrNoHours is a month without hours in Harvest: no customer invoice for it.
 var ErrNoHours = errors.New("no hours in Harvest")
-
-// attachTo attaches the work log to the invoice, the Rechnungen list showing it, if it is a
-// draft with a number: one sent is not changed.
-func attachTo(ctx context.Context, invoice *invoiceRow, log *pdfdoc.Document) error {
-	switch {
-	case invoice == nil:
-		return fmt.Errorf("%w: the new draft not found in the list", ErrNotAttached)
-	case !invoice.draft():
-		logger.Printf("Invoice %s is %s, not a draft: the work log not attached", invoice.number(), invoice.Status)
-		return nil
-	}
-	if err := attachWorkLog(ctx, invoice, log.Data); err != nil {
-		return fmt.Errorf("%w: %w", ErrNotAttached, err)
-	}
-	return nil
-}
-
-// newDraft is the draft just saved, as the Rechnungen list shows it with its number. The list
-// may not have it yet: it is opened again, three times at most.
-func newDraft(ctx context.Context, report *ReportData) *invoiceRow {
-	var found *invoiceRow
-	for try := 1; try <= 3; try++ {
-		row, err := findInvoice(ctx, report.ClientName, report.PeriodFrom, report.PeriodTo)
-		if err != nil {
-			logger.Printf("The new draft in the list (%d/3): %v", try, err)
-		} else if row != nil {
-			found = row
-			if row.number() != "" || row.next != "" {
-				return row
-			}
-		}
-		if try < 3 {
-			time.Sleep(5 * time.Second)
-			_ = chromedp.Run(ctx, chromedp.Reload())
-			time.Sleep(5 * time.Second)
-		}
-	}
-	return found
-}
-
-// withNumber is the work log named after the invoice it goes with: "11_2026_Rechnung_0203_WorkLog.pdf".
-// A draft without a number of its own is named after the number to come. Without an invoice, or
-// a number, it keeps its name.
-func withNumber(log *pdfdoc.Document, from time.Time, invoice *invoiceRow) *pdfdoc.Document {
-	number := ""
-	if invoice != nil {
-		number = invoice.number()
-		if number == "" && invoice.next != "" {
-			number = invoice.next
-			logger.Printf("The draft shows no number: taking the next one, %s", number)
-		}
-	}
-	if number == "" {
-		logger.Printf("Work log stays %s: no invoice number found in sevDesk's list", log.Filename)
-		return log
-	}
-	named := *log
-	named.Filename = WorkLogName(from, number)
-	logger.Printf("Work log named after invoice %s: %s", number, named.Filename)
-	return &named
-}
 
 // WorkLogOnly makes the month's work log, and nothing in sevDesk.
 func WorkLogOnly(cfg Config) (*pdfdoc.Document, error) {
@@ -333,55 +256,22 @@ func CreateDraft(cfg Config, report *ReportData) error {
 	}
 	logger.Printf("Draft for %s: %.2f h, %s – %s", report.ClientName, report.TotalHours,
 		report.PeriodFrom.Format("02.01.2006"), report.PeriodTo.Format("02.01.2006"))
-	if cfg.API != nil {
-		if cfg.SkipExisting {
-			if existing, err := cfg.API.Find(report); err != nil {
-				return fmt.Errorf("checking sevDesk for an invoice there already, so none is made twice: %w", err)
-			} else if existing != nil {
-				return ErrAlreadyInvoiced
-			}
-		}
-		invoice, err := cfg.API.Create(cfg.SevDesk, report)
-		if err != nil {
-			return fmt.Errorf("creating sevDesk invoice: %w", err)
-		}
-		logger.Printf("Draft %s made by sevDesk's API", invoice.Number)
-		return nil
+	if cfg.API == nil {
+		return ErrNoAPI
 	}
-
-	ctx, cancel := browser.NewContext(browser.WithGermanLocale())
-	defer cancel()
-	existing, loggedIn, err := alreadyInvoiced(ctx, cfg, report)
+	if cfg.SkipExisting {
+		if existing, err := cfg.API.Find(report); err != nil {
+			return fmt.Errorf("checking sevDesk for an invoice there already, so none is made twice: %w", err)
+		} else if existing != nil {
+			return ErrAlreadyInvoiced
+		}
+	}
+	invoice, err := cfg.API.Create(cfg.SevDesk, report)
 	if err != nil {
-		return err
-	}
-	if existing != nil {
-		return ErrAlreadyInvoiced
-	}
-	logger.Println("Creating sevDesk invoice...")
-	if err := createInvoice(ctx, cfg.SevDesk, report, loggedIn); err != nil {
 		return fmt.Errorf("creating sevDesk invoice: %w", err)
 	}
+	logger.Printf("Draft %s made by sevDesk's API", invoice.Number)
 	return nil
-}
-
-// alreadyInvoiced checks sevDesk for an invoice of the report's client and period, if
-// SkipExisting asks for it: the one there is, if any, and whether that left the browser logged
-// in. A check that fails stops the run: an invoice made twice is worse than one not made yet.
-func alreadyInvoiced(ctx context.Context, cfg Config, report *ReportData) (existing *invoiceRow, loggedIn bool, err error) {
-	if !cfg.SkipExisting {
-		return nil, false, nil
-	}
-	logger.Println("Checking sevDesk for existing invoice...")
-	existing, err = checkInvoiceExists(ctx, cfg.SevDesk, report.ClientName, report.PeriodFrom, report.PeriodTo)
-	if err != nil {
-		return nil, true, fmt.Errorf("checking sevDesk for an invoice there already, so none is made twice: %w", err)
-	}
-	if existing != nil {
-		logger.Printf("Skipping: sevDesk already has an invoice for %s (%s – %s)",
-			report.ClientName, report.PeriodFrom.Format("02.01.2006"), report.PeriodTo.Format("02.01.2006"))
-	}
-	return existing, true, nil
 }
 
 // Billable is the hours of the entries that their projects' budgets in hours have room for, and

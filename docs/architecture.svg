@@ -55,7 +55,7 @@
     <rect x="40" y="360" width="250" height="76" rx="8" fill="#fff" stroke="#cfc9bc" stroke-width="1" filter="url(#lift)"/>
     <text x="58" y="386" font-size="15" font-weight="700" fill="#1f2a44">Portals</text>
     <text x="58" y="406">Amazon Business, MeinVodafone</text>
-    <text x="58" y="424">headless Chrome, a login gate</text>
+    <text x="58" y="424">by headless Chrome</text>
     <rect x="40" y="476" width="250" height="76" rx="8" fill="#fff" stroke="#cfc9bc" stroke-width="1" filter="url(#lift)"/>
     <text x="58" y="502" font-size="15" font-weight="700" fill="#1f2a44">By hand</text>
     <text x="58" y="522">a receipt uploaded:</text>
@@ -147,7 +147,7 @@
     <rect x="930" y="226" width="230" height="150" rx="8" fill="#fff" stroke="#d6333a" stroke-width="1.5" filter="url(#lift)"/>
     <text x="948" y="252" font-size="15" font-weight="700" fill="#1f2a44">Accounting</text>
     <text x="948" y="272">sevDesk: by mail to the</text>
-    <text x="948" y="290">Autobox; drafts by Chrome</text>
+    <text x="948" y="290">Autobox; drafts by its API</text>
     <text x="948" y="308">DATEV: by mail to Belege</text>
     <text x="948" y="326">online, Eingang · Ausgang</text>
     <text x="948" y="346" fill="#9aa3b2" font-weight="700">DATEV API: experimental</text>

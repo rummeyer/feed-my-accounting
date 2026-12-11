@@ -1,5 +1,5 @@
 // Package harvest reads a month's hours from the Harvest API — or an uploaded Harvest report
-// PDF — and creates a matching draft invoice in sevDesk via browser automation.
+// PDF — and creates a matching draft invoice by sevDesk's API.
 package harvest
 
 import (

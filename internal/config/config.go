@@ -413,8 +413,8 @@ type VodafoneInvoiceConfig struct {
 	StayLoggedIn *bool `yaml:"stayLoggedIn,omitempty"`
 }
 
-// HarvestInvoiceConfig is the Kundenrechnung's: the Harvest API, and the sevDesk login and what
-// the draft is made of.
+// HarvestInvoiceConfig is the Kundenrechnung's: the Harvest API, and what the draft in sevDesk is
+// made of.
 type HarvestInvoiceConfig struct {
 	SkipExisting *bool `yaml:"skipExisting,omitempty"` // default: true
 	// DraftPush is a push when the schedule made a new draft, to finish it; nil: yes.
@@ -437,8 +437,6 @@ type HarvestInvoiceConfig struct {
 		Client    string `yaml:"client"`    // client in Harvest; empty: sevdesk.clientName
 	} `yaml:"harvest"`
 	SevDesk struct {
-		Username     string `yaml:"username"`
-		Password     string `yaml:"password"`
 		ClientName   string `yaml:"clientName"`   // fixed client name (overrides name from email)
 		ProductName  string `yaml:"productName"`  // search term for product (e.g. "Acme Produkt")
 		ProductNum   string `yaml:"productNum"`   // article number to select from dropdown (e.g. "0102")

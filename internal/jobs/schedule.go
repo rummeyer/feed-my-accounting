@@ -403,7 +403,7 @@ var ScheduledJobs = map[string]scheduledJob{
 			return noHours(cfg, now)(nil, err)
 		}
 		// A new draft in sevDesk: a push, to look at it there and finish it.
-		if created && cfg.DraftPush() && (err == nil || errors.Is(err, harvest.ErrNotAttached)) {
+		if created && cfg.DraftPush() && err == nil {
 			notify.PushLogged(cfg, "Rechnungsentwurf "+now.Format("01/2006"),
 				"Neuer Entwurf in sevDesk – dort prüfen und abschließen.")
 		}

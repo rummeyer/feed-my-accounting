@@ -1184,7 +1184,7 @@ func secrets(cfg *config.Config) []*string {
 	return []*string{
 		&cfg.Mail.Password,
 		&cfg.VodafoneInvoice.Password,
-		&cfg.HarvestInvoice.SevDesk.Password,
+		new(string), // sevDesk's password for its pages, gone: the place kept, the page counts by it
 		&cfg.HarvestInvoice.Harvest.Token,
 		&cfg.Web.ProxyToken,
 		&cfg.AmazonInvoice.Password,

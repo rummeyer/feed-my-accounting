@@ -92,13 +92,11 @@ harvest-invoice:
   harvest:
     token: "123456.pt.your-personal-access-token"   # id.getharvest.com/developers
     client: "ACME"                       # optional: the client in Harvest, if named otherwise; default its name on Kunden
-  sevdesk:
-    username: "sevdesk-login@example.com"
-    password: "your-sevdesk-password"
+  sevdesk:                             # drafts by sevDesk's API only (accounting.provider: sevdesk-api)
     clientName: "Acme GmbH"              # the client in sevDesk
-    productName: "Acme Produkt"          # search term typed into product field
-    productNum: "0102"                   # article number to select from dropdown
-    referenceNum: "REF-123"              # Kundenreferenz für E-Rechnung
+    productName: "Acme Produkt"          # the position's name if the article has none
+    productNum: "0102"                   # the article's number in sevDesk
+    referenceNum: "REF-123"              # the order number: Kundenreferenz for the E-Rechnung
 
 invoice-mails:                     # optional: the customers' invoices from sevDesk's copies, stored
   folders: [INBOX]                 # default

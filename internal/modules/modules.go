@@ -364,8 +364,6 @@ func harvestConfig(cfg *config.Config) harvest.Config {
 			Company:   cfg.Company.Name,
 		},
 		SevDesk: harvest.SevDeskConfig{
-			Username:     cfg.HarvestInvoice.SevDesk.Username,
-			Password:     cfg.HarvestInvoice.SevDesk.Password,
 			ClientName:   cfg.HarvestInvoice.SevDesk.ClientName,
 			ProductName:  cfg.HarvestInvoice.SevDesk.ProductName,
 			ProductNum:   cfg.HarvestInvoice.SevDesk.ProductNum,
@@ -420,10 +418,8 @@ func monthInvoices(cfg *config.Config, month time.Time, logOnly bool) ([]*pdfdoc
 		return name
 	}
 	switch {
-	case base.API == nil:
-		// sevDesk's pages find an invoice by client and month only, and take one line: the
-		// invoice client's one invoice there, as ever.
-		invoices = append(invoices, oneInvoice{label(base.SevDesk.ClientName, ""), base, "", nil})
+	case base.API == nil && !logOnly:
+		return nil, false, harvest.ErrNoAPI
 	case cfg.FromTimesheet():
 		groups, err := invoiceGroups(cfg, from, to)
 		if err != nil {
@@ -472,8 +468,8 @@ func monthInvoices(cfg *config.Config, month time.Time, logOnly bool) ([]*pdfdoc
 			var made bool
 			doc, made, err = harvest.RunNew(in.hc)
 			created = created || made
-			if err == nil || errors.Is(err, harvest.ErrNotAttached) {
-				err = errors.Join(err, keepDraft(cfg, from, doc, in.id, in.bookings))
+			if err == nil {
+				err = keepDraft(cfg, from, doc, in.id, in.bookings)
 			}
 		}
 		if doc != nil {

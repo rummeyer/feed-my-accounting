@@ -337,6 +337,15 @@ func (c *Client) CreateInvoiceDraft(spec InvoiceSpec) (Invoice, error) {
 		}
 	}
 	if spec.Reference != "" || spec.Shared {
+		// An order number written into the last one's texts as a number, not [%REFNUMMER%]: the
+		// new one's there too.
+		if before, _ := full[0]["customerInternalNote"].(string); strings.TrimSpace(before) != "" && strings.TrimSpace(before) != spec.Reference {
+			for _, k := range []string{"headText", "footText"} {
+				if text, ok := head[k].(string); ok {
+					head[k] = strings.ReplaceAll(text, strings.TrimSpace(before), spec.Reference)
+				}
+			}
+		}
 		head["customerInternalNote"] = spec.Reference // the order number, the foot text's [%REFNUMMER%]
 	}
 	for k, v := range map[string]any{

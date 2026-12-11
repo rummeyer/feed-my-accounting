@@ -1648,13 +1648,11 @@ const PARTS = {
     ['Accounting.Provider', T('Anbieter', 'Provider'), 'choice', [['sevdesk', 'sevDesk'], ['sevdesk-api', 'sevDesk (API)'], ['datev-mail', T('DATEV (E-Mail)', 'DATEV (e-mail)')], ['datev', T('DATEV (API, experimentell)', 'DATEV (API, experimental)'), { experimental: true }]]],
   ]], ['sevdesk', [
     ['Accounting.Autobox', T('Adresse der Autobox', "The Autobox's address")],
-    ['HarvestInvoice.SevDesk.Username', T('sevDesk-Benutzer', 'sevDesk user')], ['HarvestInvoice.SevDesk.Password', T('sevDesk-Passwort', 'sevDesk password'), 'secret', 2],
-    BREAK, ['HarvestInvoice.SkipExisting', T('Entwurf nicht doppelt anlegen', 'No duplicate drafts'), 'bool', true],
     BREAK, ['Accounting.ReceiptsCopy', T('Belege in Kopie an mich', 'Receipts in copy to me'), 'bool', false],
   ]], ['sevdesk-api', [
     ['Accounting.Sevdesk.Token', T('API-Token', 'API token'), 'secret', 10],
     ['Accounting.Autobox', T('Adresse der Autobox', "The Autobox's address")],
-    // The customer invoice by the API too: no login to sevDesk's page.
+    // The customer invoice's draft by the API: only with it.
     BREAK, ['HarvestInvoice.SkipExisting', T('Entwurf nicht doppelt anlegen', 'No duplicate drafts'), 'bool', true],
     BREAK, ['Accounting.ReceiptsCopy', T('Belege in Kopie an mich', 'Receipts in copy to me'), 'bool', false],
   ]], ['datev-mail', [
@@ -1981,9 +1979,9 @@ $('proposals-scan').addEventListener('click', () => start('mail-proposals', 'POS
 const NOTES = {
   // By the provider chosen: only its own.
   accounting: {
-    sevdesk: ['Belege (Apple, Amazon, Vodafone, Sonstige, Reisekosten) gehen per Mail an die Autobox. Die Kundenrechnung entsteht als Entwurf in sevDesk, mit dem Login hier. Kopie an mich: an die E-Mail unter Firma.',
-      'Receipts (Apple, Amazon, Vodafone, others, travel expenses) are mailed to the Autobox. The customer invoice is drafted in sevDesk, with the login here. Copy to me: to the e-mail under Company.'],
-    'sevdesk-api': ['API-Token aus sevDesk (Einstellungen › Benutzer, Tarif Pro). Belege mit Buchungskonto bucht fma direkt, mit PDF; der Rest geht an die Autobox. Die Kundenrechnung entsteht als Entwurf – den Zeitnachweis hängst du beim Senden an.',
+    sevdesk: ['Belege (Apple, Amazon, Vodafone, Sonstige, Reisekosten) gehen per Mail an die Autobox. Rechnungsentwürfe nur mit sevDesk (API). Kopie an mich: an die E-Mail unter Firma.',
+      'Receipts (Apple, Amazon, Vodafone, others, travel expenses) are mailed to the Autobox. Invoice drafts only with sevDesk (API). Copy to me: to the e-mail under Company.'],
+    'sevdesk-api': ['API-Token aus sevDesk (Einstellungen › Benutzer, Tarif Pro). Belege mit Buchungskonto werden direkt gebucht, mit PDF; der Rest geht an die Autobox. Die Kundenrechnung entsteht als Entwurf – den Zeitnachweis hängst du beim Senden an.',
       'API token from sevDesk (Settings › Users, Pro plan). Receipts with a booking account are booked directly, PDF attached; the rest goes to the Autobox. The customer invoice is drafted – attach the work log on sending.'],
     'datev-mail': ['Belege gehen per Mail an die Adresse für Rechnungseingang deines Mandanten in Belege online, statt an die sevDesk-Autobox. Die Kundenrechnung entsteht hier (Kundenrechnung › Rechnung schreiben) und geht an den Kunden und an die Adresse für Rechnungsausgang. Deine Absenderadresse muss bei DATEV für den Mandanten freigeschaltet sein. Kopie an mich: an die E-Mail unter Firma.',
       'Receipts are mailed to your client\'s address for invoices received in Belege online, instead of the sevDesk Autobox. The customer invoice is written here (Invoice › Write the invoice) and goes to the customer and to the address for invoices sent. Your sender address must be allowed at DATEV for the client. Copy to me: to the e-mail under Company.'],
@@ -2311,10 +2309,10 @@ function renderNeeds() {
   }
   // From Zeiten no Harvest token wanted.
   const token = set[3] || fromTimesheet(cfg);
-  // sevDesk by its API: the token; else the login on its pages.
-  const sevdesk = cfg.Accounting?.Provider === 'sevdesk-api' ? set[10] : has(cfg.HarvestInvoice?.SevDesk?.Username) && set[2];
+  // The draft by sevDesk's API only: its token.
+  const sevdesk = cfg.Accounting?.Provider === 'sevdesk-api' && set[10];
   const noToken = T('Harvest-API-Token fehlt (Einstellungen › Zeiterfassung)', 'No Harvest API token (Settings › Time tracking)');
-  const noSevdesk = T('sevDesk-Login fehlt (Einstellungen › Buchhaltung)', 'No sevDesk login (Settings › Accounting)');
+  const noSevdesk = T('Nur mit sevDesk (API) und Token (Einstellungen › Buchhaltung)', 'Only with sevDesk (API) and its token (Settings › Accounting)');
   need('harvest', [$('harvest-run'), $('harvest-worklog')], (b) => invoicesOff ? offNote : !token ? noToken : b.id === 'harvest-run' && !sevdesk ? noSevdesk : '');
   need('draft', [document.querySelector('#draft-form button[type=submit]')], () => invoicesOff ? offNote : !sevdesk ? noSevdesk : '');
   const archive = cfg.Archive?.Enabled && has(cfg.Archive.Remote) && has(cfg.Archive.InvoiceFolder);
