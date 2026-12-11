@@ -97,7 +97,7 @@ type SevDeskConfig struct {
 }
 
 // ErrNoAPI is a draft asked for without sevDesk's API: it is made only by the API.
-var ErrNoAPI = errors.New("kein sevDesk-API-Token: Rechnungsentwürfe nur über die API (Einstellungen › Buchhaltung)")
+var ErrNoAPI = errors.New("no sevDesk API token: drafts only by its API (Einstellungen › Buchhaltung)")
 
 // Run reads the month's hours — Harvest's API or the time tracking's —, makes their work log,
 // and creates a sevDesk draft invoice for them by sevDesk's API — unless sevDesk has one for the
@@ -120,8 +120,9 @@ func RunNew(cfg Config) (doc *pdfdoc.Document, created bool, err error) {
 }
 
 // ErrNoHours is a month without hours — in Harvest or the time tracking —: no customer invoice
-// for it. Wrapped first, said where: "keine Stunden in der Zeiterfassung für 12/2026".
-var ErrNoHours = errors.New("keine Stunden")
+// for it. Wrapped first, said where: "no hours in the time tracking for 12/2026". Logged, so in
+// English, as all the log.
+var ErrNoHours = errors.New("no hours")
 
 // WorkLogOnly makes the month's work log, and nothing in sevDesk.
 func WorkLogOnly(cfg Config) (*pdfdoc.Document, error) {
@@ -151,7 +152,7 @@ func monthReport(cfg Config) (*ReportData, *pdfdoc.Document, error) {
 			return nil, nil, err
 		}
 		if len(entries) == 0 {
-			return nil, nil, fmt.Errorf("%w in der Zeiterfassung für %s in %s", ErrNoHours, report.ClientName, from.Format("01/2006"))
+			return nil, nil, fmt.Errorf("%w in the time tracking for %s in %s", ErrNoHours, report.ClientName, from.Format("01/2006"))
 		}
 	} else {
 		if cfg.Harvest.Token == "" {
@@ -178,7 +179,7 @@ func monthReport(cfg Config) (*ReportData, *pdfdoc.Document, error) {
 		if cfg.Filter != nil {
 			entries = slices.DeleteFunc(entries, func(e Entry) bool { return !cfg.Filter(e) })
 			if len(entries) == 0 {
-				return nil, nil, fmt.Errorf("%w in Harvest für die Projekte dieser Rechnung von %s", ErrNoHours, client)
+				return nil, nil, fmt.Errorf("%w in Harvest for this invoice's projects of %s", ErrNoHours, client)
 			}
 		}
 	}

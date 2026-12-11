@@ -94,13 +94,13 @@ func Client(cfg *config.Config, harvestName string) (config.Client, error) {
 	if c, ok := cfg.ClientByHarvestName(harvestName); ok {
 		return cfg.WithInvoiceFields(c), nil
 	}
-	return config.Client{}, fmt.Errorf("kein Kunde „%s“ unter Kunden – dort anlegen, oder „Kunde in Harvest“ eintragen (Rechnung › Rechnungsangaben)", harvestName)
+	return config.Client{}, fmt.Errorf("no client %q on Kunden: add it there, or enter its name in Harvest (Rechnung › Rechnungsangaben)", harvestName)
 }
 
-// hoursFrom is where the hours come from, as a sentence says it: "in Harvest".
+// hoursFrom is where the hours come from, as the log says it: "in Harvest".
 func hoursFrom(cfg *config.Config) string {
 	if cfg.FromTimesheet() {
-		return "in der Zeiterfassung"
+		return "in the time tracking"
 	}
 	return "in Harvest"
 }
@@ -139,7 +139,7 @@ func Prepare(cfg *config.Config, month time.Time) (*Draft, error) {
 		return nil, err
 	}
 	if report.TotalHours <= 0 {
-		return nil, fmt.Errorf("%w %s für %s", harvest.ErrNoHours, hoursFrom(cfg), hc.Month.Format("01/2006"))
+		return nil, fmt.Errorf("%w %s for %s", harvest.ErrNoHours, hoursFrom(cfg), hc.Month.Format("01/2006"))
 	}
 	c, ok := cfg.InvoiceClient()
 	if !ok {

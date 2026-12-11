@@ -33,9 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Harvest out of sight**: with the hours from *Time tracking* no text speaks of Harvest — runs are
-  *… aus der Zeiterfassung*, a month without bookings says *keine Stunden in der Zeiterfassung für
+  *… aus der Zeiterfassung*, a month without bookings says *no hours in the time tracking for
   12/2026*, the employee's and the logo's hints and the tasks' hint without it. A month without
-  hours run by hand is no failure any more: said in the log, not on the closing.
+  hours run by hand is no failure any more: said in the log, not on the closing. The log is
+  English throughout: the errors a run ends with too.
 
 - **Names**: the schedule's receipt jobs are *Belege abrufen – Amazon*, *– Apple*, *– Vodafone*,
   *– Sonstige* (*Fetch receipts – …*, *Others*), together in its job list, which is sorted by
