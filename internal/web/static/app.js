@@ -2484,8 +2484,8 @@ function renderRules(cfg) {
   cfg.MailReceipts ??= {};
   cfg.MailReceipts.Rules ??= [];
   return ruleList(cfg.MailReceipts.Rules, T('Name', 'Name'), T('Absender-Domain', 'Sender domain'),
-    T('Je Regel ein Absender: seine Domain, ein Wort im Betreff, ggf. im PDF-Namen. Nichts geht doppelt.',
-      'A sender per rule: its domain, a word in the subject, perhaps in the PDF\'s name. Nothing goes twice.'),
+    T('Je Regel ein Absender: seine Domain, ein Wort im Betreff, ggf. im PDF-Namen.',
+      'A sender per rule: its domain, a word in the subject, perhaps in the PDF\'s name.'),
     SEVDESK_API(cfg));
 }
 
