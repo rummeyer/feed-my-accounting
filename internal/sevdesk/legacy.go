@@ -51,10 +51,18 @@ func (c *Client) Account(number string, rate int, rule string) (Account, error) 
 	return account, nil
 }
 
+// skr04Names are SKR04 accounts sevDesk 1.0 keeps a category for by its name only, no number:
+// the taxes and duties of the recurring bookings' usual rules. Their number finds them by it.
+var skr04Names = map[string]string{
+	"7600": "Körperschaftsteuer",
+	"7630": "Kapitalertragsteuer 25 %",
+	"3759": "Voraussichtliche Beitragsschuld gegenüber den Sozialversicherungsträgern",
+}
+
 // Category is the category (accounting type) of a 1.0 account with that SKR04 number, or that
 // name. Several may be meant — 6805 is both Festnetz and Mobil, and a category sevDesk made on
 // booking without a receipt has the name of one with a number but no number — so it is the one
-// booked on most so far.
+// booked on most so far. A number no category carries is looked for by its name in skr04Names.
 func (c *Client) Category(number string) (Account, error) {
 	var types []struct {
 		ID     json.Number `json:"id"`
@@ -67,10 +75,15 @@ func (c *Client) Category(number string) (Account, error) {
 	}
 	number = strings.TrimSpace(number)
 	names := map[string]bool{strings.ToLower(number): true}
+	numbered := false
 	for _, t := range types {
 		if t.Skr04 == number && t.Active != "0" {
 			names[strings.ToLower(t.Name)] = true
+			numbered = true
 		}
+	}
+	if name, ok := skr04Names[number]; ok && !numbered {
+		names[strings.ToLower(name)] = true
 	}
 	var best Account
 	most := -1
