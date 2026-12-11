@@ -997,8 +997,9 @@ browser, no login, no sevDesk password kept:
 
 [Harvest](https://www.getharvest.com/) is a time tracking service; with no Harvest account, book
 the hours on *Time tracking* instead: *Settings › Time tracking*, *Built in*, for all clients
-(`harvest-invoice.source: timesheet`). With *Harvest* chosen there, its API token is set beside it. The month's bookings of the invoice's client — its projects
-— by the current employee then make the same work log and the same invoice as Harvest's hours:
+(`harvest-invoice.source: timesheet`). With *Harvest* chosen there, its API token is set beside it. The month's bookings by the current employee then make the same work log and the same invoice as
+Harvest's hours — with sevDesk one per client and order number, see [Several clients and
+projects](#several-clients-and-projects); with DATEV the invoice client's only:
 date, from and to, client, `[number] project`, task, employee, note, hours. No Harvest token is
 needed. Once the invoice is issued (or the draft made in sevDesk), the month's bookings are marked
 invoiced and locked. A month without bookings counts as *no hours*, as with Harvest.
@@ -1029,7 +1030,9 @@ What is invoiced — item, text, rate, article and order number — the client d
 keeps address, VAT ID, where the invoice goes and the payment terms. With the hours from Harvest
 it is under *Invoice › Invoice details* (in the Harvest block; with DATEV beside *Write the
 invoice*), and nothing of *Time tracking* is used. With the hours from *Time tracking* it belongs
-to the project: the invoice takes the first project of its client not archived. A config from
+to the project: a line per project, or with one project the invoice's one line; where the
+month has no bookings to go by — *Manual entry* without a project chosen — the first project of
+the client not archived. A config from
 before has these on the client: they move to the invoice details and a project by themselves.
 With sevDesk the article number picks sevDesk's article, and its price is sevDesk's.
 
@@ -1054,6 +1057,23 @@ tracking* or from Harvest alike, each with its own work log, each in the ledger 
 *Manual entry* has a choice of client and, with more than one, project: the draft takes the
 project's article and order number. The invoice written here (with DATEV) stays one a month, for
 the client of *The month's invoice*.
+
+**In sevDesk**, for each client invoiced:
+
+- **A contact** named as the client on *Clients* — case and spaces aside.
+- **One invoice to it already.** The draft takes its address, texts, contact person and payment
+  terms from the client's last invoice, so the first invoice to a new client is written by hand
+  once; without one the run stops for that client and says so.
+- **An article per price.** Each line takes its article by number from sevDesk — price, tax,
+  unit and text are sevDesk's. Projects at the same price share the client's article and need
+  none of their own; a project at another price, or with another text, needs its own article in
+  sevDesk, its number on the project.
+
+An example: Acme GmbH with order number 4500000001 on the client; its projects *Portal* (article
+0102) and *App* (article 0103) without order numbers of their own, *Audit* with 4500000777; and
+Globex Inc. with one project. In November that makes three drafts: Acme's with two lines, Portal
+and App, each its hours at its article's price; Acme's Audit alone, under 4500000777; and Globex's
+with one line.
 
 ### The client's fields in sevDesk
 
