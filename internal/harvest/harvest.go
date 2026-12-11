@@ -119,8 +119,9 @@ func RunNew(cfg Config) (doc *pdfdoc.Document, created bool, err error) {
 	return runAPI(cfg, report, log)
 }
 
-// ErrNoHours is a month without hours in Harvest: no customer invoice for it.
-var ErrNoHours = errors.New("no hours in Harvest")
+// ErrNoHours is a month without hours — in Harvest or the time tracking —: no customer invoice
+// for it. Wrapped first, said where: "keine Stunden in der Zeiterfassung für 12/2026".
+var ErrNoHours = errors.New("keine Stunden")
 
 // WorkLogOnly makes the month's work log, and nothing in sevDesk.
 func WorkLogOnly(cfg Config) (*pdfdoc.Document, error) {
@@ -150,7 +151,7 @@ func monthReport(cfg Config) (*ReportData, *pdfdoc.Document, error) {
 			return nil, nil, err
 		}
 		if len(entries) == 0 {
-			return nil, nil, fmt.Errorf("no bookings for %q in %s in Zeiterfassung: %w", report.ClientName, from.Format("01/2006"), ErrNoHours)
+			return nil, nil, fmt.Errorf("%w in der Zeiterfassung für %s in %s", ErrNoHours, report.ClientName, from.Format("01/2006"))
 		}
 	} else {
 		if cfg.Harvest.Token == "" {
@@ -177,7 +178,7 @@ func monthReport(cfg Config) (*ReportData, *pdfdoc.Document, error) {
 		if cfg.Filter != nil {
 			entries = slices.DeleteFunc(entries, func(e Entry) bool { return !cfg.Filter(e) })
 			if len(entries) == 0 {
-				return nil, nil, fmt.Errorf("no time entries of this invoice's projects for %q: %w", client, ErrNoHours)
+				return nil, nil, fmt.Errorf("%w in Harvest für die Projekte dieser Rechnung von %s", ErrNoHours, client)
 			}
 		}
 	}

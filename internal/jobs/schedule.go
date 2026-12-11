@@ -418,7 +418,7 @@ func noHours(cfg *config.Config, now time.Time) func([]File, error) ([]File, err
 		if !errors.Is(err, harvest.ErrNoHours) {
 			return files, err
 		}
-		log.Printf("harvest-invoice: %s: no hours in Harvest — no customer invoice this month", now.Format("01/2006"))
+		log.Printf("harvest-invoice: %s: no hours — no customer invoice this month", now.Format("01/2006"))
 		ledger.NoteChecked(cfg, ledger.JobSources["harvest-invoice"], now)
 		return nil, nil
 	}
@@ -439,7 +439,7 @@ func draftInvoice(cfg *config.Config, now time.Time) ([]File, error) {
 		return nil, err
 	}
 	if cfg.DraftPush() {
-		notify.PushLogged(cfg, "Rechnungsentwurf "+now.Format("01/2006"), fmt.Sprintf("%s: %.2f h aus Harvest – unter Rechnung prüfen und ausstellen.", d.Client, d.Hours))
+		notify.PushLogged(cfg, "Rechnungsentwurf "+now.Format("01/2006"), fmt.Sprintf("%s: %.2f h %s – unter Rechnung prüfen und ausstellen.", d.Client, d.Hours, billing.HoursFrom(cfg)))
 	}
 	data, err := os.ReadFile(d.WorkLog)
 	if err != nil {

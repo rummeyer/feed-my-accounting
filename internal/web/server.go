@@ -29,6 +29,7 @@ import (
 	"feed-my-accounting/internal/amazon"
 	"feed-my-accounting/internal/apple"
 	"feed-my-accounting/internal/archive"
+	"feed-my-accounting/internal/billing"
 	"feed-my-accounting/internal/browser"
 	"feed-my-accounting/internal/closing"
 	"feed-my-accounting/internal/config"
@@ -769,12 +770,18 @@ func (s *server) harvestRun(logOnly bool) http.HandlerFunc {
 			fail(w, http.StatusBadRequest, errors.New(say(r, "kein Harvest-API-Token: unter Einstellungen › Zeiterfassung eintragen", "no Harvest API token: enter it under Settings › Time tracking")))
 			return
 		}
-		title := fmt.Sprintf("Kundenrechnung %d/%d aus Harvest", month, year)
+		title := fmt.Sprintf("Kundenrechnung %d/%d %s", month, year, billing.HoursFrom(cfg))
 		if logOnly {
-			title = fmt.Sprintf("Zeitnachweis %d/%d aus Harvest", month, year)
+			title = fmt.Sprintf("Zeitnachweis %d/%d %s", month, year, billing.HoursFrom(cfg))
 		}
 		s.start(w, "harvest-invoice", title, func() ([]jobs.File, error) {
-			return jobs.WithFiles(modules.RunHarvestInvoice(cfg, year, month, logOnly))
+			files, err := jobs.WithFiles(modules.RunHarvestInvoice(cfg, year, month, logOnly))
+			// A month without hours is no failure: said in the log, the closing not marked.
+			if errors.Is(err, harvest.ErrNoHours) {
+				harvest.Logf("%v", err)
+				return files, nil
+			}
+			return files, err
 		})
 	}
 }

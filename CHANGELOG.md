@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with their own article; different order numbers are invoices of their own, and sevDesk's
   duplicate check goes by the order number then. *Manual entry* chooses the client and project.
   The invoice written here (DATEV) stays one a month.
+- **Flaps remembered**: each flap opened or closed — rules, settings, invoice details, a client's
+  card — stays so over a reload, in the browser.
 - **Order number in the texts**: written into the last invoice's head or foot text as a number,
   not `[%REFNUMMER%]`, it is changed to the new draft's.
 - **Schedule**: several cron expressions, split by `;`, run the job when any matches —
@@ -29,6 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   receipts to the Autobox as before, without drafts: the buttons making them are not shown.
 
 ### Changed
+
+- **Harvest out of sight**: with the hours from *Time tracking* no text speaks of Harvest — runs are
+  *… aus der Zeiterfassung*, a month without bookings says *keine Stunden in der Zeiterfassung für
+  12/2026*, the employee's and the logo's hints and the tasks' hint without it. A month without
+  hours run by hand is no failure any more: said in the log, not on the closing.
 
 - **Names**: the schedule's receipt jobs are *Belege abrufen – Amazon*, *– Apple*, *– Vodafone*,
   *– Sonstige* (*Fetch receipts – …*, *Others*), together in its job list, which is sorted by

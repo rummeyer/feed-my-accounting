@@ -426,7 +426,7 @@ func monthInvoices(cfg *config.Config, month time.Time, logOnly bool) ([]*pdfdoc
 			return nil, false, err
 		}
 		if len(groups) == 0 {
-			return nil, false, fmt.Errorf("no bookings in Zeiterfassung in %s: %w", from.Format("01/2006"), harvest.ErrNoHours)
+			return nil, false, fmt.Errorf("%w in der Zeiterfassung für %s", harvest.ErrNoHours, from.Format("01/2006"))
 		}
 		for _, g := range groups {
 			invoices = append(invoices, oneInvoice{label(g.Client.Name, g.Ref), harvestConfigOf(cfg, g, from), g.key(), g.Entries})
@@ -440,7 +440,7 @@ func monthInvoices(cfg *config.Config, month time.Time, logOnly bool) ([]*pdfdoc
 			return nil, false, err
 		}
 		if len(groups) == 0 {
-			return nil, false, fmt.Errorf("no time entries in Harvest of a client on Kunden in %s: %w", from.Format("01/2006"), harvest.ErrNoHours)
+			return nil, false, fmt.Errorf("%w in Harvest für %s bei einem Kunden unter Kunden", harvest.ErrNoHours, from.Format("01/2006"))
 		}
 		for _, g := range groups {
 			id := strings.Trim(g.Client.ID+"-"+g.Ref, "-")
@@ -489,7 +489,7 @@ func monthInvoices(cfg *config.Config, month time.Time, logOnly bool) ([]*pdfdoc
 		}
 	}
 	if empty == len(invoices) && len(invoices) > 1 {
-		return docs, created, fmt.Errorf("no hours on any of the month's invoices: %w", harvest.ErrNoHours)
+		return docs, created, fmt.Errorf("%w auf den Rechnungen des Monats", harvest.ErrNoHours)
 	}
 	return docs, created, errors.Join(errs...)
 }

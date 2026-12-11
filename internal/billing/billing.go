@@ -97,6 +97,22 @@ func Client(cfg *config.Config, harvestName string) (config.Client, error) {
 	return config.Client{}, fmt.Errorf("kein Kunde „%s“ unter Kunden – dort anlegen, oder „Kunde in Harvest“ eintragen (Rechnung › Rechnungsangaben)", harvestName)
 }
 
+// hoursFrom is where the hours come from, as a sentence says it: "in Harvest".
+func hoursFrom(cfg *config.Config) string {
+	if cfg.FromTimesheet() {
+		return "in der Zeiterfassung"
+	}
+	return "in Harvest"
+}
+
+// HoursFrom is where the hours come from, as a title says it: "aus Harvest".
+func HoursFrom(cfg *config.Config) string {
+	if cfg.FromTimesheet() {
+		return "aus der Zeiterfassung"
+	}
+	return "aus Harvest"
+}
+
 // IssuedFor is the invoice issued for a month, if one was: 2026-11.
 func IssuedFor(cfg *config.Config, month time.Time) (Issued, bool) {
 	s, err := Load(cfg)
@@ -123,7 +139,7 @@ func Prepare(cfg *config.Config, month time.Time) (*Draft, error) {
 		return nil, err
 	}
 	if report.TotalHours <= 0 {
-		return nil, fmt.Errorf("keine Stunden in Harvest für %s: %w", hc.Month.Format("01/2006"), harvest.ErrNoHours)
+		return nil, fmt.Errorf("%w %s für %s", harvest.ErrNoHours, hoursFrom(cfg), hc.Month.Format("01/2006"))
 	}
 	c, ok := cfg.InvoiceClient()
 	if !ok {

@@ -304,6 +304,49 @@ $('set-nav').addEventListener('click', (e) => {
 // The part kept by earlier versions, no longer read.
 try { localStorage.removeItem('fma-settings-page'); } catch { /* none kept */ }
 
+// ── Flaps ──────────────────────────────────────────────────────────────────
+
+// Each flap opened or closed stays so over a reload, in this browser: by its card and what it
+// holds — its form's part, its id, else its title; a client's by its number. Those drawn later,
+// the settings' cards, as they come.
+const FLAPS = 'fma-flaps';
+let flaps = {};
+try { flaps = JSON.parse(localStorage.getItem(FLAPS) || '{}'); } catch { flaps = {}; }
+
+/** A flap's name to keep its state by; empty for one that has none yet — a new client. */
+function flapKey(d) {
+  if (d.dataset.flap !== undefined) return d.dataset.flap;
+  const summary = d.querySelector(':scope > summary');
+  const what = d.querySelector(':scope > form[data-part]')?.dataset.part || d.id
+    || (summary?.querySelector('[lang="de"]') || summary)?.textContent.trim() || '';
+  return what && `${d.closest('section')?.id || ''}:${what}`;
+}
+
+/** Opens or closes the flap as it was left. */
+function restoreFlap(d) {
+  const key = flapKey(d);
+  if (key && key in flaps && d.open !== flaps[key]) d.open = flaps[key];
+}
+
+document.addEventListener('toggle', (e) => {
+  const d = e.target;
+  if (!(d instanceof HTMLDetailsElement)) return;
+  const key = flapKey(d);
+  if (!key || flaps[key] === d.open) return;
+  flaps[key] = d.open;
+  try { localStorage.setItem(FLAPS, JSON.stringify(flaps)); } catch { /* not kept */ }
+}, true);
+document.querySelectorAll('details').forEach(restoreFlap);
+new MutationObserver((changes) => {
+  for (const c of changes) {
+    for (const n of c.addedNodes) {
+      if (!(n instanceof Element)) continue;
+      if (n instanceof HTMLDetailsElement) restoreFlap(n);
+      n.querySelectorAll('details').forEach(restoreFlap);
+    }
+  }
+}).observe(document.body, { childList: true, subtree: true });
+
 // ── Overview and status ────────────────────────────────────────────────────
 
 let overview = null;
@@ -541,6 +584,8 @@ const TITLES = [
   [/^(Amazon|Apple|Vodafone)-Rechnungen (\S+) senden/, '$1 invoices $2, send'],
   [/^Kundenrechnung (\S+) aus Harvest/, 'Invoice $1 from Harvest'],
   [/^Zeitnachweis (\S+) aus Harvest/, 'Work log $1 from Harvest'],
+  [/^Kundenrechnung (\S+) aus der Zeiterfassung/, 'Invoice $1 from time tracking'],
+  [/^Zeitnachweis (\S+) aus der Zeiterfassung/, 'Work log $1 from time tracking'],
   [/^Stundenbericht (\S+) aus Harvest/, 'Work log $1 from Harvest'], // its name before 1.10
   [/^Rechnungsentwurf /, 'Invoice draft '],
   [/ · Zeitplan$/, ' · schedule'],
@@ -2517,8 +2562,11 @@ function renderLogo() {
 
   card.append(empty, filled, input);
   return el('div', 'logo-box',
-    el('p', 'muted', T('Oben rechts im Zeitnachweis, Größe und Lage wie auf den sevDesk-Rechnungen — am besten dieselbe Datei. Ohne Logo: der Firmenname, ohne den der Name des Harvest-Kontos.',
-      "At the top right of the work log, size and place as on the sevDesk invoices — best the same file. Without a logo: the company name, without that the Harvest account's name.")),
+    el('p', 'muted', fromTimesheet(settings?.config)
+      ? T('Oben rechts im Zeitnachweis, Größe und Lage wie auf den sevDesk-Rechnungen — am besten dieselbe Datei. Ohne Logo: der Firmenname.',
+        'At the top right of the work log, size and place as on the sevDesk invoices — best the same file. Without a logo: the company name.')
+      : T('Oben rechts im Zeitnachweis, Größe und Lage wie auf den sevDesk-Rechnungen — am besten dieselbe Datei. Ohne Logo: der Firmenname, ohne den der Name des Harvest-Kontos.',
+        "At the top right of the work log, size and place as on the sevDesk invoices — best the same file. Without a logo: the company name, without that the Harvest account's name.")),
     card);
 }
 
@@ -2823,7 +2871,7 @@ function renderStaff(cfg) {
     pick.addEventListener('change', () => { staff.Current = staff.Names[i]; changed(); });
     const input = el('input', 'grow');
     input.value = name;
-    input.placeholder = T('Vorname Nachname, wie in Harvest', 'First and last name, as in Harvest');
+    input.placeholder = fromTimesheet(cfg) ? T('Vorname Nachname', 'First and last name') : T('Vorname Nachname, wie in Harvest', 'First and last name, as in Harvest');
     input.setAttribute('aria-label', 'Name');
     // Renaming the selected one keeps it selected; the list redraws once the field is left.
     input.addEventListener('input', () => {
@@ -2881,8 +2929,11 @@ function renderStaff(cfg) {
     inputs[inputs.length - 1]?.focus();
   });
   return el('div', '',
-    el('p', 'muted', T('Der ausgewählte Mitarbeiter ist Lieferant der Reisekosten; seine Harvest-Stunden ergeben Zeitnachweis und Kundenrechnung — Name wie in Harvest.',
-      'The selected employee is the supplier on the travel expenses; their Harvest hours make the work log and the invoice — the name as in Harvest.')),
+    el('p', 'muted', fromTimesheet(cfg)
+      ? T('Der ausgewählte Mitarbeiter ist Lieferant der Reisekosten; seine Stunden in der Zeiterfassung ergeben Zeitnachweis und Kundenrechnung.',
+        'The selected employee is the supplier on the travel expenses; their hours in time tracking make the work log and the invoice.')
+      : T('Der ausgewählte Mitarbeiter ist Lieferant der Reisekosten; seine Harvest-Stunden ergeben Zeitnachweis und Kundenrechnung — Name wie in Harvest.',
+        'The selected employee is the supplier on the travel expenses; their Harvest hours make the work log and the invoice — the name as in Harvest.')),
     el('p', 'muted', T('Anmeldung mit E-Mail und Passwort (mind. 8 Zeichen). Solange niemand eines hat, antwortet die Seite nur im Heimnetz.',
       'Log in with email and password (8 characters or more). While no one has one, the page answers the home network only.')),
     el('p', 'muted', T('2FA: von außen Pflicht – nach dem Passwort der Code aus Google Authenticator, je Browser alle 30 Tage; im Heimnetz nie. Wird sofort gespeichert.',
@@ -2905,6 +2956,7 @@ function renderClients(cfg) {
   const box = el('div', '');
   cfg.TravelExpense.Clients.forEach((c, i) => {
     const card = el('details', 'client');
+    card.dataset.flap = c.ID ? `client:${c.ID}` : ''; // a new one, without a number: not kept
     card.open = !c.Name;
     card.append(el('summary', '', el('strong', '', c.Name || T('Neuer Kunde', 'New client')), c.ID ? ` · ${c.ID}` : ''),
       removeX(T('Kunde entfernen', 'Remove client'), () => { cfg.TravelExpense.Clients.splice(i, 1); renderSettings(); refreshSave(); }, 'remove'),
@@ -3804,8 +3856,8 @@ function renderTaskList(cfg) {
     refreshSave();
   };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
-  return el('div', '', el('p', 'muted', T('Wie in Harvest: eine Liste für alle Projekte; jedes Projekt wählt seine aus. Buchungen behalten ihren Text, auch wenn die Tätigkeit hier entfernt wird.',
-    'As in Harvest: one list for all projects; each project picks its own. Bookings keep their text even if the task is removed here.')),
+  return el('div', '', el('p', 'muted', T('Eine Liste für alle Projekte; jedes Projekt wählt seine aus. Buchungen behalten ihren Text, auch wenn die Tätigkeit hier entfernt wird.',
+    'One list for all projects; each project picks its own. Bookings keep their text even if the task is removed here.')),
   list, el('div', 'actions', input, button(T('Hinzufügen', 'Add'), '', add)));
 }
 
