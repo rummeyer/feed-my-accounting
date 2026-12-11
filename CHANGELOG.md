@@ -7,10 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.4] - 2026-12-11
+
 ### Changed
 
+- **The action buttons are dark grey**, not black — softer; so are the week picked and the
+  project's chart picked. In the dark theme a light grey.
 - **The customer invoices' log is `[invoice-mails]`**, after its job as all others, not
   `[rechnungen]`.
+- **Tidied**: doc comments name what they describe, imports grouped alike, Vodafone's reader
+  beside the others and reading amounts as they do. No change in behaviour.
 
 ## [2.4.3] - 2026-12-11
 

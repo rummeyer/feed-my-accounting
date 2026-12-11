@@ -4,6 +4,7 @@
 :root {
   --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace;
   --headline: #1a1a1a;
+  --button: #4a4a4a; /* the strong buttons: dark grey, softer than the headlines' black */
   --ink: #2e2e2e;
   --muted: #6e6e6e;
   --rule: #c2c2c2;
@@ -26,6 +27,7 @@
   color-scheme: light dark;
 
   --dark-headline: #f4f4f4;
+  --dark-button: #d0d0d0;
   --dark-ink: #d2d2d2;
   --dark-muted: #8e8e8e;
   --dark-rule: #3a3a3a;
@@ -47,7 +49,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --headline: var(--dark-headline); --ink: var(--dark-ink); --muted: var(--dark-muted);
+    --headline: var(--dark-headline); --button: var(--dark-button); --ink: var(--dark-ink); --muted: var(--dark-muted);
     --rule: var(--dark-rule); --accent: var(--dark-accent); --bg: var(--dark-bg);
     --panel: var(--dark-panel); --panel-edge: var(--dark-panel-edge); --cell: var(--dark-cell);
     --ok: var(--dark-ok); --bad: var(--dark-bad); --away: var(--dark-away); --blocked: var(--dark-blocked);
@@ -55,7 +57,7 @@
   }
 }
 :root[data-theme="dark"] {
-  --headline: var(--dark-headline); --ink: var(--dark-ink); --muted: var(--dark-muted);
+  --headline: var(--dark-headline); --button: var(--dark-button); --ink: var(--dark-ink); --muted: var(--dark-muted);
   --rule: var(--dark-rule); --accent: var(--dark-accent); --bg: var(--dark-bg);
   --panel: var(--dark-panel); --panel-edge: var(--dark-panel-edge); --cell: var(--dark-cell);
   --ok: var(--dark-ok); --bad: var(--dark-bad); --away: var(--dark-away); --blocked: var(--dark-blocked);
@@ -188,7 +190,7 @@ button, .button {
 }
 button:not(:disabled):hover, .button:hover { color: var(--headline); border-color: var(--headline); }
 button:active { transform: translate(2px, 2px); box-shadow: none; }
-button.strong { background: var(--headline); color: var(--panel); border-color: var(--headline); box-shadow: 2px 2px 0 var(--accent); }
+button.strong { background: var(--button); color: var(--panel); border-color: var(--button); box-shadow: 2px 2px 0 var(--accent); }
 button.strong:not(:disabled):hover { color: var(--panel); opacity: 0.9; }
 button.plain { box-shadow: none; border: 0; background: none; font-size: 20px; padding: 4px 12px; }
 button.link { box-shadow: none; border: 0; background: none; padding: 2px 6px; color: var(--muted); font-size: 10px; }
@@ -642,7 +644,7 @@ ul.rows.billing-issued .ways { color: var(--muted); }
 }
 .week-strip b { display: block; font-size: 16px; letter-spacing: 0; color: var(--headline); margin-top: 2px; }
 .week-strip > button.today span { text-decoration: underline dotted; }
-.week-strip > button.on { background: var(--headline); color: var(--panel); }
+.week-strip > button.on { background: var(--button); color: var(--panel); }
 .week-strip > button.on b { color: var(--panel); }
 .week-strip > .week-total { border-right: 0; text-align: right; }
 /* A locked week: a padlock in each day's top right, on the line of its name. */
@@ -703,7 +705,7 @@ svg.budget-chart .spent-line { fill: none; stroke: var(--c1-edge); stroke-width:
 svg.budget-chart .spent-dot { fill: var(--c1-edge); stroke: var(--panel); stroke-width: 2; }
 .chart-tip { position: absolute; top: 0; transform: translateX(-50%); background: var(--headline); color: var(--panel); font-family: var(--mono); font-size: 11px; padding: 4px 8px; white-space: nowrap; pointer-events: none; }
 .project-tabs { display: flex; gap: 8px; align-items: center; margin: 18px 0 6px; flex-wrap: wrap; }
-.project-tabs button.on { background: var(--headline); color: var(--panel); }
+.project-tabs button.on { background: var(--button); color: var(--panel); }
 .project-tabs select { margin-left: auto; }
 .task-picks { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 8px; }
 svg.budget-chart .week-bar { fill: var(--c1-edge); }
