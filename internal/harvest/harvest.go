@@ -10,10 +10,10 @@ import (
 	"os"
 	"time"
 
+	"github.com/chromedp/chromedp"
+
 	"feed-my-accounting/internal/browser"
 	"feed-my-accounting/internal/pdfdoc"
-
-	"github.com/chromedp/chromedp"
 )
 
 var logger = log.New(os.Stderr, "[harvest-invoice] ", log.LstdFlags)

@@ -6,8 +6,6 @@ package billing
 
 import (
 	"errors"
-	"feed-my-accounting/internal/jsonfile"
-	"feed-my-accounting/internal/naming"
 	"fmt"
 	"log"
 	"math"
@@ -26,7 +24,9 @@ import (
 	"feed-my-accounting/internal/einvoice"
 	"feed-my-accounting/internal/email"
 	"feed-my-accounting/internal/harvest"
+	"feed-my-accounting/internal/jsonfile"
 	"feed-my-accounting/internal/modules"
+	"feed-my-accounting/internal/naming"
 	"feed-my-accounting/internal/paperless"
 )
 

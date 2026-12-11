@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"feed-my-accounting/internal/naming"
 	"fmt"
 	"log"
 	"os"
@@ -16,7 +15,8 @@ import (
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/email"
 	"feed-my-accounting/internal/ledger"
-	mailreceipts "feed-my-accounting/internal/mailreceipts"
+	"feed-my-accounting/internal/mailreceipts"
+	"feed-my-accounting/internal/naming"
 	"feed-my-accounting/internal/paperless"
 )
 
@@ -28,8 +28,8 @@ import (
 // work log too goes to the folder, should it not be there yet, and to Paperless. Nothing is mailed: the books have
 // them from sevDesk. Into the folder with rclone used, to Paperless with Paperless used.
 
-// invoiceLog is the invoices' log, "[rechnungen] " first, as the modules' are.
-var InvoiceLog = log.New(os.Stderr, "[rechnungen] ", log.LstdFlags)
+// InvoiceLog is the invoices' log, "[invoice-mails] " first, as the modules' are.
+var InvoiceLog = log.New(os.Stderr, "[invoice-mails] ", log.LstdFlags)
 
 // workLogName is a work log named after its invoice as before the file names' templates, in any
 // case: its month, and its number.
@@ -181,7 +181,7 @@ func invoiceNumber(file, subject string) string {
 	return ""
 }
 
-// invoiceMails collects the month's invoices by the rules, and stores them if asked: in the
+// InvoiceMails collects the month's invoices by the rules, and stores them if asked: in the
 // storage's folder for invoices, and to Paperless. found, if given, gets them all.
 func InvoiceMails(cfg *config.Config, month time.Time, store bool, found *[]email.Attachment) error {
 	im := cfg.InvoiceMails
@@ -250,7 +250,7 @@ func storeInvoice(cfg *config.Config, inv customerInvoice) error {
 	return nil
 }
 
-// runInvoiceMails stores the current month's invoices, and the month before's: one sent on the
+// RunInvoiceMails stores the current month's invoices, and the month before's: one sent on the
 // first is seen still.
 func RunInvoiceMails(cfg *config.Config) error {
 	now := time.Now()

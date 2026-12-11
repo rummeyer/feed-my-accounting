@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"feed-my-accounting/internal/config"
-	harvest "feed-my-accounting/internal/harvest"
+	"feed-my-accounting/internal/harvest"
 	"feed-my-accounting/internal/timesheet"
 )
 

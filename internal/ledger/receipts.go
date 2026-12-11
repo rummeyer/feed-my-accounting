@@ -3,7 +3,6 @@ package ledger
 import (
 	"context"
 	"errors"
-	"feed-my-accounting/internal/naming"
 	"fmt"
 	"log"
 	"os"
@@ -15,9 +14,10 @@ import (
 
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/email"
+	"feed-my-accounting/internal/naming"
 )
 
-// monthReceipts are the receipts of a month in the storage: in the month's folder, or those
+// MonthReceipts are the receipts of a month in the storage: in the month's folder, or those
 // whose name says the month — 11_2026_…, or as the templates have it — in a folder for all.
 func MonthReceipts(ac config.ArchiveConfig, month time.Time) ([]email.Attachment, error) {
 	if !ac.Enabled || ac.Remote == "" {
@@ -77,10 +77,10 @@ func MonthReceipts(ac config.ArchiveConfig, month time.Time) ([]email.Attachment
 // does, Apple having no API for the Drive; when Apple wants a new two-factor code, the copy
 // fails saying so, the mail sent all the same.
 
-// archiveLog is the copy's log, "[rclone] " first, as the modules' are.
+// ArchiveLog is the copy's log, "[rclone] " first, as the modules' are.
 var ArchiveLog = log.New(os.Stderr, "[rclone] ", log.LstdFlags)
 
-// archiveFolder is where in the storage a receipt goes: folder with {YYYY} and {MM} its month's,
+// ArchiveFolder is where in the storage a receipt goes: folder with {YYYY} and {MM} its month's,
 // by its name — or now's, if its name does not say.
 func ArchiveFolder(folder, name string, now time.Time) string {
 	year, month := fmt.Sprintf("%04d", now.Year()), fmt.Sprintf("%02d", int(now.Month()))
@@ -90,7 +90,7 @@ func ArchiveFolder(folder, name string, now time.Time) string {
 	return strings.Trim(strings.NewReplacer("{YYYY}", year, "{MM}", month).Replace(folder), "/")
 }
 
-// lastLine is the last line rclone wrote that says something: its error, as a rule.
+// LastLine is the last line rclone wrote that says something: its error, as a rule.
 func LastLine(out string) string {
 	lines := strings.Split(strings.TrimSpace(out), "\n")
 	return strings.TrimSpace(lines[len(lines)-1])

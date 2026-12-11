@@ -57,14 +57,14 @@ var (
 	// A mobile invoice: "Ihre Rechnung vom 10.11.2026", the totals "Gesamt 25,25 4,80 30,05".
 	mobileDate   = regexp.MustCompile(`Ihre Rechnung vom\s*(\d\d\.\d\d\.\d{4})`)
 	mobileNumber = regexp.MustCompile(`Rechnungsnummer:\s*(\d+)`)
-	mobileTotal  = regexp.MustCompile(`Gesamt\s*(-?[\d.]+,\d\d)\s*(-?[\d.]+,\d\d)\s*(-?[\d.]+,\d\d)`)
+	mobileTotal  = regexp.MustCompile(`Gesamt\s*(-?` + money + `)\s*(-?` + money + `)\s*(-?` + money + `)`)
 	// A cable invoice: "Datum:09.11.2026", "Zwischensumme Nettobetrag37,80", "Umsatzsteuer
 	// 19%7,18", "Rechnungsbetrag44,98".
 	cableDate   = regexp.MustCompile(`Datum:\s*(\d\d\.\d\d\.\d{4})`)
 	cableNumber = regexp.MustCompile(`Rechnungsnummer:\s*(\d[\d/]*)`)
-	cableNet    = regexp.MustCompile(`Zwischensumme Nettobetrag\s*(-?[\d.]+,\d\d)`)
-	cableTax    = regexp.MustCompile(`Umsatzsteuer (\d+)\s*%\s*(-?[\d.]+,\d\d)`)
-	cableGross  = regexp.MustCompile(`Rechnungsbetrag\s*(-?[\d.]+,\d\d)`)
+	cableNet    = regexp.MustCompile(`Zwischensumme Nettobetrag\s*(-?` + money + `)`)
+	cableTax    = regexp.MustCompile(`Umsatzsteuer (\d+)\s*%\s*(-?` + money + `)`)
+	cableGross  = regexp.MustCompile(`Rechnungsbetrag\s*(-?` + money + `)`)
 	// A mobile invoice as from December 2026: "Ihre Vodafone-Rechnung für Dezember 2026", the
 	// number after the addressee's name ("Rechnungs-Nummer:Max Mustermann123456789012"), the
 	// date with the postcode run into it ("Datum:09.12.202612345"), the totals "Summe 43,67EUR
@@ -72,7 +72,7 @@ var (
 	mobile2Head   = "Ihre Vodafone-Rechnung für"
 	mobile2Number = regexp.MustCompile(`Rechnungs-Nummer:\D{0,80}?(\d{6,})`)
 	mobile2Date   = regexp.MustCompile(`Datum:\s*(\d\d\.\d\d\.\d{4})`)
-	mobile2Total  = regexp.MustCompile(`Summe\s*(-?[\d.]+,\d\d)\s*EUR\s*(-?[\d.]+,\d\d)\s*EUR\s*(-?[\d.]+,\d\d)\s*EUR`)
+	mobile2Total  = regexp.MustCompile(`Summe\s*(-?` + money + `)\s*EUR\s*(-?` + money + `)\s*EUR\s*(-?` + money + `)\s*EUR`)
 )
 
 // readVodafone reads a Vodafone invoice's text, mobile or cable: false if it is not one, or its

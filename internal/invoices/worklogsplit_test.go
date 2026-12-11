@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"feed-my-accounting/internal/harvest"
-
 	"github.com/ledongthuc/pdf"
 	"github.com/pdfcpu/pdfcpu/pkg/api"
+
+	"feed-my-accounting/internal/harvest"
 )
 
 // The work log as it is written now — its fonts embedded — still found behind an invoice of

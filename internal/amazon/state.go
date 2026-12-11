@@ -2,11 +2,12 @@ package amazon
 
 import (
 	"bytes"
-	"feed-my-accounting/internal/jsonfile"
 	"os"
 	"path/filepath"
 	"sync"
 	"time"
+
+	"feed-my-accounting/internal/jsonfile"
 )
 
 // Whether Amazon will let the next run in, told without asking Amazon — a login only to look

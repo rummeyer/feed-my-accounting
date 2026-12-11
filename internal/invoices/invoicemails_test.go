@@ -8,7 +8,7 @@ import (
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/email"
 	"feed-my-accounting/internal/ledger"
-	mailreceipts "feed-my-accounting/internal/mailreceipts"
+	"feed-my-accounting/internal/mailreceipts"
 	"feed-my-accounting/internal/paperless"
 )
 

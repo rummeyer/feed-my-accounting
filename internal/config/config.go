@@ -9,11 +9,11 @@ import (
 	"slices"
 	"strings"
 
-	"feed-my-accounting/internal/email"
-	mailreceipts "feed-my-accounting/internal/mailreceipts"
-	"feed-my-accounting/internal/naming"
-
 	"gopkg.in/yaml.v3"
+
+	"feed-my-accounting/internal/email"
+	"feed-my-accounting/internal/mailreceipts"
+	"feed-my-accounting/internal/naming"
 )
 
 // ---------------------------------------------------------------------------
@@ -373,7 +373,7 @@ type NotifyConfig struct {
 	Closing *bool `yaml:"closing,omitempty"`
 }
 
-// closingOn says whether a month not complete is told of.
+// ClosingOn says whether a month not complete is told of.
 func (n NotifyConfig) ClosingOn() bool { return n.Closing == nil || *n.Closing }
 
 // closingDay is the day the month before is looked over.
@@ -568,13 +568,13 @@ type Config struct {
 	Dir string `yaml:"-"` // the folder the configuration is in, where the logo is kept beside it: never saved
 }
 
-// logoBase is the logo's file name beside the configuration, without its extension.
+// LogoBase is the logo's file name beside the configuration, without its extension.
 const LogoBase = "feed-my-accounting-logo"
 
 // logoTypes are the logo's extensions, as the PDFs can show them.
 var logoTypes = []string{".png", ".jpg"}
 
-// logoPath is the logo kept beside the configuration; empty without one.
+// LogoPath is the logo kept beside the configuration; empty without one.
 func (c *Config) LogoPath() string {
 	for _, ext := range logoTypes {
 		if path := filepath.Join(c.Dir, LogoBase+ext); FileExists(path) {
@@ -584,7 +584,7 @@ func (c *Config) LogoPath() string {
 	return ""
 }
 
-// fileExists says whether path is a file.
+// FileExists says whether path is a file.
 func FileExists(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && !info.IsDir()
@@ -594,7 +594,7 @@ func FileExists(path string) bool {
 // Config loading
 // ---------------------------------------------------------------------------
 
-// findConfigFile searches the current directory, then the executable directory.
+// FindConfigFile searches the current directory, then the executable directory.
 func FindConfigFile(filename string) (string, error) {
 	if _, err := os.Stat(filename); err == nil {
 		return filename, nil
@@ -610,7 +610,7 @@ func FindConfigFile(filename string) (string, error) {
 	return "", fmt.Errorf("config file %q not found in current directory or executable directory", filename)
 }
 
-// loadConfig reads and parses the YAML configuration file.
+// LoadConfig reads and parses the YAML configuration file.
 // If configPath is non-empty, it is used directly; otherwise the file is auto-located.
 func LoadConfig(filename, configPath string) (*Config, error) {
 	var path string
@@ -633,7 +633,7 @@ func LoadConfig(filename, configPath string) (*Config, error) {
 	return cfg, nil
 }
 
-// readConfig reads the configuration as written, without defaults: the web interface edits it.
+// ReadConfig reads the configuration as written, without defaults: the web interface edits it.
 func ReadConfig(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -664,7 +664,7 @@ func ReadConfig(path string) (*Config, error) {
 	return &cfg, nil
 }
 
-// saveConfig writes the configuration, readable only by its owner as it holds passwords. The
+// SaveConfig writes the configuration, readable only by its owner as it holds passwords. The
 // file it replaces is kept beside it as config.yaml.bak, as the web interface rewrites it
 // without its comments.
 func SaveConfig(path string, cfg *Config) error {
@@ -824,7 +824,7 @@ func anthropicToRule(cfg *Config) {
 
 const Version = "2.4.1"
 
-// logOut is where all module log output is written. Defaults to stderr;
+// LogOut is where all module log output is written. Defaults to stderr;
 // main() tees it to a log file next to the executable at startup.
 var LogOut io.Writer = os.Stderr
 

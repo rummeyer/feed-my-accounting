@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"feed-my-accounting/internal/jsonfile"
 	"fmt"
 	"io"
 	"os"
@@ -17,6 +16,7 @@ import (
 
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/email"
+	"feed-my-accounting/internal/jsonfile"
 )
 
 // Job is one run of a module from the web interface: what it was, how it went, and what it said.
@@ -41,7 +41,7 @@ type File struct {
 	Data []byte
 }
 
-// work is what a job does: it logs through the module loggers, and may hand back files.
+// Work is what a job does: it logs through the module loggers, and may hand back files.
 type Work func() ([]File, error)
 
 // Jobs runs one job at a time — the modules share their loggers and a browser — and keeps the
@@ -252,10 +252,10 @@ func (w *lineWriter) Flush() {
 	w.buf.Reset()
 }
 
-// fileOf is a PDF as a run offers it for download.
+// FileOf is a PDF as a run offers it for download.
 func FileOf(name string, data []byte) File { return File{Name: name, Size: len(data), Data: data} }
 
-// filesOf are PDFs as a run offers them for download.
+// FilesOf are PDFs as a run offers them for download.
 func FilesOf(pdfs []email.Attachment) []File {
 	var files []File
 	for _, p := range pdfs {

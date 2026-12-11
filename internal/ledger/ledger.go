@@ -4,8 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"feed-my-accounting/internal/jsonfile"
-	"feed-my-accounting/internal/naming"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -16,6 +14,8 @@ import (
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/datev"
 	"feed-my-accounting/internal/email"
+	"feed-my-accounting/internal/jsonfile"
+	"feed-my-accounting/internal/naming"
 	"feed-my-accounting/internal/sevdesk"
 )
 
@@ -45,7 +45,7 @@ type SentDoc struct {
 	Private bool `json:"private,omitempty"`
 }
 
-// ledgerData is the ledger's file: what was sent, when each source last looked at a month, and
+// LedgerData is the ledger's file: what was sent, when each source last looked at a month, and
 // when the tax adviser was told of one.
 type LedgerData struct {
 	Docs []SentDoc `json:"docs"`
@@ -69,7 +69,7 @@ type Ledger struct {
 // ledgers are the ledgers by file, one each: a run and the page share its lock.
 var ledgers sync.Map
 
-// ledgerOf is the ledger beside the configuration.
+// LedgerOf is the ledger beside the configuration.
 func LedgerOf(cfg *config.Config) *Ledger {
 	path := filepath.Join(cfg.Dir, ledgerFile)
 	l, _ := ledgers.LoadOrStore(path, &Ledger{path: path})
@@ -104,7 +104,7 @@ func (l *Ledger) Data() (LedgerData, error) {
 	return l.read()
 }
 
-// hashOf is a file's SHA-256; none of no file — a draft in sevDesk has none.
+// HashOf is a file's SHA-256; none of no file — a draft in sevDesk has none.
 func HashOf(data []byte) string {
 	if len(data) == 0 {
 		return ""
@@ -249,7 +249,7 @@ func (l *Ledger) Inform(month time.Time) error {
 	})
 }
 
-// errPrivate is a receipt marked private asked to go again: the mark must go first.
+// ErrPrivate is a receipt marked private asked to go again: the mark must go first.
 var ErrPrivate = errors.New("marked private")
 
 // isDoc says whether doc is the receipt of source by id: its hash, or its name for one without.
@@ -272,7 +272,7 @@ func (l *Ledger) SetPrivate(source, id string, private bool) (SentDoc, bool, err
 	return found, ok, err
 }
 
-// privateDocs are the receipts marked private, by hash and by name: the zip leaves them out.
+// PrivateDocs are the receipts marked private, by hash and by name: the zip leaves them out.
 func PrivateDocs(d LedgerData) (hashes, names map[string]bool) {
 	hashes, names = map[string]bool{}, map[string]bool{}
 	for _, doc := range d.Docs {
@@ -319,7 +319,7 @@ func docMonth(name string, at time.Time) string {
 	return at.Format("2006-01")
 }
 
-// noteChecked notes in the ledger that a source looked at a month, saying so in the log should
+// NoteChecked notes in the ledger that a source looked at a month, saying so in the log should
 // the ledger fail: the run went well all the same.
 func NoteChecked(cfg *config.Config, source string, month time.Time) {
 	if cfg.Dir == "" {
@@ -330,7 +330,7 @@ func NoteChecked(cfg *config.Config, source string, month time.Time) {
 	}
 }
 
-// ledgerMail is the mail configuration with the ledger: receipts not mailed twice. None without a
+// LedgerMail is the mail configuration with the ledger: receipts not mailed twice. None without a
 // configuration's folder, as in tests.
 func LedgerMail(cfg *config.Config) email.MailConfig {
 	mail := cfg.Mail
@@ -352,7 +352,7 @@ func LedgerMail(cfg *config.Config) email.MailConfig {
 	return mail
 }
 
-// recordDraft notes a draft invoice made in sevDesk for a month: the month's Kundenrechnung, with
+// RecordDraft notes a draft invoice made in sevDesk for a month: the month's Kundenrechnung, with
 // its work log's name if there is one.
 func RecordDraft(cfg *config.Config, month time.Time, name string) {
 	if cfg.Dir == "" {
@@ -367,7 +367,7 @@ func RecordDraft(cfg *config.Config, month time.Time, name string) {
 	}
 }
 
-// sourceName is the ledger's name for a job's source: Apple for apple-invoice.
+// SourceName is the ledger's name for a job's source: Apple for apple-invoice.
 func SourceName(job string) string {
 	if name, ok := JobSources[job]; ok {
 		return name
@@ -375,7 +375,7 @@ func SourceName(job string) string {
 	return strings.TrimSuffix(job, "-invoice")
 }
 
-// jobSources are the sources by the jobs that fetch them.
+// JobSources are the sources by the jobs that fetch them.
 var JobSources = map[string]string{
 	"travel-expense":   "Reisekosten",
 	"harvest-invoice":  "Kundenrechnung",

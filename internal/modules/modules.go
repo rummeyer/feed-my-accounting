@@ -20,7 +20,6 @@ package modules
 
 import (
 	"errors"
-	"feed-my-accounting/internal/jsonfile"
 	"fmt"
 	"path/filepath"
 	"regexp"
@@ -28,25 +27,26 @@ import (
 	"strings"
 	"time"
 
-	amazon "feed-my-accounting/internal/amazon"
-	apple "feed-my-accounting/internal/apple"
+	"feed-my-accounting/internal/amazon"
+	"feed-my-accounting/internal/apple"
 	"feed-my-accounting/internal/archive"
 	"feed-my-accounting/internal/browser"
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/email"
-	harvest "feed-my-accounting/internal/harvest"
+	"feed-my-accounting/internal/harvest"
+	"feed-my-accounting/internal/jsonfile"
 	"feed-my-accounting/internal/ledger"
 	"feed-my-accounting/internal/logins"
-	mailreceipts "feed-my-accounting/internal/mailreceipts"
+	"feed-my-accounting/internal/mailreceipts"
 	"feed-my-accounting/internal/pdfdoc"
 	"feed-my-accounting/internal/sevdesk"
-	travelexpense "feed-my-accounting/internal/travelexpense"
-	vodafone "feed-my-accounting/internal/vodafone"
+	"feed-my-accounting/internal/travelexpense"
+	"feed-my-accounting/internal/vodafone"
 )
 
 var monthArgRegex = regexp.MustCompile(`^(0?[1-9]|1[0-2])/(20[0-9]{2})$`)
 
-// runTravelExpense makes the month's travel expense PDFs and sends them.
+// RunTravelExpense makes the month's travel expense PDFs and sends them.
 func RunTravelExpense(cfg *config.Config, year int, month time.Month) error {
 	tc, err := TravelConfig(cfg)
 	if err != nil {
@@ -59,7 +59,7 @@ func RunTravelExpense(cfg *config.Config, year int, month time.Month) error {
 	return nil
 }
 
-// travelConfig turns the YAML's travel-expense section into the module's: dates parsed, and
+// TravelConfig turns the YAML's travel-expense section into the module's: dates parsed, and
 // assignments pointing at their client.
 func TravelConfig(cfg *config.Config) (travelexpense.Config, error) {
 	te := cfg.TravelExpense
@@ -113,7 +113,7 @@ func TravelConfig(cfg *config.Config) (travelexpense.Config, error) {
 	return tc, nil
 }
 
-// workdays says which days are workdays, as the Reisekosten have them: Monday to Friday without
+// Workdays says which days are workdays, as the Reisekosten have them: Monday to Friday without
 // the public holidays at home, the blocked days and, when off, the Christmas week.
 func Workdays(cfg *config.Config) func(time.Time) bool {
 	te := cfg.TravelExpense
@@ -129,7 +129,7 @@ func Workdays(cfg *config.Config) func(time.Time) bool {
 	return tc.Workdays()
 }
 
-// parseRange reads YYYY-MM-DD dates; an empty to is the from day.
+// ParseRange reads YYYY-MM-DD dates; an empty to is the from day.
 func ParseRange(from, to string) (time.Time, time.Time, error) {
 	f, err := time.Parse(time.DateOnly, from)
 	if err != nil {
@@ -148,7 +148,7 @@ func ParseRange(from, to string) (time.Time, time.Time, error) {
 	return f, t, nil
 }
 
-// findClient is the index of the client with this id, or else this name; -1 if none.
+// FindClient is the index of the client with this id, or else this name; -1 if none.
 func FindClient(clients []config.Client, key string) int {
 	for i, c := range clients {
 		if c.ID == key {
@@ -163,7 +163,7 @@ func FindClient(clients []config.Client, key string) int {
 	return -1
 }
 
-// checked is a run's error; without one, the month is noted as looked at by the job's source.
+// Checked is a run's error; without one, the month is noted as looked at by the job's source.
 func Checked(cfg *config.Config, job string, month time.Time, err error) error {
 	if err == nil {
 		ledger.NoteChecked(cfg, ledger.SourceName(job), month)
@@ -171,7 +171,7 @@ func Checked(cfg *config.Config, job string, month time.Time, err error) error {
 	return err
 }
 
-// appleConfig is the apple-invoice module's configuration, from the whole.
+// AppleConfig is the apple-invoice module's configuration, from the whole.
 func AppleConfig(cfg *config.Config) apple.Config {
 	return apple.Config{
 		Mail: archive.BelegeMail(cfg),
@@ -184,7 +184,7 @@ func AppleConfig(cfg *config.Config) apple.Config {
 	}
 }
 
-// runAppleInvoice sends the current month's Apple invoices, the month noted as looked at.
+// RunAppleInvoice sends the current month's Apple invoices, the month noted as looked at.
 func RunAppleInvoice(cfg *config.Config) error {
 	return Checked(cfg, "apple-invoice", time.Now(), apple.Run(AppleConfig(cfg)))
 }
@@ -195,7 +195,7 @@ func mailReceiptsConfig(cfg *config.Config) mailreceipts.Config {
 	return mailreceipts.Config{Mail: archive.BelegeMail(cfg), Rules: mr.Rules, Count: mr.Count, Folders: mr.Folders}
 }
 
-// runMailReceipts sends the current month's receipts of the further senders, each rule's month
+// RunMailReceipts sends the current month's receipts of the further senders, each rule's month
 // noted as looked at — and looks for senders not known yet, to be proposed as rules.
 func RunMailReceipts(cfg *config.Config) error {
 	err := MailReceipts(cfg, time.Now(), true, nil)
@@ -252,7 +252,7 @@ func mailboxUsers(m email.MailConfig) []string {
 	return out
 }
 
-// mailReceipts collects the month's receipts of the further senders, and sends them if asked —
+// MailReceipts collects the month's receipts of the further senders, and sends them if asked —
 // each rule's month noted as looked at; found, if given, gets them all.
 func MailReceipts(cfg *config.Config, month time.Time, send bool, found *[]email.Attachment) error {
 	mc := mailReceiptsConfig(cfg)
@@ -272,14 +272,14 @@ func MailReceipts(cfg *config.Config, month time.Time, send bool, found *[]email
 	return err
 }
 
-// liveView is where a run asks someone to take over a page — a captcha at Vodafone's login,
+// LiveView is where a run asks someone to take over a page — a captcha at Vodafone's login,
 // say: the web interface's, set as it starts; nil on the command line, where nobody is asked.
 var LiveView *browser.Live
 
 // vodafoneBrowser is the folder beside the configuration where MeinVodafone's login stays.
 const vodafoneBrowser = "feed-my-accounting-vodafone-browser"
 
-// vodafoneConfig is the vodafone-invoice module's configuration, from the whole: with
+// VodafoneConfig is the vodafone-invoice module's configuration, from the whole: with
 // StayLoggedIn, its browser profile kept beside the configuration.
 func VodafoneConfig(cfg *config.Config) vodafone.Config {
 	profile := ""
@@ -296,7 +296,7 @@ func VodafoneConfig(cfg *config.Config) vodafone.Config {
 	}
 }
 
-// runVodafoneInvoice fetches and sends Vodafone's invoices.
+// RunVodafoneInvoice fetches and sends Vodafone's invoices.
 func RunVodafoneInvoice(cfg *config.Config) error {
 	return Checked(cfg, "vodafone-invoice", time.Now(), logins.WithLogin(cfg, "vodafone", func() error { return vodafone.Run(VodafoneConfig(cfg)) }))
 }
@@ -313,7 +313,7 @@ func AmazonProfile(cfg *config.Config) string {
 	return filepath.Join(cfg.Dir, amazonBrowser)
 }
 
-// amazonConfig is the amazon-invoice module's configuration, from the whole: its browser profile
+// AmazonConfig is the amazon-invoice module's configuration, from the whole: its browser profile
 // kept beside the configuration, to stay logged in.
 func AmazonConfig(cfg *config.Config) amazon.Config {
 	profile := AmazonProfile(cfg)
@@ -327,12 +327,12 @@ func AmazonConfig(cfg *config.Config) amazon.Config {
 	return c
 }
 
-// runAmazonInvoice fetches and sends the invoices of last month's Amazon orders.
+// RunAmazonInvoice fetches and sends the invoices of last month's Amazon orders.
 func RunAmazonInvoice(cfg *config.Config) error {
 	return Checked(cfg, "amazon-invoice", amazon.FetchedMonth(time.Now()), logins.WithLogin(cfg, "amazon", func() error { return amazon.Run(AmazonConfig(cfg)) }))
 }
 
-// harvestConfig is the harvest-invoice module's configuration, from the whole.
+// HarvestConfig is the harvest-invoice module's configuration, from the whole.
 func HarvestConfig(cfg *config.Config) harvest.Config {
 	hc := harvestConfig(cfg)
 	// The client chosen on Kunden: its name, position, article number and reference.
@@ -374,7 +374,7 @@ func harvestConfig(cfg *config.Config) harvest.Config {
 	}
 }
 
-// runHarvestInvoice makes the sevDesk draft for the month's hours in Harvest, and their work
+// RunHarvestInvoice makes the sevDesk draft for the month's hours in Harvest, and their work
 // log; with logOnly just the work log.
 func RunHarvestInvoice(cfg *config.Config, year int, month time.Month, logOnly bool) (*pdfdoc.Document, error) {
 	if logOnly {
@@ -412,7 +412,7 @@ func RunHarvestDraft(cfg *config.Config, year int, month time.Month) (*pdfdoc.Do
 	return doc, created, err
 }
 
-// slashMonth reads a month as the command line takes it, "11/2026"; empty is the current one.
+// SlashMonth reads a month as the command line takes it, "11/2026"; empty is the current one.
 func SlashMonth(s string) (int, time.Month, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {

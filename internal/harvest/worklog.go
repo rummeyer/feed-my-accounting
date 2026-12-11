@@ -3,15 +3,15 @@ package harvest
 import (
 	"bytes"
 	_ "embed"
-	"feed-my-accounting/internal/naming"
 	"fmt"
 	"sort"
 	"strings"
 	"time"
 
-	"feed-my-accounting/internal/pdfdoc"
-
 	"github.com/go-pdf/fpdf"
+
+	"feed-my-accounting/internal/naming"
+	"feed-my-accounting/internal/pdfdoc"
 )
 
 // logFamily is the work log's font, embedded — Liberation Sans, Helvetica's measures, SIL OFL:

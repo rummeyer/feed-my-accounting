@@ -31,7 +31,7 @@ func DefaultAdvisorText(cfg *config.Config) string {
 	return "Hallo,\n\nalle Rechnungen & Belege sind für {MM}/{YYYY} " + where + ".\n\nViele Grüße"
 }
 
-// advisorMail is the mail to the tax adviser for a month, as set, its placeholders filled in —
+// AdvisorMail is the mail to the tax adviser for a month, as set, its placeholders filled in —
 // {Signatur} the one of Settings › Company.
 func AdvisorMail(cfg *config.Config, month time.Time) email.Mail {
 	a := cfg.Advisor
@@ -85,7 +85,7 @@ func zipped(files []email.Attachment, month time.Time) (email.Attachment, error)
 	return email.Attachment{Filename: "Belege_" + month.Format("01_2006") + ".zip", Data: buf.Bytes()}, nil
 }
 
-// informAdvisor tells the tax adviser the month is booked, the receipts zipped beside it if
+// InformAdvisor tells the tax adviser the month is booked, the receipts zipped beside it if
 // asked; the zip offered for download too.
 func InformAdvisor(cfg *config.Config, month time.Time, withZip bool) ([]jobs.File, error) {
 	m := AdvisorMail(cfg, month)

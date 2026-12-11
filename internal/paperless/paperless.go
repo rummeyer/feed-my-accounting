@@ -6,8 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"feed-my-accounting/internal/jsonfile"
-	"feed-my-accounting/internal/naming"
 	"fmt"
 	"io"
 	"log"
@@ -26,7 +24,9 @@ import (
 
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/email"
+	"feed-my-accounting/internal/jsonfile"
 	"feed-my-accounting/internal/ledger"
+	"feed-my-accounting/internal/naming"
 )
 
 // The receipts mailed go to Paperless-ngx too, if switched on: by its API, with the sender as the
@@ -35,16 +35,16 @@ import (
 // in a folder beside the configuration until Paperless takes it, tried after each sending and
 // every ten minutes. Paperless refuses a file it has, so one taken twice is still one.
 
-// paperlessLog is the upload's log, "[paperless] " first, as the modules' are.
+// PaperlessLog is the upload's log, "[paperless] " first, as the modules' are.
 var PaperlessLog = log.New(os.Stderr, "[paperless] ", log.LstdFlags)
 
-// paperlessQueue is the folder beside the configuration where the receipts wait for Paperless.
+// PaperlessQueue is the folder beside the configuration where the receipts wait for Paperless.
 const PaperlessQueue = "feed-my-accounting-paperless"
 
-// paperlessMu keeps one upload of the waiting receipts at a time: a run's and the schedule's.
+// PaperlessMu keeps one upload of the waiting receipts at a time: a run's and the schedule's.
 var PaperlessMu sync.Mutex
 
-// paperlessWaiting is a receipt waiting, beside its PDF: what Paperless is told of it. Title and
+// PaperlessWaiting is a receipt waiting, beside its PDF: what Paperless is told of it. Title and
 // Created, where set, are taken as they are — a customer's invoice's — else made from the name.
 // An invoice gets the tags set for invoices, a receipt those for receipts.
 type PaperlessWaiting struct {
@@ -59,7 +59,7 @@ type PaperlessWaiting struct {
 // SHA-256 a line. One in it is not queued again — Paperless would refuse it, a failed task there.
 const paperlessUploaded = "uploaded"
 
-// queueForPaperless puts receipts in the queue, each under its file's SHA-256: the same twice is
+// QueueForPaperless puts receipts in the queue, each under its file's SHA-256: the same twice is
 // one.
 func QueueForPaperless(dir, source string, files []email.Attachment) error {
 	for _, f := range files {
@@ -76,7 +76,7 @@ func queueOneForPaperless(dir string, w PaperlessWaiting, data []byte) error {
 	return QueueKeyedForPaperless(dir, w, data, hex.EncodeToString(sum[:]))
 }
 
-// queueKeyedForPaperless is queueOneForPaperless with what tells the file from others given:
+// QueueKeyedForPaperless is queueOneForPaperless with what tells the file from others given:
 // for a part of a PDF, made anew on each run and so never twice the same bytes, the whole's
 // SHA-256 with the part's name.
 func QueueKeyedForPaperless(dir string, w PaperlessWaiting, data []byte, id string) error {
@@ -97,7 +97,7 @@ func QueueKeyedForPaperless(dir string, w PaperlessWaiting, data []byte, id stri
 	return jsonfile.Write(filepath.Join(queue, id+".json"), w)
 }
 
-// dropFromPaperless takes a receipt out of the queue by its SHA-256, if it still waits there;
+// DropFromPaperless takes a receipt out of the queue by its SHA-256, if it still waits there;
 // whether it did. One Paperless took already is its to delete.
 func DropFromPaperless(dir, hash string) bool {
 	if dir == "" || hash == "" {
@@ -147,7 +147,7 @@ func writeDeletions(queue string, names []string) error {
 	return os.WriteFile(path, []byte(strings.Join(names, "\n")+"\n"), 0o600)
 }
 
-// queuePaperlessDelete notes a receipt to delete from Paperless by its file name.
+// QueuePaperlessDelete notes a receipt to delete from Paperless by its file name.
 func QueuePaperlessDelete(dir, name string) error {
 	PaperlessMu.Lock()
 	defer PaperlessMu.Unlock()
@@ -159,7 +159,7 @@ func QueuePaperlessDelete(dir, name string) error {
 	return writeDeletions(queue, append(names, name))
 }
 
-// unqueuePaperlessDelete takes a receipt off the list: deleted, or no longer marked private.
+// UnqueuePaperlessDelete takes a receipt off the list: deleted, or no longer marked private.
 func UnqueuePaperlessDelete(queue, name string) {
 	names := slices.DeleteFunc(paperlessDeletions(queue), func(n string) bool { return n == name })
 	if err := writeDeletions(queue, names); err != nil {
@@ -188,7 +188,7 @@ func (p *paperless) deleteByName(name string) (int, error) {
 // paperlessUnreachable is Paperless not answering: the NAS off, as a rule. The receipts wait.
 var paperlessUnreachable = errors.New("Paperless not reachable")
 
-// flushPaperless uploads the receipts waiting, oldest first, each taken out of the queue once
+// FlushPaperless uploads the receipts waiting, oldest first, each taken out of the queue once
 // Paperless has it. Paperless not answering stops it quietly: they wait for the next try.
 func FlushPaperless(cfg *config.Config) {
 	pc := cfg.Paperless

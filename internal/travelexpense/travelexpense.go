@@ -6,7 +6,6 @@ package travelexpense
 
 import (
 	"errors"
-	"feed-my-accounting/internal/naming"
 	"fmt"
 	"io"
 	"log"
@@ -14,9 +13,6 @@ import (
 	"os"
 	"strings"
 	"time"
-
-	"feed-my-accounting/internal/email"
-	"feed-my-accounting/internal/pdfdoc"
 
 	"github.com/rickar/cal/v2"
 	"github.com/rickar/cal/v2/ar"
@@ -55,6 +51,10 @@ import (
 	"github.com/rickar/cal/v2/ua"
 	"github.com/rickar/cal/v2/us"
 	"github.com/rickar/cal/v2/za"
+
+	"feed-my-accounting/internal/email"
+	"feed-my-accounting/internal/naming"
+	"feed-my-accounting/internal/pdfdoc"
 )
 
 var logger = log.New(os.Stderr, "[travel-expense] ", log.LstdFlags)

@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
-	"feed-my-accounting/internal/naming"
 	"fmt"
 	"io"
 	"log"
@@ -16,11 +15,12 @@ import (
 	"strings"
 	"time"
 
-	"feed-my-accounting/internal/browser"
-	"feed-my-accounting/internal/email"
-
 	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
+
+	"feed-my-accounting/internal/browser"
+	"feed-my-accounting/internal/email"
+	"feed-my-accounting/internal/naming"
 )
 
 var logger = log.New(os.Stderr, "[vodafone-invoice] ", log.LstdFlags)

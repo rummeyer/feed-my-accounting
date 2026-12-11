@@ -3,7 +3,6 @@ package archive
 import (
 	"context"
 	"errors"
-	"feed-my-accounting/internal/naming"
 	"fmt"
 	"os/exec"
 	"strconv"
@@ -12,6 +11,7 @@ import (
 
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/ledger"
+	"feed-my-accounting/internal/naming"
 )
 
 // Invoices is what the storage says of the invoices written: the highest number, and where the

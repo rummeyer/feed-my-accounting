@@ -4,9 +4,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"feed-my-accounting/internal/config"
-
 	"golang.org/x/crypto/bcrypt"
+
+	"feed-my-accounting/internal/config"
 )
 
 // A new password from the terminal: for an employee known, 8 characters at least, kept hashed.

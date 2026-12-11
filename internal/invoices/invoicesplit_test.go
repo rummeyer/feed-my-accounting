@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"feed-my-accounting/internal/email"
-	mailreceipts "feed-my-accounting/internal/mailreceipts"
-
 	"github.com/go-pdf/fpdf"
 	"github.com/pdfcpu/pdfcpu/pkg/api"
+
+	"feed-my-accounting/internal/email"
+	"feed-my-accounting/internal/mailreceipts"
 )
 
 // combinedPDF is an invoice as sevDesk sends it since 0203: the invoice's page, its work log's

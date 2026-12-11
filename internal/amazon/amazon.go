@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"feed-my-accounting/internal/naming"
 	"fmt"
 	"io"
 	"log"
@@ -17,14 +16,15 @@ import (
 	"strings"
 	"time"
 
-	"feed-my-accounting/internal/browser"
-	"feed-my-accounting/internal/email"
-
 	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
+
+	"feed-my-accounting/internal/browser"
+	"feed-my-accounting/internal/email"
+	"feed-my-accounting/internal/naming"
 )
 
 var logger = log.New(os.Stderr, "[amazon-invoice] ", log.LstdFlags)

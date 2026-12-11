@@ -2,23 +2,21 @@ package jobs
 
 import (
 	"errors"
-	"feed-my-accounting/internal/harvest"
-
-	"feed-my-accounting/internal/billing"
-	"feed-my-accounting/internal/naming"
-	"feed-my-accounting/internal/notify"
-	"os"
-
 	"fmt"
 	"log"
+	"os"
 	"strconv"
 	"strings"
 	"time"
 
+	"feed-my-accounting/internal/billing"
 	"feed-my-accounting/internal/config"
+	"feed-my-accounting/internal/harvest"
 	"feed-my-accounting/internal/invoices"
 	"feed-my-accounting/internal/ledger"
 	"feed-my-accounting/internal/modules"
+	"feed-my-accounting/internal/naming"
+	"feed-my-accounting/internal/notify"
 	"feed-my-accounting/internal/pdfdoc"
 	"feed-my-accounting/internal/sevdesk"
 )
@@ -65,7 +63,7 @@ var cronShorthands = map[string]string{
 	"@weekly": "0 0 * * 0", "@daily": "0 0 * * *", "@midnight": "0 0 * * *", "@hourly": "0 * * * *",
 }
 
-// parseCron reads "m h dom mon dow" with *, numbers, ranges a-b, lists a,b and steps */n or a-b/n,
+// ParseCron reads "m h dom mon dow" with *, numbers, ranges a-b, lists a,b and steps */n or a-b/n,
 // and the Quartz forms above.
 func ParseCron(expr string) (*cronSpec, error) {
 	if long, ok := cronShorthands[strings.ToLower(strings.TrimSpace(expr))]; ok {
@@ -203,7 +201,7 @@ func parseCronField(field string, min, max int, names []string, set *[64]bool) e
 	return nil
 }
 
-// matches says whether the spec fires in t's minute.
+// Matches says whether the spec fires in t's minute.
 func (c *cronSpec) Matches(t time.Time) bool {
 	if !c.minute[t.Minute()] || !c.hour[t.Hour()] || !c.month[int(t.Month())] {
 		return false
@@ -288,7 +286,7 @@ func (c *cronSpec) isWorkday(date time.Time) bool {
 	return date.Weekday() != time.Saturday && date.Weekday() != time.Sunday
 }
 
-// scheduleSpec is the expression as the schedule runs it: its W and LW skipping public holidays,
+// ScheduleSpec is the expression as the schedule runs it: its W and LW skipping public holidays,
 // the blocked days and, when off, the Christmas week, as the Reisekosten have them.
 func ScheduleSpec(cfg *config.Config, expr string) (*cronSpec, error) {
 	spec, err := ParseCron(expr)
@@ -396,7 +394,7 @@ func draftInvoice(cfg *config.Config, now time.Time) ([]File, error) {
 	return []File{{Name: naming.WorkLog(int(now.Month()), now.Year(), ""), Size: len(data), Data: data}}, nil
 }
 
-// withFile is a run's document as the file it offers for download, if it made one.
+// WithFile is a run's document as the file it offers for download, if it made one.
 func WithFile(doc *pdfdoc.Document, err error) ([]File, error) {
 	if doc == nil {
 		return nil, err
@@ -437,7 +435,7 @@ var errModuleOff = errors.New("switched off (Einstellungen › Funktionen)")
 
 var errAPIOnly = errors.New("only with sevDesk (API) (Einstellungen › Buchhaltung)")
 
-// runTimes are the next n times after from that the job runs on spec.
+// RunTimes are the next n times after from that the job runs on spec.
 func RunTimes(cfg *config.Config, job string, spec *cronSpec, from time.Time, n int) []time.Time {
 	var out []time.Time
 	for t := from; len(out) < n; {
@@ -449,7 +447,7 @@ func RunTimes(cfg *config.Config, job string, spec *cronSpec, from time.Time, n 
 	return out
 }
 
-// nextRun is the schedule's next run after now: its job and when; nil if nothing is scheduled.
+// NextRun is the schedule's next run after now: its job and when; nil if nothing is scheduled.
 func NextRun(cfg *config.Config, now time.Time) map[string]string {
 	var job string
 	var at time.Time

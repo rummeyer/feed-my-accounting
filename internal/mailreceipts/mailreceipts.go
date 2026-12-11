@@ -4,7 +4,6 @@
 package mailreceipts
 
 import (
-	"feed-my-accounting/internal/naming"
 	"fmt"
 	"io"
 	"log"
@@ -14,6 +13,7 @@ import (
 	"time"
 
 	"feed-my-accounting/internal/email"
+	"feed-my-accounting/internal/naming"
 )
 
 var logger = log.New(os.Stderr, "[mail-receipts] ", log.LstdFlags)

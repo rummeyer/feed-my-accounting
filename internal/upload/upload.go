@@ -14,14 +14,14 @@ import (
 	"sync"
 	"time"
 
+	"github.com/go-pdf/fpdf"
+
 	"feed-my-accounting/internal/archive"
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/email"
 	"feed-my-accounting/internal/ledger"
 	"feed-my-accounting/internal/mailreceipts"
 	"feed-my-accounting/internal/pdfdoc"
-
-	"github.com/go-pdf/fpdf"
 )
 
 // MaxSize is the largest file taken.

@@ -1,7 +1,6 @@
 package ledger
 
 import (
-	"feed-my-accounting/internal/naming"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -9,6 +8,7 @@ import (
 
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/email"
+	"feed-my-accounting/internal/naming"
 )
 
 // A receipt downloaded and booked by hand — an Amazon invoice fetched while there was time — is
@@ -20,7 +20,7 @@ import (
 // filedByName are the sources whose receipts' names tell them apart.
 var filedByName = map[string]bool{"Apple": true, "Vodafone": true, "Reisekosten": true}
 
-// filedLedger is the ledger, and beyond it the storage's receipts of the months asked about,
+// FiledLedger is the ledger, and beyond it the storage's receipts of the months asked about,
 // fetched once per run.
 type FiledLedger struct {
 	*Ledger

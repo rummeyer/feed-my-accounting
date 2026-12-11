@@ -50,7 +50,7 @@ func closingSources(cfg *config.Config) [][2]string {
 	return out
 }
 
-// closing is a month's books, source by source; last are the latest runs by job.
+// Closing is a month's books, source by source; last are the latest runs by job.
 func Closing(cfg *config.Config, d ledger.LedgerData, month time.Time, last map[string]jobs.Job, now time.Time) []closingRow {
 	key := month.Format("2006-01")
 	scheduled := map[string]bool{}
@@ -128,7 +128,7 @@ func sentFor(d ledger.LedgerData, source, key string) bool {
 	return slices.ContainsFunc(d.Docs, func(doc ledger.SentDoc) bool { return doc.Source == source && doc.Month == key })
 }
 
-// closingState is a month's state at a glance: "done" when nothing is open and the invoice is
+// ClosingState is a month's state at a glance: "done" when nothing is open and the invoice is
 // drafted in sevDesk; "none" while nothing has happened for it yet — nothing sent, nothing looked
 // at; else "progress".
 func ClosingState(rows []closingRow) string {
@@ -151,7 +151,7 @@ func ClosingState(rows []closingRow) string {
 	return "progress"
 }
 
-// remindClosing tells of the sources a month is still waiting for, if any.
+// RemindClosing tells of the sources a month is still waiting for, if any.
 func RemindClosing(cfg *config.Config, rows []closingRow, month time.Time) {
 	var open []string
 	for _, r := range rows {

@@ -6,7 +6,6 @@ import (
 	"embed"
 	"encoding/json"
 	"errors"
-	"feed-my-accounting/internal/jsonfile"
 	"fmt"
 	"image"
 	_ "image/jpeg" // logos
@@ -27,17 +26,18 @@ import (
 	"syscall"
 	"time"
 
-	amazon "feed-my-accounting/internal/amazon"
-	apple "feed-my-accounting/internal/apple"
+	"feed-my-accounting/internal/amazon"
+	"feed-my-accounting/internal/apple"
 	"feed-my-accounting/internal/archive"
 	"feed-my-accounting/internal/browser"
 	"feed-my-accounting/internal/closing"
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/datev"
 	"feed-my-accounting/internal/email"
-	harvest "feed-my-accounting/internal/harvest"
+	"feed-my-accounting/internal/harvest"
 	"feed-my-accounting/internal/invoices"
 	"feed-my-accounting/internal/jobs"
+	"feed-my-accounting/internal/jsonfile"
 	"feed-my-accounting/internal/ledger"
 	"feed-my-accounting/internal/logins"
 	"feed-my-accounting/internal/mailreceipts"
@@ -45,9 +45,9 @@ import (
 	"feed-my-accounting/internal/notify"
 	"feed-my-accounting/internal/paperless"
 	"feed-my-accounting/internal/sevdesk"
-	travelexpense "feed-my-accounting/internal/travelexpense"
+	"feed-my-accounting/internal/travelexpense"
 	receipt "feed-my-accounting/internal/upload"
-	vodafone "feed-my-accounting/internal/vodafone"
+	"feed-my-accounting/internal/vodafone"
 )
 
 //go:embed static
@@ -70,7 +70,7 @@ type server struct {
 	datev    *datev.Connection
 }
 
-// runServe starts the web interface and serves until it fails.
+// RunServe starts the web interface and serves until it fails.
 func RunServe(configPath string) error {
 	cfg, err := config.LoadConfig("", configPath)
 	if err != nil {

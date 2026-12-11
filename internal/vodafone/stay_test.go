@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"feed-my-accounting/internal/browser"
-
 	"github.com/chromedp/chromedp"
+
+	"feed-my-accounting/internal/browser"
 )
 
 // loginForm is MeinVodafone's login form as it was on 30.11.2026: "Eingeloggt bleiben" and the

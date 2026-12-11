@@ -6,7 +6,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"feed-my-accounting/internal/jsonfile"
 	"fmt"
 	"io"
 	"net/http"
@@ -18,6 +17,7 @@ import (
 	"time"
 
 	"feed-my-accounting/internal/config"
+	"feed-my-accounting/internal/jsonfile"
 )
 
 // Endpoints are DATEV's addresses for one environment: the login's, from its OpenID

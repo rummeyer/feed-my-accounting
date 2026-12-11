@@ -11,7 +11,7 @@ import (
 	"feed-my-accounting/internal/email"
 	"feed-my-accounting/internal/jobs"
 	"feed-my-accounting/internal/ledger"
-	mailreceipts "feed-my-accounting/internal/mailreceipts"
+	"feed-my-accounting/internal/mailreceipts"
 	"feed-my-accounting/internal/notify"
 )
 

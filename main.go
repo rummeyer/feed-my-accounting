@@ -17,11 +17,11 @@ import (
 	"path/filepath"
 	"strings"
 
+	"golang.org/x/term"
+
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/jobs"
 	"feed-my-accounting/internal/web"
-
-	"golang.org/x/term"
 )
 
 // setupLogging opens <exe-name>.log next to the executable and routes all

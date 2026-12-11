@@ -4,7 +4,6 @@
 package apple
 
 import (
-	"feed-my-accounting/internal/naming"
 	"fmt"
 	"io"
 	"log"
@@ -13,10 +12,11 @@ import (
 	"strings"
 	"time"
 
-	"feed-my-accounting/internal/email"
-
 	"github.com/PuerkitoBio/goquery"
 	"golang.org/x/net/html"
+
+	"feed-my-accounting/internal/email"
+	"feed-my-accounting/internal/naming"
 )
 
 var logger = log.New(os.Stderr, "[apple-invoice] ", log.LstdFlags)

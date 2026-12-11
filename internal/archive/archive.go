@@ -3,7 +3,6 @@ package archive
 import (
 	"context"
 	"errors"
-	"feed-my-accounting/internal/naming"
 	"fmt"
 	"os"
 	"os/exec"
@@ -16,10 +15,11 @@ import (
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/email"
 	"feed-my-accounting/internal/ledger"
+	"feed-my-accounting/internal/naming"
 	"feed-my-accounting/internal/paperless"
 )
 
-// belegeMail is the mail configuration the receipts go out with: none mailed twice, none filed by
+// BelegeMail is the mail configuration the receipts go out with: none mailed twice, none filed by
 // hand in the storage, and with the copy switched on, what is mailed is copied there too — and
 // with Paperless switched on, uploaded there, or waiting to be.
 func BelegeMail(cfg *config.Config) email.MailConfig {
@@ -68,7 +68,7 @@ func BelegeMail(cfg *config.Config) email.MailConfig {
 // before: 11_2026_Rechnung_RE-0203.pdf. The templates' own names: naming.IsNumbered.
 var numberedInvoice = regexp.MustCompile(`^\d{2}_\d{4}_Rechnung_[A-Za-z-]*\d[A-Za-z0-9-]*(_WorkLog)?\.pdf$`)
 
-// archiveInvoice copies an invoice, or its work log, named after its number to the storage's
+// ArchiveInvoice copies an invoice, or its work log, named after its number to the storage's
 // folder for the invoices, once: one of its name there already — the one put there by hand, or
 // of a run before — is left as it is, as the one attached to the draft in sevDesk is. Without a
 // number, or without that folder set, nothing.

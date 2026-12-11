@@ -22,21 +22,21 @@ import (
 	"io"
 	"log"
 
-	amazon "feed-my-accounting/internal/amazon"
-	apple "feed-my-accounting/internal/apple"
+	"feed-my-accounting/internal/amazon"
+	"feed-my-accounting/internal/apple"
 	"feed-my-accounting/internal/billing"
 	"feed-my-accounting/internal/email"
-	harvest "feed-my-accounting/internal/harvest"
+	"feed-my-accounting/internal/harvest"
 	"feed-my-accounting/internal/invoices"
 	"feed-my-accounting/internal/ledger"
-	mailreceipts "feed-my-accounting/internal/mailreceipts"
+	"feed-my-accounting/internal/mailreceipts"
 	"feed-my-accounting/internal/paperless"
 	"feed-my-accounting/internal/sevdesk"
-	travelexpense "feed-my-accounting/internal/travelexpense"
-	vodafone "feed-my-accounting/internal/vodafone"
+	"feed-my-accounting/internal/travelexpense"
+	"feed-my-accounting/internal/vodafone"
 )
 
-// setModuleLogs routes every module's log output to w.
+// SetModuleLogs routes every module's log output to w.
 func SetModuleLogs(w io.Writer) {
 	amazon.SetLogOutput(w)
 	apple.SetLogOutput(w)

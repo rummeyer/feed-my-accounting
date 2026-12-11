@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The customer invoices' log is `[invoice-mails]`**, after its job as all others, not
+  `[rechnungen]`.
+
 ## [2.4.1] - 2026-12-11
 
 ### Fixed

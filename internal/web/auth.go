@@ -9,7 +9,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"feed-my-accounting/internal/jsonfile"
 	"fmt"
 	"net"
 	"net/http"
@@ -22,6 +21,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"feed-my-accounting/internal/config"
+	"feed-my-accounting/internal/jsonfile"
 )
 
 // Logging in: as an employee. From the home network by choosing the name, no password asked;

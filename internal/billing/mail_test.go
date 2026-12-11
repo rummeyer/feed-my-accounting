@@ -17,11 +17,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pdfcpu/pdfcpu/pkg/api"
+
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/einvoice"
 	"feed-my-accounting/internal/harvest"
-
-	"github.com/pdfcpu/pdfcpu/pkg/api"
 )
 
 // fakeSMTP takes mails as a server without TLS or login would, each one's recipients and data
