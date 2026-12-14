@@ -3875,6 +3875,8 @@ function renderTaskList(cfg) {
 loadOverview();
 showTab();
 setInterval(loadOverview, 10_000);
+// Started: lang.js need not load the page anew.
+window.fmaStarted = true;
 
 // ── The invoice written here (DATEV) ────────────────────────────────────────
 

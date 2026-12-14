@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-14
+
+### Fixed
+
+- **Empty page after a login**: the page's script not come — the server restarting on an update,
+  say — the page loads anew after two seconds instead of staying empty (three times a minute at
+  most).
+
 ## [2.6.0] - 2026-12-11
 
 ### Added
