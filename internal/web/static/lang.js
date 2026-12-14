@@ -30,3 +30,15 @@
     }
   });
 })();
+
+// The page's script not come — the server restarting on an update, say: loaded anew after two
+// seconds, rather than left empty; three times at most a minute, so a script that fails for good
+// is not loaded on and on.
+window.addEventListener('load', () => {
+  if (!document.querySelector('script[src="app.js"]') || window.fmaStarted) return;
+  let tries = [];
+  try { tries = JSON.parse(sessionStorage.getItem('fma-reload') || '[]').filter((t) => Date.now() - t < 60_000); } catch { /* none kept */ }
+  if (tries.length >= 3) return;
+  try { sessionStorage.setItem('fma-reload', JSON.stringify([...tries, Date.now()])); } catch { /* not kept then */ }
+  setTimeout(() => location.reload(), 2000);
+});
