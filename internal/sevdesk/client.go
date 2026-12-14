@@ -24,6 +24,8 @@ type Client struct {
 	HTTP  *http.Client
 
 	version string // the bookkeeping system, once asked: see Version
+	chart   string // the chart of accounts, "skr03" or "skr04", once asked: see Chart
+	system  string // its accounting system's id, as AccountingSystemNumbers name it
 }
 
 // New is a client for the token.

@@ -51,36 +51,75 @@ func (c *Client) Account(number string, rate int, rule string) (Account, error) 
 	return account, nil
 }
 
-// Category is the category (accounting type) of a 1.0 account with that SKR04 number, or that
-// name. Several may be meant — 6805 is both Festnetz and Mobil, and a category sevDesk made on
-// booking without a receipt has the name of one with a number but no number — so it is the one
-// booked on most so far. A booking account made in sevDesk — Körperschaftsteuer on 7600, say —
-// carries its number not itself but in an AccountingSystemNumber of SKR04's: found by that.
+// Chart is the account's chart of accounts, "skr03" or "skr04", and the id of its accounting
+// system, asked once. One sevDesk does not name is taken as SKR04, its default.
+func (c *Client) Chart() (chart, system string, err error) {
+	if c.chart != "" {
+		return c.chart, c.system, nil
+	}
+	var clients []struct {
+		ChartOfAccounts  string `json:"chartOfAccounts"`
+		AccountingSystem struct {
+			ID json.Number `json:"id"`
+		} `json:"accountingSystem"`
+	}
+	if err := c.call(http.MethodGet, "/SevClient", nil, nil, "", &clients); err != nil {
+		return "", "", err
+	}
+	c.chart, c.system = "skr04", skr04System
+	if len(clients) > 0 {
+		if strings.EqualFold(clients[0].ChartOfAccounts, "skr03") {
+			c.chart, c.system = "skr03", skr03System
+		}
+		if id := clients[0].AccountingSystem.ID.String(); id != "" {
+			c.system = id
+		}
+	}
+	return c.chart, c.system, nil
+}
+
+// Category is the category (accounting type) of a 1.0 account with that number in its chart of
+// accounts — SKR03 or SKR04, see Chart — or that name. Several may be meant — 6805 is both
+// Festnetz and Mobil, and a category sevDesk made on booking without a receipt has the name of
+// one with a number but no number — so it is the one booked on most so far. A booking account
+// made in sevDesk — Körperschaftsteuer on 7600, say — carries its number not itself but in an
+// AccountingSystemNumber of its chart's system: found by that.
 func (c *Client) Category(number string) (Account, error) {
 	var types []struct {
 		ID     json.Number `json:"id"`
 		Name   string      `json:"name"`
+		Skr03  string      `json:"skr03"`
 		Skr04  string      `json:"skr04"`
 		Active json.Number `json:"active"`
+	}
+	chart, system, err := c.Chart()
+	if err != nil {
+		return Account{}, err
 	}
 	if err := c.call(http.MethodGet, "/AccountingType", url.Values{"limit": {"5000"}}, nil, "", &types); err != nil {
 		return Account{}, err
 	}
 	number = strings.TrimSpace(number)
 	names := map[string]bool{strings.ToLower(number): true}
-	own, err := c.ownAccounts(number)
+	own, err := c.ownAccounts(number, system)
 	if err != nil {
 		return Account{}, err
 	}
+	numbered := func(skr03, skr04 string) bool {
+		if chart == "skr03" {
+			return skr03 == number
+		}
+		return skr04 == number
+	}
 	for _, t := range types {
-		if (t.Skr04 == number || own[t.ID.String()]) && t.Active != "0" {
+		if (numbered(t.Skr03, t.Skr04) || own[t.ID.String()]) && t.Active != "0" {
 			names[strings.ToLower(t.Name)] = true
 		}
 	}
 	var best Account
 	most := -1
 	for _, t := range types {
-		if t.Skr04 != number && !own[t.ID.String()] && !names[strings.ToLower(t.Name)] || t.Active == "0" {
+		if !numbered(t.Skr03, t.Skr04) && !own[t.ID.String()] && !names[strings.ToLower(t.Name)] || t.Active == "0" {
 			continue
 		}
 		var used struct {
@@ -100,12 +139,16 @@ func (c *Client) Category(number string) (Account, error) {
 	return best, nil
 }
 
-// skr04System is sevDesk's accounting system SKR04, as its AccountingSystemNumbers name it.
-const skr04System = "2"
+// sevDesk's accounting systems SKR03 and SKR04, as its AccountingSystemNumbers name them.
+const (
+	skr03System = "1"
+	skr04System = "2"
+)
 
-// ownAccounts are the categories, by id, that carry number in SKR04 by an AccountingSystemNumber:
-// the booking accounts made in sevDesk, whose number is not in the category itself.
-func (c *Client) ownAccounts(number string) (map[string]bool, error) {
+// ownAccounts are the categories, by id, that carry number in the accounting system by an
+// AccountingSystemNumber: the booking accounts made in sevDesk, whose number is not in the
+// category itself.
+func (c *Client) ownAccounts(number, system string) (map[string]bool, error) {
 	var nums []struct {
 		Number         string `json:"number"`
 		AccountingType struct {
@@ -120,7 +163,7 @@ func (c *Client) ownAccounts(number string) (map[string]bool, error) {
 	}
 	own := map[string]bool{}
 	for _, n := range nums {
-		if n.Number == number && n.AccountingSystem.ID.String() == skr04System {
+		if n.Number == number && n.AccountingSystem.ID.String() == system {
 			own[n.AccountingType.ID.String()] = true
 		}
 	}

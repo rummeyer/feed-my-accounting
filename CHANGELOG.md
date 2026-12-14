@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **SKR03 as well as SKR04**: on sevDesk's bookkeeping 1.0 a booking account's number is looked
+  up in the chart sevDesk names for the account — SKR03 or SKR04 —, no longer in SKR04's alone;
+  the usual recurring-booking rules come for either; README and site name both.
+
 ## [2.6.0] - 2026-12-11
 
 ### Added

@@ -461,18 +461,19 @@ given it there.
 The travel expenses need no reading: made here, their totals are known — each PDF is a voucher
 at 0 %, its number and day as the PDF has them.
 
-**Where the booking accounts are set** — the account's number as the books keep it (SKR04 below),
-or on sevDesk's bookkeeping 1.0 a category's name; a field left empty, that source's receipts
+**Where the booking accounts are set** — the account's number as the books keep it, in SKR03 or
+SKR04 alike (on sevDesk's bookkeeping 1.0 the chart sevDesk names for the account), or on 1.0 a
+category's name; a field left empty, that source's receipts
 are mailed to the Autobox as before:
 
-| Source | Where | Field | SKR04, say |
-|---|---|---|---|
-| Vodafone | *Receipts › Vodafone settings* | Booking account mobile / cable | 6805 / 6810 |
-| Apple | *Receipts › Apple settings* | Booking account | 6837 |
-| Amazon | *Receipts › Amazon settings* | Booking account | 6815 |
-| Further senders | *Receipts › Others*, per rule | Account | 6810 Strato, 6827 tax adviser |
-| Travel expenses | *Travel expenses › Settings* | Booking account mileage / meals / overnight | 6668 / 6664 / 6660 |
-| Recurring bookings | *Receipts › Recurring bookings*, per rule | Account | 3820 VAT, 3730 wage tax |
+| Source | Where | Field | SKR03, say | SKR04, say |
+|---|---|---|---|---|
+| Vodafone | *Receipts › Vodafone settings* | Booking account mobile / cable | 4920 / 4925 | 6805 / 6810 |
+| Apple | *Receipts › Apple settings* | Booking account | 4964 | 6837 |
+| Amazon | *Receipts › Amazon settings* | Booking account | 4930 | 6815 |
+| Further senders | *Receipts › Others*, per rule | Account | 4925 Strato, 4957 tax adviser | 6810 Strato, 6827 tax adviser |
+| Travel expenses | *Travel expenses › Settings* | Booking account mileage / meals / overnight | 4668 / 4664 / 4666 | 6668 / 6664 / 6660 |
+| Recurring bookings | *Receipts › Recurring bookings*, per rule | Account | 1780 VAT, 1741 wage tax | 3820 VAT, 3730 wage tax |
 
 <p align="center"><img src="docs/accounts.png" alt="The Vodafone card with sevDesk's API: Send to sevDesk, booked as vouchers; beneath, Vodafone settings opened — user, password, and the booking accounts mobile 6805 and cable 6810" width="760"></p>
 
@@ -506,7 +507,7 @@ or purpose has one of a rule's words gets a voucher without PDF on the rule's ac
 numbered by the day booked (`20261116-1`), its text the rule's name and the period read from the
 purpose (*LSt 10/2026*, *KSt Q3/2026*), due — sevDesk's *Fälligkeit* — the day the bank paid it,
 and is paid by the transaction. The first rule that fits
-applies — drag a rule by its grip (⠿) to move it, or use the arrow keys on it; a transaction no rule fits is left alone. *Add the usual rules (SKR04)* fills in the
+applies — drag a rule by its grip (⠿) to move it, or use the arrow keys on it; a transaction no rule fits is left alone. *Add the usual rules (SKR03)* or *(SKR04)* fills in the
 common ones.
 
 <p align="center"><img src="docs/recurring.png" alt="Recurring bookings on the Receipts card: what it does, Book now, and the rules — USt on UMS.ST to 3820, LSt on LOHNST to 3730, KSt, KapESt, GewSt, SV and Gehalt, each with a grip to move it, its words and booking account" width="760"></p>

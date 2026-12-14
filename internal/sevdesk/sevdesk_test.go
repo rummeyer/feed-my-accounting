@@ -78,6 +78,7 @@ type fakeSevdesk struct {
 	uploaded string
 	saved    string
 	legacy   bool // on bookkeeping system 1.0
+	skr03    bool // its chart of accounts SKR03, not SKR04
 	// The bank's: its transactions as sevDesk sends them, the vouchers paid by one — "5 by 77"
 	// — and deleted, and whether paying fails.
 	transactions string
@@ -108,10 +109,16 @@ func (f *fakeSevdesk) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			version = "1.0"
 		}
 		_, _ = io.WriteString(w, `{"objects":{"version":"`+version+`"}}`)
+	case r.Method == http.MethodGet && r.URL.Path == "/SevClient":
+		chart, system := "skr04", "2"
+		if f.skr03 {
+			chart, system = "skr03", "1"
+		}
+		_, _ = io.WriteString(w, `{"objects":[{"id":"1","chartOfAccounts":"`+chart+`","accountingSystem":{"id":"`+system+`","objectName":"AccountingSystem"}}]}`)
 	case r.Method == http.MethodGet && r.URL.Path == "/AccountingType":
-		_, _ = io.WriteString(w, `{"objects":[{"id":"88","name":"Festnetz","skr04":"6805","active":"1"},{"id":"90","name":"Mobil","skr04":"6805","active":"1"},
-			{"id":"91","name":"Alt","skr04":"6805","active":"0"},{"id":"72","name":"Bürobedarf","skr04":"6815","active":"1"},
-			{"id":"25230","name":"Verbindlichkeiten aus Lohn- und Kirchensteuer","skr04":"3730","active":"1"},
+		_, _ = io.WriteString(w, `{"objects":[{"id":"88","name":"Festnetz","skr03":"4920","skr04":"6805","active":"1"},{"id":"90","name":"Mobil","skr03":"4920","skr04":"6805","active":"1"},
+			{"id":"91","name":"Alt","skr03":"4920","skr04":"6805","active":"0"},{"id":"72","name":"Bürobedarf","skr03":"4930","skr04":"6815","active":"1"},
+			{"id":"25230","name":"Verbindlichkeiten aus Lohn- und Kirchensteuer","skr03":"1741","skr04":"3730","active":"1"},
 			{"id":"1164580","name":"Verbindlichkeiten aus Lohn- und Kirchensteuer","skr04":null,"active":"1"},
 			{"id":"1185022","name":"Körperschaftsteuer","skr04":null,"active":"1"},
 			{"id":"25234","name":"Reisekosten Verpflegungsmehraufwand Arbeitnehmer","skr04":"6664","active":"1"}]}`)
@@ -119,7 +126,8 @@ func (f *fakeSevdesk) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		// A booking account made in sevDesk: its number here, SKR04's system 2 — the other
 		// systems' the same number for something else.
 		nums := map[string]string{"7600": `[{"number":"7600","accountingType":{"id":"72"},"accountingSystem":{"id":"3"}},
-			{"number":"7600","accountingType":{"id":"1185022"},"accountingSystem":{"id":"2"}}]`}[r.URL.Query().Get("number")]
+			{"number":"7600","accountingType":{"id":"1185022"},"accountingSystem":{"id":"2"}}]`,
+			"2200": `[{"number":"2200","accountingType":{"id":"1185022"},"accountingSystem":{"id":"1"}}]`}[r.URL.Query().Get("number")]
 		if nums == "" {
 			nums = "[]"
 		}
@@ -367,6 +375,20 @@ func TestCategoryByName(t *testing.T) {
 	}
 	if _, err := client.Category("7601"); err == nil {
 		t.Error("7601: found")
+	}
+	// On SKR03 the same categories by SKR03's numbers, and SKR04's not.
+	server3 := httptest.NewServer(&fakeSevdesk{legacy: true, skr03: true})
+	defer server3.Close()
+	client = &Client{Token: "secret-token", Base: server3.URL, HTTP: server3.Client()}
+	for number, want := range map[string]string{"2200": "1185022", "4920": "90", "1741": "1164580"} {
+		if a, err := client.Category(number); err != nil || a.Category != want {
+			t.Errorf("SKR03 %s: %+v %v", number, a, err)
+		}
+	}
+	for _, number := range []string{"7600", "6805"} {
+		if a, err := client.Category(number); err == nil {
+			t.Errorf("SKR03 %s: found %+v", number, a)
+		}
 	}
 }
 

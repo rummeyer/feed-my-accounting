@@ -2674,14 +2674,15 @@ function renderRules(cfg) {
  * the words in payee or purpose, and the booking account — its number, or a category's name.
  * Empty, the usual ones offered. Saved with the button at the bottom.
  */
+// The usual rules, with their accounts in SKR03 and SKR04: the number is all a rule keeps.
 const BANK_DEFAULTS = [
-  { Name: 'USt', Match: 'UMS.ST', Account: '3820' },
-  { Name: 'LSt', Match: 'LOHNST', Account: '3730' },
-  { Name: 'KSt', Match: 'KOERPST', Account: '7600' },
-  { Name: 'KapESt', Match: 'SKAPST', Account: '7630' },
-  { Name: 'GewSt', Match: 'Gewerbesteuer, GewSt', Account: '7610' },
-  { Name: 'SV', Match: 'Knappschaft, Rentenversicherung, Krankenkasse', Account: '3759' },
-  { Name: 'Gehalt', Match: 'Gehalt', Account: '3720' },
+  { Name: 'USt', Match: 'UMS.ST', SKR03: '1780', SKR04: '3820' },
+  { Name: 'LSt', Match: 'LOHNST', SKR03: '1741', SKR04: '3730' },
+  { Name: 'KSt', Match: 'KOERPST', SKR03: '2200', SKR04: '7600' },
+  { Name: 'KapESt', Match: 'SKAPST', SKR03: '2213', SKR04: '7630' },
+  { Name: 'GewSt', Match: 'Gewerbesteuer, GewSt', SKR03: '4320', SKR04: '7610' },
+  { Name: 'SV', Match: 'Knappschaft, Rentenversicherung, Krankenkasse', SKR03: '1759', SKR04: '3759' },
+  { Name: 'Gehalt', Match: 'Gehalt', SKR03: '1740', SKR04: '3720' },
 ];
 function renderBankRules(cfg) {
   cfg.Accounting ??= {};
@@ -2720,7 +2721,10 @@ function renderBankRules(cfg) {
     rules.length ? list : el('p', 'muted', T('Noch keine Regel.', 'No rule yet.')),
     el('div', 'actions',
       button(T('Regel hinzufügen', 'Add rule'), '', () => { rules.push({ Name: '', Match: '', Account: '' }); changed(); }),
-      rules.length ? null : button(T('Übliche Regeln eintragen (SKR04)', 'Add the usual rules (SKR04)'), '', () => { rules.push(...BANK_DEFAULTS.map((r) => ({ ...r }))); changed(); })));
+      ...(rules.length ? [] : ['SKR03', 'SKR04'].map((chart) => button(T(`Übliche Regeln eintragen (${chart})`, `Add the usual rules (${chart})`), '', () => {
+        rules.push(...BANK_DEFAULTS.map((r) => ({ Name: r.Name, Match: r.Match, Account: r[chart] })));
+        changed();
+      })))));
 }
 
 /**

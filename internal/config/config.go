@@ -170,12 +170,12 @@ type AccountingConfig struct {
 // mailed to the Autobox as before.
 type SevdeskAPIConfig struct {
 	Token          string `yaml:"token,omitempty"`
-	VodafoneMobile string `yaml:"vodafoneMobile,omitempty"` // Vodafone's mobile invoices: 6805 Mobilfunk in SKR04, say
+	VodafoneMobile string `yaml:"vodafoneMobile,omitempty"` // Vodafone's mobile invoices: 6805 in SKR04, 4920 in SKR03, say
 	VodafoneCable  string `yaml:"vodafoneCable,omitempty"`  // Vodafone's cable invoices: internet and landline
-	Apple          string `yaml:"apple,omitempty"`          // Apple's invoices: 6837 Software in SKR04, say
+	Apple          string `yaml:"apple,omitempty"`          // Apple's invoices: 6837 in SKR04, 4964 in SKR03, say
 	Amazon         string `yaml:"amazon,omitempty"`         // Amazon Business's, if one account fits them all
 	// The travel expenses made here, filed with their totals as they are known, not read:
-	// 6668, 6664 and 6660 in SKR04 for an employee's, say.
+	// 6668, 6664 and 6660 in SKR04 (4668, 4664, 4666 in SKR03) for an employee's, say.
 	Mileage string `yaml:"mileage,omitempty"` // Kilometergelderstattung
 	Meals   string `yaml:"meals,omitempty"`   // Verpflegungsmehraufwand
 	Lodging string `yaml:"lodging,omitempty"` // Übernachtungspauschale
