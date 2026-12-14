@@ -95,6 +95,9 @@
   /* Own data */
   .split { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
   .list { list-style: none; padding: 0; margin: 0; }
+  .specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 36px; }
+  .specs h4 { margin: 18px 0 4px; font: 600 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--soft); }
+  .specs .list li { padding: 6px 0 6px 26px; font-size: 15.5px; }
   .list li { padding: 10px 0 10px 30px; border-bottom: 1px dotted var(--line); position: relative; }
   .list li::before { content: "✓"; position: absolute; left: 4px; color: var(--green); font-weight: 700; }
   pre { background: #16181d; color: #e6e6e6; padding: 20px 22px; overflow-x: auto; font: 14px/1.65 var(--mono); margin: 0; }
@@ -151,6 +154,7 @@
     <nav class="links">
       <a href="#features"><span lang="de">Funktionen</span><span lang="en">Features</span></a>
       <a href="#tour"><span lang="de">Rundgang</span><span lang="en">Tour</span></a>
+      <a href="#specs"><span lang="de">Funktionsumfang</span><span lang="en">Feature list</span></a>
       <a href="#selfhosted"><span lang="de">Selbst gehostet</span><span lang="en">Self-hosted</span></a>
       <a href="#license"><span lang="de">Lizenz</span><span lang="en">License</span></a>
       <a href="https://github.com/rummeyer/feed-my-accounting">GitHub</a>
@@ -316,6 +320,83 @@
       <h2><span lang="de">So hängt alles zusammen</span><span lang="en">How it fits together</span></h2>
       <h3 class="big"><span lang="de">Ein Programm, eine Konfiguration.</span><span lang="en">One program, one configuration.</span></h3>
       <img src="architecture.svg" width="1200" height="920" loading="lazy" alt="Quellen links, feed-my-accounting in der Mitte, Buchhaltung, Ablage und Steuerberater rechts" data-en-alt="Sources on the left, feed-my-accounting in the middle, accounting, storage and tax adviser on the right">
+    </section>
+
+    <section id="specs">
+      <h2><span lang="de">Funktionsumfang</span><span lang="en">Feature list</span></h2>
+      <h3 class="big"><span lang="de">Alles auf einen Blick.</span><span lang="en">Everything at a glance.</span></h3>
+      <div class="specs">
+        <div>
+          <h4><span lang="de">Belege</span><span lang="en">Receipts</span></h4>
+          <ul class="list">
+            <li><span lang="de">Apple-Rechnungen aus dem Postfach (IMAP)</span><span lang="en">Apple invoices from your mailbox (IMAP)</span></li>
+            <li><span lang="de">Amazon Business und MeinVodafone per Browser, Codes über eine Live-Ansicht</span><span lang="en">Amazon Business and MeinVodafone by browser, codes through a live view</span></li>
+            <li><span lang="de">Beliebige Absender per Regel, neue PDF-Absender vorgeschlagen</span><span lang="en">Any sender by a rule, new PDF senders proposed</span></li>
+            <li><span lang="de">Upload als PDF oder Foto</span><span lang="en">Upload as PDF or photo</span></li>
+            <li><span lang="de">Private Belege einmal markiert, nie gebucht</span><span lang="en">Private receipts marked once, never booked</span></li>
+            <li><span lang="de">Journal nach Inhalt: nichts geht doppelt</span><span lang="en">A ledger by content: nothing goes twice</span></li>
+          </ul>
+        </div>
+        <div>
+          <h4><span lang="de">Buchhaltung</span><span lang="en">Accounting</span></h4>
+          <ul class="list">
+            <li><span lang="de">sevDesk per Autobox oder API (Tarif Pro)</span><span lang="en">sevDesk by Autobox or API (Pro plan)</span></li>
+            <li><span lang="de">Belege gelesen und auf ihrem Buchungskonto gebucht, mit Fälligkeit</span><span lang="en">Receipts read and booked on their account, with their due day</span></li>
+            <li><span lang="de">Wiederkehrende Buchungen aus Kontoumsätzen nach Regeln, SKR04-Vorlagen</span><span lang="en">Recurring bookings from bank transactions by rules, SKR04 presets</span></li>
+            <li><span lang="de">DATEV Belege online per E-Mail</span><span lang="en">DATEV Belege online by mail</span></li>
+          </ul>
+        </div>
+        <div>
+          <h4><span lang="de">Kundenrechnung</span><span lang="en">Customer invoice</span></h4>
+          <ul class="list">
+            <li><span lang="de">ZUGFeRD/XRechnung in PDF/A-3b, geprüft mit KoSIT und veraPDF</span><span lang="en">ZUGFeRD/XRechnung in PDF/A-3b, validated with KoSIT and veraPDF</span></li>
+            <li><span lang="de">Zeitnachweis als PDF</span><span lang="en">Work log as PDF</span></li>
+            <li><span lang="de">Stunden aus Harvest oder der eingebauten Zeiterfassung</span><span lang="en">Hours from Harvest or the built-in time tracking</span></li>
+            <li><span lang="de">sevDesk-Entwürfe per API: je Kunde und Bestellnummer, eine Position je Projekt</span><span lang="en">sevDesk drafts by API: per client and order number, one line per project</span></li>
+            <li><span lang="de">Manuelle Eingabe oder Zeitnachweis-PDF einlesen</span><span lang="en">Manual entry, or a work log PDF read in</span></li>
+            <li><span lang="de">Versand per Mail, Text und Signatur mit Platzhaltern</span><span lang="en">Sent by mail, text and signature with placeholders</span></li>
+          </ul>
+        </div>
+        <div>
+          <h4><span lang="de">Zeiterfassung</span><span lang="en">Time tracking</span></h4>
+          <ul class="list">
+            <li><span lang="de">Woche für Woche, Von/Bis je Buchung</span><span lang="en">Week by week, from and to per booking</span></li>
+            <li><span lang="de">Projekte mit Tätigkeiten und Budget</span><span lang="en">Projects with tasks and budget</span></li>
+            <li><span lang="de">Budgetverlauf, Abgerechnet und Offen</span><span lang="en">Budget progress, invoiced and uninvoiced</span></li>
+            <li><span lang="de">Stunden je Tätigkeit und Mitarbeiter</span><span lang="en">Hours by task and employee</span></li>
+            <li><span lang="de">Wochen abschließen</span><span lang="en">Lock finished weeks</span></li>
+          </ul>
+        </div>
+        <div>
+          <h4><span lang="de">Reisekosten</span><span lang="en">Travel expenses</span></h4>
+          <ul class="list">
+            <li><span lang="de">Monatskalender mit Kunden, Einsätzen, Urlaub</span><span lang="en">Month calendar with clients, assignments, holidays</span></li>
+            <li><span lang="de">Kilometergeld, Verpflegungsmehraufwand, Übernachtungspauschale</span><span lang="en">Mileage, meal allowance, lodging allowance</span></li>
+            <li><span lang="de">Pauschalen nach BMF-Tabelle, auch Ausland</span><span lang="en">Rates by the BMF table, abroad too</span></li>
+            <li><span lang="de">PDFs von selbst</span><span lang="en">PDFs made for you</span></li>
+          </ul>
+        </div>
+        <div>
+          <h4><span lang="de">Ablage &amp; Abschluss</span><span lang="en">Storage &amp; closing</span></h4>
+          <ul class="list">
+            <li><span lang="de">iCloud, Nextcloud oder jedes rclone-Ziel, im Monatsordner</span><span lang="en">iCloud, Nextcloud or any rclone remote, in the month's folder</span></li>
+            <li>Paperless-ngx</li>
+            <li><span lang="de">Nachgeholt, wenn die Ablage weg war</span><span lang="en">Caught up when storage was down</span></li>
+            <li><span lang="de">Monatsabschluss je Quelle, Push per Pushover</span><span lang="en">The month's closing per source, push by Pushover</span></li>
+            <li><span lang="de">Mail an den Steuerberater, Belege als ZIP</span><span lang="en">Mail to your tax adviser, receipts as ZIP</span></li>
+          </ul>
+        </div>
+        <div>
+          <h4><span lang="de">Betrieb</span><span lang="en">Running it</span></h4>
+          <ul class="list">
+            <li><span lang="de">Zeitplan je Aufgabe: Werktage, Cron, mehrere Zeiten</span><span lang="en">A schedule per job: working days, cron, several times</span></li>
+            <li><span lang="de">Login mit 2FA, auf Wunsch nur im Heimnetz</span><span lang="en">Login with 2FA, home network only if you like</span></li>
+            <li><span lang="de">Docker für amd64 und arm64, Programm für Linux und macOS</span><span lang="en">Docker for amd64 and arm64, a program for Linux and macOS</span></li>
+            <li><span lang="de">Ein Go-Programm, eine config.yaml</span><span lang="en">One Go binary, one config.yaml</span></li>
+            <li><span lang="de">Oberfläche auf Deutsch und Englisch, hell und dunkel</span><span lang="en">Interface in German and English, light and dark</span></li>
+          </ul>
+        </div>
+      </div>
     </section>
 
     <section id="selfhosted">
