@@ -983,7 +983,7 @@ Reads a month's hours of a client from the [Harvest](https://www.getharvest.com/
 
 ### Hours from Time tracking instead of Harvest
 
-[Harvest](https://www.getharvest.com/) is a time tracking service; with no Harvest account, book
+[Harvest](https://www.getharvest.com/) is a time tracking service; without an external time tracker, book
 the hours on *Time tracking* instead: *Settings › Time tracking*, *Built in*, for all clients
 (`harvest-invoice.source: timesheet`). With *Harvest* chosen there, its API token is set beside it. The month's bookings by the current employee then make the same work log and the same invoice as
 Harvest's hours — with sevDesk one per client and order number, see [Several clients and
@@ -1092,7 +1092,7 @@ The Harvest API needs a personal access token from [id.getharvest.com/developers
 
 The work log is made before the sevDesk check, so it comes even when the draft exists already. It is named after the invoice it goes with, `10_2026_Rechnung_0202_Zeitnachweis.pdf`, its number sevDesk's — the existing invoice's, or the new draft's; without one found, and with *Work log*, `10_2026_Rechnung_Zeitnachweis.pdf`. Uploaded again, it is read like Harvest's own report.
 
-On the web interface, *Manual entry* creates the draft without Harvest: *Leistung von*, *Leistung bis* and *Stunden gesamt* typed in, or filled from a work log PDF dropped in — Harvest's report or one from here: the hours (`157,00 Hours`, `157,00 Stunden`) and the period (the first two dates as `dd.mm.yyyy`) — and correctable either way. The client is the one chosen — first the month's invoice client —, with a project chosen its article and order number; else `sevdesk.*` as for the run. The duplicate check the same. See [Several clients and projects](#several-clients-and-projects).
+On the web interface, *Manual entry* creates the draft without any time tracking: *Leistung von*, *Leistung bis* and *Stunden gesamt* typed in, or filled from a work log PDF dropped in — Harvest's report or one from here: the hours (`157,00 Hours`, `157,00 Stunden`) and the period (the first two dates as `dd.mm.yyyy`) — and correctable either way. The client is the one chosen — first the month's invoice client —, with a project chosen its article and order number; else `sevdesk.*` as for the run. The duplicate check the same. See [Several clients and projects](#several-clients-and-projects).
 
 ### harvest-invoice config options
 
