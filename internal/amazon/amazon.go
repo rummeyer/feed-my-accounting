@@ -51,24 +51,13 @@ type Config struct {
 
 const site = "https://www.amazon.de"
 
-// Run downloads the invoices of the month's orders FetchedMonth names and sends them via email.
-func Run(cfg Config) error {
-	attachments, err := Collect(cfg, FetchedMonth(time.Now()))
+// Run downloads the invoices of month's orders and sends them via email.
+func Run(cfg Config, month time.Time) error {
+	attachments, err := Collect(cfg, month)
 	if err != nil {
 		return err
 	}
 	return Send(cfg, attachments)
-}
-
-// FetchedMonth is the month whose orders a run on now fetches: on its last day now's own — the
-// books are closed then, most months — else the month before, complete. Once a month only, a
-// month half over would never be fetched again.
-func FetchedMonth(now time.Time) time.Time {
-	first := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local)
-	if now.AddDate(0, 0, 1).Month() != now.Month() {
-		return first
-	}
-	return first.AddDate(0, -1, 0)
 }
 
 // Send mails the invoices, if there are any.
@@ -78,6 +67,9 @@ func Send(cfg Config, attachments []email.Attachment) error {
 
 // Collect downloads the invoices of the orders placed in month's month, without sending them.
 func Collect(cfg Config, month time.Time) ([]email.Attachment, error) {
+	if err := listed(month, time.Now()); err != nil {
+		return nil, err
+	}
 	opts := []browser.Option{browser.WithGermanLocale(), browser.WithWindowSize(1000, 720), browser.WithTimeout(10*time.Minute + browser.WaitForHand)}
 	if cfg.Profile != "" {
 		opts = append(opts, browser.WithProfile(cfg.Profile))
@@ -123,6 +115,20 @@ func Collect(cfg Config, month time.Time) ([]email.Attachment, error) {
 	}
 	logger.Printf("%d invoices downloaded", len(attachments))
 	return attachments, nil
+}
+
+// listed fails for a month Amazon's order list does not show on now: its last three months
+// only, and none to come — before any login.
+func listed(month, now time.Time) error {
+	this := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local)
+	first := time.Date(month.Year(), month.Month(), 1, 0, 0, 0, 0, time.Local)
+	switch {
+	case first.After(this):
+		return fmt.Errorf("%s has not begun yet", first.Format("01/2006"))
+	case first.Before(this.AddDate(0, -2, 0)):
+		return fmt.Errorf("Amazon lists the last three months' orders only: %s or later", this.AddDate(0, -2, 0).Format("01/2006"))
+	}
+	return nil
 }
 
 // monthBounds are the first and the last day of t's month.
@@ -494,8 +500,8 @@ func ordersOf(ctx context.Context, cfg Config, first, last time.Time) ([]order, 
 	var orders []order
 	seen := map[string]bool{}
 	for start := 0; start < 500; start += 10 {
-		// Amazon's own default, the last three months: the month fetched is at most the last
-		// one, and Business knows no year-2026 filter (17.11.2026).
+		// Amazon's own default, the last three months — listed checked the month — and
+		// Business knows no year-2026 filter (17.11.2026).
 		url := fmt.Sprintf("%s/your-orders/orders?startIndex=%d", site, start)
 		if err := open(ctx, url); err != nil {
 			return nil, fmt.Errorf("opening the orders: %w", err)

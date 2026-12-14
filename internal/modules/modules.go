@@ -10,7 +10,7 @@
 //
 //	all [M/YYYY]              Run all modules (default when no command given)
 //	travel-expense [M/YYYY]   Generate and send monthly travel expense PDFs
-//	amazon-invoice            Download a month's Amazon Business invoices (on its last day the current, else the previous) and send via email
+//	amazon-invoice            Download the current month's Amazon Business invoices and send via email
 //	apple-invoice             Fetch Apple invoice emails and send as PDFs
 //	vodafone-invoice          Download Vodafone invoices and send via email
 //	mail-receipts             Fetch the further senders' PDFs, by the rules set, and send them
@@ -327,9 +327,11 @@ func AmazonConfig(cfg *config.Config) amazon.Config {
 	return c
 }
 
-// RunAmazonInvoice fetches and sends the invoices of last month's Amazon orders.
+// RunAmazonInvoice fetches and sends the invoices of the current month's Amazon orders — the
+// schedule's run on the month's last day.
 func RunAmazonInvoice(cfg *config.Config) error {
-	return Checked(cfg, "amazon-invoice", amazon.FetchedMonth(time.Now()), logins.WithLogin(cfg, "amazon", func() error { return amazon.Run(AmazonConfig(cfg)) }))
+	now := time.Now()
+	return Checked(cfg, "amazon-invoice", now, logins.WithLogin(cfg, "amazon", func() error { return amazon.Run(AmazonConfig(cfg), now) }))
 }
 
 // HarvestConfig is the harvest-invoice module's configuration, from the whole.

@@ -892,7 +892,7 @@ The IMAP host and port are configured under the top-level `mail:` section.
 
 ## Module: amazon-invoice
 
-Logs into an Amazon Business account on amazon.de via headless Chrome, downloads the invoices of the orders placed in a month — on a month's last day the current one, else the one before — and sends them as PDF attachments via email.
+Logs into an Amazon Business account on amazon.de via headless Chrome, downloads the invoices of the orders placed in a month — by hand the month chosen, the current one at first; scheduled the current one, so schedule it on the month's last day (`0 7 L * *`) — and sends them as PDF attachments via email.
 
 1. Opens the order history with the browser profile kept beside `config.yaml` (`feed-my-accounting-amazon-browser/`): still logged in from the last run, it goes on at once
 2. Else it enters the email address from *Amazon settings* and hands the password page to the live view: *Passwort eintragen* types the stored one key by key, *Login* is clicked by hand, *Angemeldet bleiben* ticked. Amazon's **one-time code** — from the authenticator app or a text message — is typed in the web interface's live view, *Don't require a code on this device* ticked by the run first: the next runs need no code. A captcha, or a page it does not know, goes to the live view too.

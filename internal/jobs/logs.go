@@ -10,7 +10,7 @@
 //
 //	all [M/YYYY]              Run all modules (default when no command given)
 //	travel-expense [M/YYYY]   Generate and send monthly travel expense PDFs
-//	amazon-invoice            Download a month's Amazon Business invoices (on its last day the current, else the previous) and send via email
+//	amazon-invoice            Download the current month's Amazon Business invoices and send via email
 //	apple-invoice             Fetch Apple invoice emails and send as PDFs
 //	vodafone-invoice          Download Vodafone invoices and send via email
 //	mail-receipts             Fetch the further senders' PDFs, by the rules set, and send them

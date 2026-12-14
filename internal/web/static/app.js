@@ -931,10 +931,6 @@ const monthOf = (kind) => document.querySelector(`.receipt-month[data-for="${kin
   for (const input of document.querySelectorAll('.receipt-month')) {
     input.value = input.placeholder = `${now.getMonth() + 1}/${now.getFullYear()}`;
   }
-  // Amazon: the month it fetches — on a month's last day its own, the books closed, else the one before.
-  const lastDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getDate() === 1;
-  const last = new Date(now.getFullYear(), now.getMonth() - (lastDay ? 0 : 1), 1);
-  for (const input of document.querySelectorAll('[data-last-month]')) input.value = input.placeholder = `${last.getMonth() + 1}/${last.getFullYear()}`;
 }
 for (const b of document.querySelectorAll('[data-view]')) {
   b.addEventListener('click', () => start(b.dataset.view, 'POST', `/api/${b.dataset.view}/view`, { month: monthOf(b.dataset.view) }));

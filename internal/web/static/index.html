@@ -266,11 +266,10 @@
 
       <div class="module-head"><h2>Amazon</h2><label class="check"><input type="checkbox" data-use="amazon-invoice"><span lang="de">aktiviert</span><span lang="en">enabled</span></label></div>
       <div data-module="amazon-invoice">
-        <p class="muted"><span lang="de">Rechnungen der Bestellungen des Monats von Amazon Business – am Monatsletzten des laufenden, sonst des vorigen – senden an</span><span lang="en">Send the invoices of the month's orders from Amazon Business – on its last day the current one's, else the previous one's – to</span> <span data-drafts-to="amazon"></span>.</p>
+        <p class="muted"><span lang="de">Rechnungen der Bestellungen eines Monats von Amazon Business senden an</span><span lang="en">Send the invoices of a month's orders from Amazon Business to</span> <span data-drafts-to="amazon"></span>.</p>
         <p class="last" data-last="amazon-invoice"></p>
         <div class="actions">
-          <!-- The month fetched — on its last day the current one, else the one before: shown, not chosen. -->
-          <input class="month receipt-month" data-for="amazon" data-last-month disabled aria-label="Monat (am Monatsletzten der laufende, sonst der vorige)" title="Am Monatsletzten der laufende Monat, sonst der Vormonat" data-en-aria-label="Month (on its last day the current one, else the one before)" data-en-title="On a month's last day the current month, else the one before">
+          <input class="month receipt-month" data-for="amazon" inputmode="numeric" autocomplete="off" aria-label="Monat (M/JJJJ)" data-en-aria-label="Month (M/YYYY)">
           <button type="button" data-send="amazon" class="strong"><span lang="de" data-send-to="de">Per Mail senden</span><span lang="en" data-send-to="en">Send by mail</span></button>
         </div>
         <div class="console" data-console="amazon" hidden></div>

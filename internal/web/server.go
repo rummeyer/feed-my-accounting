@@ -155,11 +155,11 @@ func (s *server) handler() http.Handler {
 			return apple.Collect(modules.AppleConfig(cfg), m)
 		},
 		func(cfg *config.Config, a []email.Attachment) error { return apple.Send(modules.AppleConfig(cfg), a) }, ""}
-	// Amazon Business: the invoices of a month's orders, from amazon.de — on a month's last day
-	// its own, else the one before; the month not chosen, once a month only, as Vodafone's.
+	// Amazon Business: the invoices of a month's orders, from amazon.de — the current one at
+	// first, as Apple's.
 	amazonReceipts := receipts{"amazon-invoice", "Amazon-Rechnungen",
-		func(cfg *config.Config, _ time.Time) ([]email.Attachment, error) {
-			return amazon.Collect(modules.AmazonConfig(cfg), amazon.FetchedMonth(time.Now()))
+		func(cfg *config.Config, m time.Time) ([]email.Attachment, error) {
+			return amazon.Collect(modules.AmazonConfig(cfg), m)
 		},
 		func(cfg *config.Config, a []email.Attachment) error { return amazon.Send(modules.AmazonConfig(cfg), a) }, "amazon"}
 	mux.HandleFunc("POST /api/amazon/send", s.receiptsRun(amazonReceipts, true))
@@ -682,10 +682,6 @@ func (s *server) receiptsRun(r receipts, send bool) http.HandlerFunc {
 			files := jobs.FilesOf(pdfs)
 			if send {
 				err = r.send(cfg, pdfs)
-				// Amazon's month is not chosen: the one it fetched.
-				if r.kind == "amazon-invoice" {
-					at = amazon.FetchedMonth(time.Now())
-				}
 				err = modules.Checked(cfg, r.kind, at, err)
 			}
 			return files, err

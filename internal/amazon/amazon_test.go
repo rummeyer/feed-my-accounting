@@ -65,18 +65,21 @@ func TestFileName(t *testing.T) {
 	if got := fileName(o, used); got != "11_2026_Rechnung_Amazon_03112026.pdf" {
 		t.Errorf("got %q", got)
 	}
+}
+
+func TestListed(t *testing.T) {
+	now := time.Date(2026, 12, 14, 9, 0, 0, 0, time.Local)
 	for _, c := range []struct {
-		now  time.Time
-		want string
+		month time.Time
+		ok    bool
 	}{
-		{time.Date(2027, 1, 5, 7, 0, 0, 0, time.Local), "12/2026"},    // mid-month: the one before
-		{time.Date(2026, 11, 30, 18, 0, 0, 0, time.Local), "11/2026"}, // its last day: its own
-		{time.Date(2027, 2, 28, 9, 0, 0, 0, time.Local), "02/2027"},   // February's last day
-		{time.Date(2028, 2, 28, 9, 0, 0, 0, time.Local), "01/2028"},   // not in a leap year's
-		{time.Date(2026, 12, 1, 0, 30, 0, 0, time.Local), "11/2026"},  // the morning after
+		{time.Date(2026, 12, 1, 0, 0, 0, 0, time.Local), true},
+		{time.Date(2026, 10, 1, 0, 0, 0, 0, time.Local), true},
+		{time.Date(2026, 9, 1, 0, 0, 0, 0, time.Local), false},
+		{time.Date(2027, 1, 1, 0, 0, 0, 0, time.Local), false},
 	} {
-		if got := FetchedMonth(c.now).Format("01/2006"); got != c.want {
-			t.Errorf("on %s: %s, want %s", c.now.Format("02.01.2006"), got, c.want)
+		if err := listed(c.month, now); (err == nil) != c.ok {
+			t.Errorf("%s: %v", c.month.Format("01/2006"), err)
 		}
 	}
 }
