@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **New icon**: a friendly receipt machine on wheels — in the app, the favicons, on the
+  website and in the README.
 - **Amazon by month, as Apple**: the month on *Receipts* is the current one at first and can be
   changed; the schedule fetches the current month — run it on the month's last day. No more
   "on the last day the current month, else the one before".
