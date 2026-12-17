@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-17
+
 ### Changed
 
 - **New icon**: a friendly receipt machine on wheels — in the app, the favicons, on the
@@ -14,7 +16,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Amazon by month, as Apple**: the month on *Receipts* is the current one at first and can be
   changed; the schedule fetches the current month — run it on the month's last day. No more
   "on the last day the current month, else the one before".
-
 - **SKR03 as well as SKR04**: on sevDesk's bookkeeping 1.0 a booking account's number is looked
   up in the chart sevDesk names for the account — SKR03 or SKR04 —, no longer in SKR04's alone;
   the usual recurring-booking rules come for either; README and site name both.
