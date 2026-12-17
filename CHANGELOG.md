@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Libraries and Go updated**: x/net (HTML parsing), gobwas/ws (Chrome connection) and
+  Go 1.27.5 (net/http, multipart, JSON) close known holes; other small updates alongside.
+  govulncheck finds nothing now.
+
 ### Changed
 
 - **New icon**: a friendly receipt machine on wheels — in the app, the favicons, on the
