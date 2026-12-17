@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.2] - 2026-12-17
+
+### Security
+
+- **Libraries and Go updated**: x/net (HTML parsing), gobwas/ws (Chrome connection) and
+  Go 1.27.5 (net/http, multipart, JSON) close known holes; other small updates alongside.
+  govulncheck finds nothing now.
+
 ## [2.6.1] - 2026-12-14
 
 ### Fixed
