@@ -7,12 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Security
-
-- **Libraries and Go updated**: x/net (HTML parsing), gobwas/ws (Chrome connection) and
-  Go 1.27.5 (net/http, multipart, JSON) close known holes; other small updates alongside.
-  govulncheck finds nothing now.
-
 ### Changed
 
 - **New icon**: a friendly receipt machine on wheels — in the app, the favicons, on the
@@ -24,6 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **SKR03 as well as SKR04**: on sevDesk's bookkeeping 1.0 a booking account's number is looked
   up in the chart sevDesk names for the account — SKR03 or SKR04 —, no longer in SKR04's alone;
   the usual recurring-booking rules come for either; README and site name both.
+
+## [2.6.2] - 2026-12-17
+
+### Security
+
+- **Libraries and Go updated**: x/net (HTML parsing), gobwas/ws (Chrome connection) and
+  Go 1.27.5 (net/http, multipart, JSON) close known holes; other small updates alongside.
+  govulncheck finds nothing now.
 
 ## [2.6.1] - 2026-12-14
 
