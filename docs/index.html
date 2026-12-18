@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>feed-my-accounting – die Buchhaltung füttert sich selbst</title>
+<title>Feed My Accounting – die Buchhaltung füttert sich selbst</title>
 <meta name="description" content="Belege abholen, Reisekosten rechnen, Kundenrechnungen als XRechnung schreiben – und alles an sevDesk oder DATEV. Selbst gehostet auf deinem Raspberry Pi.">
-<meta property="og:title" content="feed-my-accounting">
+<meta property="og:title" content="Feed My Accounting">
 <meta property="og:description" content="Belege, Reisekosten und Kundenrechnungen – automatisch an sevDesk oder DATEV. Selbst gehostet.">
 <meta property="og:image" content="https://rummeyer.github.io/feed-my-accounting/logo.png">
 <meta property="og:type" content="website">
@@ -150,7 +150,7 @@
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#"><img src="icon.png" alt="" width="26" height="26">feed-my-accounting</a>
+    <a class="brand" href="#"><img src="icon.png" alt="" width="26" height="26">Feed My Accounting</a>
     <nav class="links">
       <a href="#features"><span lang="de">Funktionen</span><span lang="en">Features</span></a>
       <a href="#tour"><span lang="de">Rundgang</span><span lang="en">Tour</span></a>
@@ -176,8 +176,8 @@
       <p class="kicker"><span lang="de">Belege · Reisekosten · Rechnungen</span><span lang="en">Receipts · Travel expenses · Invoices</span></p>
       <h1><span lang="de">Die Buchhaltung füttert sich selbst.</span><span lang="en">Your accounting feeds itself.</span></h1>
       <p class="lead">
-        <span lang="de">Für Freiberufler und kleine GmbHs, die nach Stunden abrechnen: feed-my-accounting holt jeden Monat deine Belege ab, rechnet die Reisekosten, schreibt die Kundenrechnung als E-Rechnung – und liefert alles an sevDesk oder DATEV. Nichts doppelt, nichts vergessen, und der Steuerberater weiß Bescheid. Auf deinem eigenen Raspberry Pi.</span>
-        <span lang="en">For freelancers and small companies billing by the hour: every month feed-my-accounting collects your receipts, works out your travel expenses, writes the customer invoice as an e-invoice – and delivers it all to sevDesk or DATEV. Nothing twice, nothing forgotten, and your tax adviser is told. On your own Raspberry Pi.</span>
+        <span lang="de">Für Freiberufler und kleine GmbHs, die nach Stunden abrechnen: Feed My Accounting holt jeden Monat deine Belege ab, rechnet die Reisekosten, schreibt die Kundenrechnung als E-Rechnung – und liefert alles an sevDesk oder DATEV. Nichts doppelt, nichts vergessen, und der Steuerberater weiß Bescheid. Auf deinem eigenen Raspberry Pi.</span>
+        <span lang="en">For freelancers and small companies billing by the hour: every month Feed My Accounting collects your receipts, works out your travel expenses, writes the customer invoice as an e-invoice – and delivers it all to sevDesk or DATEV. Nothing twice, nothing forgotten, and your tax adviser is told. On your own Raspberry Pi.</span>
       </p>
       <div class="cta">
         <a class="btn dark" href="#license"><span lang="de">Lizenz kaufen</span><span lang="en">Buy a license</span></a>
@@ -479,7 +479,7 @@ tar xzf feed-my-accounting-*-linux-arm64.tar.gz
     document.querySelectorAll('.langs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === lang)));
     for (const [img, de] of alts) img.alt = lang === 'en' ? img.dataset.enAlt : de;
     for (const img of document.querySelectorAll('img[data-en-src]')) img.src = lang === 'en' ? img.dataset.enSrc : img.dataset.deSrc;
-    document.title = lang === 'en' ? 'feed-my-accounting – your accounting feeds itself' : 'feed-my-accounting – die Buchhaltung füttert sich selbst';
+    document.title = lang === 'en' ? 'Feed My Accounting – your accounting feeds itself' : 'Feed My Accounting – die Buchhaltung füttert sich selbst';
   }
   let saved = null;
   try { saved = localStorage.getItem('fma-site-lang'); } catch (e) { /* private mode */ }
