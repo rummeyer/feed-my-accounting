@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **E-invoices read from their XML**: a PDF with ZUGFeRD / Factur-X / XRechnung inside is booked
+  in sevDesk from its XML — number, date, seller, net, VAT, gross exact — not from the page's text;
+  Amazon Business's new invoice layout is read so.
+- **The same e-invoice from two sources goes once**: known by seller and invoice number — Amazon
+  Business's invoice mailed and the same downloaded from the portal; without XML by the order.
+
 ## [2.7.0] - 2026-12-17
 
 ### Changed

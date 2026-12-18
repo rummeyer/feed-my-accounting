@@ -113,6 +113,9 @@ type Attachment struct {
 	// Key is what the receipt is, whatever its file: an order's number, a mail's Message-ID —
 	// a PDF made anew from an HTML mail differs from the last, its receipt is the same.
 	Key string
+	// Order is the order the receipt is for, when its maker knows it — Amazon's downloads: the
+	// same receipt mailed by the seller is known by it, when only one of the two says its number.
+	Order string
 	// Known is what the receipt says, when its maker knows it — the travel expenses made here:
 	// filed so, without reading it. Nil: read, if it can be.
 	Known *Known

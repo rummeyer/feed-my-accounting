@@ -41,11 +41,21 @@ func XMLFromPDF(pdf []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	// By its name as the standards give it — xrechnung.xml, factur-x.xml, zugferd-invoice.xml —
+	// else the one XML file there is.
+	var xmls []model.Attachment
 	for _, a := range atts {
 		name := strings.ToLower(a.FileName)
-		if strings.HasSuffix(name, ".xml") && (strings.Contains(name, "rechnung") || strings.Contains(name, "factur") || strings.Contains(name, "zugferd")) {
+		if !strings.HasSuffix(name, ".xml") {
+			continue
+		}
+		if strings.Contains(name, "rechnung") || strings.Contains(name, "factur") || strings.Contains(name, "zugferd") {
 			return io.ReadAll(a)
 		}
+		xmls = append(xmls, a)
+	}
+	if len(xmls) == 1 {
+		return io.ReadAll(xmls[0])
 	}
 	return nil, errors.New("keine XRechnung im PDF")
 }

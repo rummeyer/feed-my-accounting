@@ -458,6 +458,12 @@ on 1.0 by the category with the account's number, or its name — a booking acco
 (*Einstellungen › Buchhaltung › Buchungskonten*: Körperschaftsteuer on 7600, say) by the number
 given it there.
 
+**E-invoices are read from their XML.** A PDF with an e-invoice inside — ZUGFeRD, Factur-X,
+XRechnung, as Amazon Business mails them — is read from that, not from its page: number, date,
+seller, net, VAT and gross exactly as the invoice states them, whatever the page looks like. One
+VAT rate per receipt, in euros; a credit note, or several rates, go to the Autobox as before.
+Without XML the page's text is read, as always.
+
 The travel expenses need no reading: made here, their totals are known — each PDF is a voucher
 at 0 %, its number and day as the PDF has them.
 
@@ -634,7 +640,7 @@ Paperless on a NAS that is off most of the time is fine: each receipt waits in `
 
 ### Never twice, and the month's closing
 
-What goes to sevDesk's Autobox is booked — twice if it comes twice. So every receipt mailed is noted in `feed-my-accounting-sent.json` beside the configuration: its name, its SHA-256, and what it is — the Amazon order and its invoice, the Apple order, the mail and attachment of a rule's receipt — Anthropic's, say. A run, scheduled or by hand, leaves out what was sent before, the same file or the same receipt fetched anew, and says so: *sent on 12.11.2026 11:37 already — not again*. Nothing new: no mail. The travel expenses, made anew each time, are left alone by the schedule once sent, filed by hand in the storage under their name, or marked private; sent by a press on *Travel* they go again — a correction — with a warning in the log. A receipt that should go again: the paper plane beside it on *Closing*, and the next run sends it.
+What goes to sevDesk's Autobox is booked — twice if it comes twice. So every receipt mailed is noted in `feed-my-accounting-sent.json` beside the configuration: its name, its SHA-256, and what it is — the Amazon order and its invoice, the Apple order, the mail and attachment of a rule's receipt — Anthropic's, say. An e-invoice — a PDF with its XML inside — is known by its seller and number from any source: Amazon Business's invoice mailed by a rule and the same downloaded from the portal go once, whichever comes first; a download without the XML is matched by its order number. A run, scheduled or by hand, leaves out what was sent before, the same file or the same receipt fetched anew, and says so: *sent on 12.11.2026 11:37 already — not again*. Nothing new: no mail. The travel expenses, made anew each time, are left alone by the schedule once sent, filed by hand in the storage under their name, or marked private; sent by a press on *Travel* they go again — a correction — with a warning in the log. A receipt that should go again: the paper plane beside it on *Closing*, and the next run sends it.
 
 <p align="center">
   <img src="docs/closing.png" alt="The Closing card for November 2026 with made-up receipts: a green tick, all sources done; source by source the receipts, each name a link to the file in the storage — travel expenses, the customer invoice 0203 marked Invoice sent beside its work log, Amazon, Apple, Vodafone, Anthropic, Strato, the tax adviser with nothing found — each with when, a paper plane and a no-entry sign; beneath, the tax adviser informed" width="760">

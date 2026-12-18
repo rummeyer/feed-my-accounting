@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"feed-my-accounting/internal/config"
+	"feed-my-accounting/internal/einvoice"
 	"feed-my-accounting/internal/email"
 	"feed-my-accounting/internal/pdfdoc"
 )
@@ -44,10 +45,16 @@ func accounts(cfg *config.Config) map[string]string {
 	return all
 }
 
-// Read is what a receipt says, if its layout is one this package reads: see readers. Its text
-// as the built-in reader finds it first, then as pdftotext lays it out — the Bundesanzeiger's
-// figures come apart in the first.
+// Read is what a receipt says: an e-invoice's XML inside the PDF first — ZUGFeRD, Factur-X —,
+// exact whatever the page looks like; else its text, if its layout is one this package reads:
+// see readers. The text as the built-in reader finds it first, then as pdftotext lays it out —
+// the Bundesanzeiger's figures come apart in the first.
 func Read(a email.Attachment) (Receipt, bool) {
+	if f, ok := einvoice.FactsFromPDF(a.Data); ok {
+		if r, ok := fromFacts(f); ok {
+			return r, true
+		}
+	}
 	if text, err := pdfdoc.Text(a.Data, 4); err == nil {
 		if r, ok := ReadText(text); ok {
 			return r, true

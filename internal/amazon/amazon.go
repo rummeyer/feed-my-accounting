@@ -110,7 +110,7 @@ func Collect(cfg Config, month time.Time) ([]email.Attachment, error) {
 				logger.Printf("Order %s: invoice %d: %v", o.ID, i+1, err)
 				continue
 			}
-			attachments = append(attachments, email.Attachment{Filename: fileName(o, used), Data: data, Key: fmt.Sprintf("%s#%d", o.ID, i+1)})
+			attachments = append(attachments, email.Attachment{Filename: fileName(o, used), Data: data, Key: fmt.Sprintf("%s#%d", o.ID, i+1), Order: o.ID})
 		}
 	}
 	logger.Printf("%d invoices downloaded", len(attachments))

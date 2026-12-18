@@ -3,6 +3,8 @@ package sevdesk
 import (
 	"testing"
 	"time"
+
+	"feed-my-accounting/internal/einvoice"
 )
 
 // Texts as the PDF reader gives them, made up in the layouts of the real ones.
@@ -90,6 +92,36 @@ func TestDue(t *testing.T) {
 	} {
 		if got := due(c.text, issued); !got.Equal(c.want) {
 			t.Errorf("%q: due %v, want %v", c.text, got, c.want)
+		}
+	}
+}
+
+// An e-invoice's XML makes a receipt at one rate: the ordinary one, or 0 % delivered from
+// another EU country; a credit note, two rates or another currency are left to the text.
+func TestFromFacts(t *testing.T) {
+	d := time.Date(2026, 12, 17, 0, 0, 0, 0, time.Local)
+	base := einvoice.Facts{Number: "INV-1", TypeCode: "380", Date: d, Seller: "Beispiel Versand", SellerVAT: "DE000000001",
+		Currency: "EUR", Net: 9.32, Tax: 1.77, Gross: 11.09, Taxes: []einvoice.TaxPart{{Category: "S", Rate: 19, Basis: 9.32, Amount: 1.77}}}
+	r, ok := fromFacts(base)
+	want := Receipt{Supplier: "Beispiel Versand", Number: "INV-1", Date: d, Due: d, Net: 9.32, Tax: 1.77, Gross: 11.09, Rate: 19}
+	if !ok || r != want {
+		t.Errorf("read %+v %v, want %+v", r, ok, want)
+	}
+	intra := base
+	intra.SellerVAT, intra.Tax, intra.Gross = "LU00000001", 0, 9.32
+	intra.Taxes = []einvoice.TaxPart{{Category: "K", Rate: 0, Basis: 9.32}}
+	if r, ok := fromFacts(intra); !ok || r.Rule != RuleIntraEU || r.Rate != 0 {
+		t.Errorf("delivered from the EU: %+v %v", r, ok)
+	}
+	credit := base
+	credit.TypeCode = "381"
+	two := base
+	two.Taxes = append(two.Taxes, einvoice.TaxPart{Category: "S", Rate: 7})
+	wrong := base
+	wrong.Gross = 12
+	for name, f := range map[string]einvoice.Facts{"credit note": credit, "two rates": two, "sums not adding up": wrong} {
+		if _, ok := fromFacts(f); ok {
+			t.Errorf("%s: read", name)
 		}
 	}
 }

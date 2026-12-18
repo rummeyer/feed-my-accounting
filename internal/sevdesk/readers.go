@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"feed-my-accounting/internal/einvoice"
 )
 
 // Tax rules in sevDesk for receipts without German VAT, by their names there. Empty: the
@@ -390,4 +392,29 @@ func due(text string, date time.Time) time.Time {
 		}
 	}
 	return date
+}
+
+// fromFacts is the receipt an e-invoice's XML makes: an invoice in euros at one rate — the
+// ordinary one at 7 or 19 %, or at 0 % a delivery from another EU country, or a service from one
+// by reverse charge. Else false, and the text is read instead.
+func fromFacts(f einvoice.Facts) (Receipt, bool) {
+	if f.TypeCode != "380" || (f.Currency != "" && f.Currency != "EUR") || len(f.Taxes) != 1 {
+		return Receipt{}, false
+	}
+	t := f.Taxes[0]
+	r := Receipt{Supplier: f.Seller, Number: f.Number, Date: f.Date, Due: f.Due,
+		Net: f.Net, Tax: f.Tax, Gross: f.Gross, Rate: int(math.Round(t.Rate))}
+	switch {
+	case t.Category == "S":
+	case t.Category == "K" && r.Tax == 0:
+		r.Rule = RuleIntraEU
+	case t.Category == "AE" && r.Tax == 0 && f.SellerVAT != "" && !strings.HasPrefix(f.SellerVAT, "DE"):
+		r.Rule = RuleReverseEU
+	default:
+		return Receipt{}, false
+	}
+	if r.Due.Before(r.Date) {
+		r.Due = r.Date
+	}
+	return checked(r)
 }

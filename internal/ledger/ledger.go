@@ -13,6 +13,7 @@ import (
 
 	"feed-my-accounting/internal/config"
 	"feed-my-accounting/internal/datev"
+	"feed-my-accounting/internal/einvoice"
 	"feed-my-accounting/internal/email"
 	"feed-my-accounting/internal/jsonfile"
 	"feed-my-accounting/internal/naming"
@@ -30,13 +31,18 @@ const ledgerFile = "feed-my-accounting-sent.json"
 
 // SentDoc is one receipt mailed, or one invoice drafted in sevDesk.
 type SentDoc struct {
-	Source string    `json:"source"` // Amazon, Apple, Reisekosten, Kundenrechnung, a mail rule's name…
-	Name   string    `json:"name"`
-	Key    string    `json:"key,omitempty"`
-	Hash   string    `json:"hash,omitempty"` // SHA-256 of the file
-	Size   int       `json:"size,omitempty"`
-	Month  string    `json:"month"` // 2026-11: the receipt's, as its name begins, else when it was sent
-	At     time.Time `json:"at"`
+	Source string `json:"source"` // Amazon, Apple, Reisekosten, Kundenrechnung, a mail rule's name…
+	Name   string `json:"name"`
+	Key    string `json:"key,omitempty"`
+	Hash   string `json:"hash,omitempty"` // SHA-256 of the file
+	// Invoice is the e-invoice's seller and number, from the XML inside the PDF: the same invoice
+	// from another source — mailed, and downloaded — is not sent twice.
+	Invoice string `json:"invoice,omitempty"`
+	// Order is the order it is for: from the XML, or as its source knows it — Amazon's.
+	Order string    `json:"order,omitempty"`
+	Size  int       `json:"size,omitempty"`
+	Month string    `json:"month"` // 2026-11: the receipt's, as its name begins, else when it was sent
+	At    time.Time `json:"at"`
 	// Filed is a receipt not sent but found in the storage, put there by hand — booked by hand.
 	Filed string `json:"filed,omitempty"` // its name there
 	// Private is a receipt paid privately: not the company's to book. It stays in the ledger, so
@@ -113,12 +119,21 @@ func HashOf(data []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// sentBefore is the receipt as the ledger has it, if it does: the same file, or the same receipt
-// by its key. Entries from before keys, without one, go by their name.
+// sentBefore is the receipt as the ledger has it, if it does: the same file, the same e-invoice
+// from any source, or the same receipt by its key. Entries from before keys, without one, go by
+// their name. By its order, when only one of the two is an e-invoice saying its number: Amazon's
+// invoice mailed, and the same downloaded without the XML.
 func sentBefore(docs []SentDoc, source string, a email.Attachment) (SentDoc, bool) {
 	hash := HashOf(a.Data)
+	invoice, order := identity(a)
 	for _, d := range docs {
 		if hash != "" && d.Hash == hash {
+			return d, true
+		}
+		if invoice != "" && d.Invoice == invoice {
+			return d, true
+		}
+		if order != "" && d.Order == order && (invoice == "") != (d.Invoice == "") {
 			return d, true
 		}
 		if d.Source != source {
@@ -129,6 +144,25 @@ func sentBefore(docs []SentDoc, source string, a email.Attachment) (SentDoc, boo
 		}
 	}
 	return SentDoc{}, false
+}
+
+// identity is a receipt's e-invoice, its seller and number, and its order: from the XML inside
+// the PDF, the order else as its source knows it.
+func identity(a email.Attachment) (invoice, order string) {
+	if f, ok := einvoice.FactsFromPDF(a.Data); ok {
+		invoice, order = f.ID(), f.Order
+	}
+	if order == "" {
+		order = a.Order
+	}
+	return invoice, order
+}
+
+// newDoc is the ledger's entry for a receipt of source, now.
+func newDoc(source string, a email.Attachment, now time.Time) SentDoc {
+	invoice, order := identity(a)
+	return SentDoc{Source: source, Name: a.Filename, Key: a.Key, Hash: HashOf(a.Data), Size: len(a.Data),
+		Invoice: invoice, Order: order, Month: docMonth(a.Filename, now), At: now}
 }
 
 // Sent says whether a receipt was mailed before, or found filed by hand, and when.
@@ -177,7 +211,8 @@ func (l *Ledger) RecordFiled(source string, a email.Attachment, filed string) er
 		if _, ok := sentBefore(d.Docs, source, a); ok {
 			return
 		}
-		doc := SentDoc{Source: source, Name: a.Filename, Key: a.Key, Hash: HashOf(a.Data), Size: len(a.Data), Month: docMonth(a.Filename, now), At: now, Filed: filed}
+		doc := newDoc(source, a, now)
+		doc.Filed = filed
 		d.Docs = append(d.Docs, doc)
 		markChecked(d, source, doc.Month, now)
 	})
@@ -191,7 +226,7 @@ func (l *Ledger) Record(source string, files []email.Attachment) error {
 			if _, ok := sentBefore(d.Docs, source, f); ok {
 				continue
 			}
-			doc := SentDoc{Source: source, Name: f.Filename, Key: f.Key, Hash: HashOf(f.Data), Size: len(f.Data), Month: docMonth(f.Filename, now), At: now}
+			doc := newDoc(source, f, now)
 			d.Docs = append(d.Docs, doc)
 			markChecked(d, source, doc.Month, now)
 			// Sent again as asked: no longer waiting to.
