@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/icon.png" alt="" width="32" height="32" align="absmiddle"> Feed My Accounting</h1>
+<h1 align="center"><img src="docs/icon.png" alt="" width="32" height="32" align="absmiddle"> Feed-My-Accounting</h1>
 
 <p align="center">
   <img src="docs/logo.png" alt="feed-my-accounting: a suitcase packed with a boarding pass and the Vodafone, Apple, Harvest and sevDesk invoices, on a pixel world map with a flight path" width="640">
