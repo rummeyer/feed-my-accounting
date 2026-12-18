@@ -38,6 +38,8 @@ type SentDoc struct {
 	// Invoice is the e-invoice's seller and number, from the XML inside the PDF: the same invoice
 	// from another source — mailed, and downloaded — is not sent twice.
 	Invoice string `json:"invoice,omitempty"`
+	// Number is the invoice's number: from the XML, or as its source read it — Amazon's.
+	Number string `json:"number,omitempty"`
 	// Order is the order it is for: from the XML, or as its source knows it — Amazon's.
 	Order string    `json:"order,omitempty"`
 	Size  int       `json:"size,omitempty"`
@@ -121,19 +123,20 @@ func HashOf(data []byte) string {
 
 // sentBefore is the receipt as the ledger has it, if it does: the same file, the same e-invoice
 // from any source, or the same receipt by its key. Entries from before keys, without one, go by
-// their name. By its order, when only one of the two is an e-invoice saying its number: Amazon's
-// invoice mailed, and the same downloaded without the XML.
+// their name. An invoice without XML — Amazon's downloads — is matched with the same mailed as an
+// e-invoice by its order and number; by its order alone if one of the two has no number known.
 func sentBefore(docs []SentDoc, source string, a email.Attachment) (SentDoc, bool) {
 	hash := HashOf(a.Data)
-	invoice, order := identity(a)
+	id := identify(a)
 	for _, d := range docs {
 		if hash != "" && d.Hash == hash {
 			return d, true
 		}
-		if invoice != "" && d.Invoice == invoice {
+		if id.invoice != "" && d.Invoice == id.invoice {
 			return d, true
 		}
-		if order != "" && d.Order == order && (invoice == "") != (d.Invoice == "") {
+		if id.order != "" && d.Order == id.order && (id.invoice == "") != (d.Invoice == "") &&
+			(id.number == "" || d.Number == "" || id.number == d.Number) {
 			return d, true
 		}
 		if d.Source != source {
@@ -146,23 +149,27 @@ func sentBefore(docs []SentDoc, source string, a email.Attachment) (SentDoc, boo
 	return SentDoc{}, false
 }
 
-// identity is a receipt's e-invoice, its seller and number, and its order: from the XML inside
-// the PDF, the order else as its source knows it.
-func identity(a email.Attachment) (invoice, order string) {
+// identity is what a receipt is, whatever its file: its e-invoice — seller and number —, its
+// number and its order.
+type identity struct{ invoice, number, order string }
+
+// identify reads a receipt's identity: from the XML inside the PDF, else as its source knows it.
+func identify(a email.Attachment) identity {
 	if f, ok := einvoice.FactsFromPDF(a.Data); ok {
-		invoice, order = f.ID(), f.Order
+		id := identity{invoice: f.ID(), number: f.Number, order: f.Order}
+		if id.order == "" {
+			id.order = a.Order
+		}
+		return id
 	}
-	if order == "" {
-		order = a.Order
-	}
-	return invoice, order
+	return identity{number: a.Number, order: a.Order}
 }
 
 // newDoc is the ledger's entry for a receipt of source, now.
 func newDoc(source string, a email.Attachment, now time.Time) SentDoc {
-	invoice, order := identity(a)
+	id := identify(a)
 	return SentDoc{Source: source, Name: a.Filename, Key: a.Key, Hash: HashOf(a.Data), Size: len(a.Data),
-		Invoice: invoice, Order: order, Month: docMonth(a.Filename, now), At: now}
+		Invoice: id.invoice, Number: id.number, Order: id.order, Month: docMonth(a.Filename, now), At: now}
 }
 
 // Sent says whether a receipt was mailed before, or found filed by hand, and when.

@@ -13,7 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in sevDesk from its XML — number, date, seller, net, VAT, gross exact — not from the page's text;
   Amazon Business's new invoice layout is read so.
 - **The same e-invoice from two sources goes once**: known by seller and invoice number — Amazon
-  Business's invoice mailed and the same downloaded from the portal; without XML by the order.
+  Business's invoice mailed and the same downloaded from the portal, which has no XML: by its
+  order and the invoice number on its page — by the order alone if that is not read.
 
 ## [2.7.0] - 2026-12-17
 

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"feed-my-accounting/internal/einvoice"
+	"feed-my-accounting/internal/pdfdoc"
 )
 
 // Tax rules in sevDesk for receipts without German VAT, by their names there. Empty: the
@@ -356,6 +357,20 @@ func readAmazon(text string) (Receipt, bool) {
 		r.Rule = RuleIntraEU
 	}
 	return checked(r)
+}
+
+// AmazonNumber is the invoice number an Amazon invoice's PDF prints — the portal's downloads come
+// without XML —, whether or not its sums are read: empty if none is found.
+func AmazonNumber(data []byte) string {
+	for _, text := range []func() string{
+		func() string { t, _ := pdfdoc.Text(data, 4); return t },
+		func() string { return pdfdoc.LayoutText(data, 4) },
+	} {
+		if m := amazonNumber.FindStringSubmatch(text()); m != nil {
+			return m[1]
+		}
+	}
+	return ""
 }
 
 var months = map[string]time.Month{"januar": 1, "februar": 2, "märz": 3, "april": 4, "mai": 5, "juni": 6,

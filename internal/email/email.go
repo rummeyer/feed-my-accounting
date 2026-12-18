@@ -116,6 +116,9 @@ type Attachment struct {
 	// Order is the order the receipt is for, when its maker knows it — Amazon's downloads: the
 	// same receipt mailed by the seller is known by it, when only one of the two says its number.
 	Order string
+	// Number is the invoice's number, when its maker read it from a PDF without XML — Amazon's
+	// downloads: matched with the same invoice mailed as an e-invoice, together with its order.
+	Number string
 	// Known is what the receipt says, when its maker knows it — the travel expenses made here:
 	// filed so, without reading it. Nil: read, if it can be.
 	Known *Known

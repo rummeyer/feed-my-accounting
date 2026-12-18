@@ -44,7 +44,8 @@ func eInvoice(t *testing.T, number, order, extra string) []byte {
 }
 
 // An invoice mailed by the shop and the same downloaded from its portal are one: by the
-// e-invoice's number, whatever the files — or by the order, when the download has no XML.
+// e-invoice's number, whatever the files; a download without XML by its order and the number on
+// its page — by the order alone when that is not read.
 func TestLedgerKnowsAnEInvoiceFromAnySource(t *testing.T) {
 	l := LedgerOf(&config.Config{Dir: t.TempDir()})
 	mailed := email.Attachment{Filename: "12_2026_Rechnung_Shop_18122026.pdf", Data: eInvoice(t, "INV-1", "999-1", ""), Key: "<m1@example.com>/INV-1.pdf"}
@@ -58,6 +59,14 @@ func TestLedgerKnowsAnEInvoiceFromAnySource(t *testing.T) {
 	plain := email.Attachment{Filename: "12_2026_Rechnung_Shop_17122026.pdf", Data: []byte("%PDF-1.4 no XML"), Key: "999-1#1", Order: "999-1"}
 	if _, ok, _ := l.Sent("Shop", plain); !ok {
 		t.Error("the order's invoice without XML, its e-invoice mailed: sent already")
+	}
+	// Its number read from the page: the same number is the same invoice; another number of the
+	// same order is the order's second invoice — new.
+	if _, ok, _ := l.Sent("Shop", email.Attachment{Filename: "y.pdf", Data: []byte("%PDF-1.4 page 1"), Order: "999-1", Number: "INV-1"}); !ok {
+		t.Error("the download with the e-invoice's number: sent already")
+	}
+	if _, ok, _ := l.Sent("Shop", email.Attachment{Filename: "z.pdf", Data: []byte("%PDF-1.4 page 2"), Order: "999-1", Number: "INV-9"}); ok {
+		t.Error("the order's second invoice, by its number, is new")
 	}
 	other := email.Attachment{Filename: "x.pdf", Data: eInvoice(t, "INV-2", "999-1", ""), Key: "999-1#2", Order: "999-1"}
 	if _, ok, _ := l.Sent("Shop", other); ok {

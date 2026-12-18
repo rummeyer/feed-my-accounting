@@ -25,6 +25,7 @@ import (
 	"feed-my-accounting/internal/browser"
 	"feed-my-accounting/internal/email"
 	"feed-my-accounting/internal/naming"
+	"feed-my-accounting/internal/sevdesk"
 )
 
 var logger = log.New(os.Stderr, "[amazon-invoice] ", log.LstdFlags)
@@ -110,7 +111,7 @@ func Collect(cfg Config, month time.Time) ([]email.Attachment, error) {
 				logger.Printf("Order %s: invoice %d: %v", o.ID, i+1, err)
 				continue
 			}
-			attachments = append(attachments, email.Attachment{Filename: fileName(o, used), Data: data, Key: fmt.Sprintf("%s#%d", o.ID, i+1), Order: o.ID})
+			attachments = append(attachments, email.Attachment{Filename: fileName(o, used), Data: data, Key: fmt.Sprintf("%s#%d", o.ID, i+1), Order: o.ID, Number: sevdesk.AmazonNumber(data)})
 		}
 	}
 	logger.Printf("%d invoices downloaded", len(attachments))
