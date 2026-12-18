@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-18
+
 ### Added
 
 - **E-invoices read from their XML**: a PDF with ZUGFeRD / Factur-X / XRechnung inside is booked
