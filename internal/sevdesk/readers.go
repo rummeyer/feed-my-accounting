@@ -24,18 +24,18 @@ const money = `\d{1,3}(?:\.\d{3})*,\d\d`
 
 // readers are the layouts read, each telling by the text whether it is its own. The sender's
 // rule or source does not matter: a layout is known wherever the PDF comes from.
-var readers = []func(string) (Receipt, bool){readVodafone, readStrato, readStBVV, readAppStore, readAppleStore, readAnthropic, readAmazon, readSevDesk, readBundesanzeiger}
+var readers = []func(string) (Receipt, bool){readVodafone, readStrato, readStBVV, readAppStore, readAppleStore, readAnthropicRefund, readAnthropic, readAmazon, readSevDesk, readBundesanzeiger}
 
 // ReadText reads a receipt's text by the first layout that knows it: false if none does, or the
-// receipt's figures do not add up.
+// receipt's figures do not add up. One with a negative total is a credit note.
 func ReadText(text string) (Receipt, bool) {
-	text = strings.NewReplacer("\u00a0", " ", "\x00", " ").Replace(text)
+	text = strings.NewReplacer("\u00a0", " ", "\x00", " ", "\t", " ").Replace(text)
 	for _, read := range readers {
 		if r, ok := read(text); ok {
 			if r.Due.IsZero() {
 				r.Due = due(text, r.Date)
 			}
-			return r, true
+			return credited(r), true
 		}
 	}
 	return Receipt{}, false
@@ -235,14 +235,15 @@ func readStBVV(text string) (Receipt, bool) {
 const appleSupplier = "Apple Distribution International Ltd."
 
 var (
-	appStoreNumber = regexp.MustCompile(`Bestellnummer:\s*([A-Z0-9]+)`)
-	appStoreDate   = regexp.MustCompile(`Rechnung\s*\n\s*(\d{1,2}\.? \p{L}+ \d{4})`)
-	appStoreSums   = regexp.MustCompile(`Zwischensumme\s*(` + money + `)\s*€\s*Mehrwertsteuer in Höhe\s*von\s*(\d+)\s*%\s*(` + money + `)\s*€`)
-	appStorePaid   = regexp.MustCompile(`•+\s*\d{4}\s*(` + money + `)\s*€`)
+	appStoreNumber = regexp.MustCompile(`Bestellnummer:\s*([A-Z0-9]+(?:-\d+)?)`)
+	appStoreDate   = regexp.MustCompile(`(?:Rechnung|Guthaben)\s*\n\s*(\d{1,2}\.? \p{L}+ \d{4})`)
+	appStoreSums   = regexp.MustCompile(`Zwischensumme\s*(-?` + money + `)\s*€\s*Mehrwertsteuer in Höhe\s*von\s*(\d+)\s*%\s*(-?` + money + `)\s*€`)
+	appStorePaid   = regexp.MustCompile(`•+\s*\d{4}\s*(?:\(Rückerstattung\)\s*)?(-?` + money + `)\s*€`)
 )
 
 // readAppStore reads Apple's invoice from its mail, made a PDF here: "Bestellnummer: MNM…",
 // "Zwischensumme 29,37 €", "Mehrwertsteuer in Höhe von 19 % 5,58 €", paid "•••• 1234 34,95 €".
+// Money back is headed "Guthaben", its sums negative, "•••• 1234 (Rückerstattung) -0,33 €".
 func readAppStore(text string) (Receipt, bool) {
 	if !strings.Contains(text, "Apple Distribution International") {
 		return Receipt{}, false
@@ -321,23 +322,53 @@ func readAnthropic(text string) (Receipt, bool) {
 }
 
 var (
+	anthropicCredit   = regexp.MustCompile(`\(([A-Z0-9]+(?:-[A-Z0-9]+)*-CN-\d+)\)`)
+	anthropicCredited = regexp.MustCompile(`Credited total\s*\n\s*-€([\d,]*\d\.\d\d)`)
+	anthropicRefunded = regexp.MustCompile(`€([\d,]*\d\.\d\d) refunded on (\p{L}+ \d{1,2}, \d{4})`)
+)
+
+// readAnthropicRefund reads Anthropic's refund: the invoice once more, "Total" its own, then the
+// credit note, "(AAAA0000-0001-CN-01)", "Credited total -€6.10", and "€6.10 refunded on December
+// 19, 2026". By the credit note's number, as the invoice's is the expense's; one of them only.
+func readAnthropicRefund(text string) (Receipt, bool) {
+	number, total, refunded := anthropicCredit.FindAllStringSubmatch(text, -1), anthropicCredited.FindStringSubmatch(text), anthropicRefunded.FindStringSubmatch(text)
+	if len(number) != 1 || total == nil || refunded == nil || total[1] != refunded[1] {
+		return Receipt{}, false
+	}
+	// Read as the invoice it repeats, with the credit note's number, day and sum.
+	text = strings.Replace(text, "Date issued", "Date of issue", 1)
+	r, ok := readAnthropic(text)
+	gross, err := strconv.ParseFloat(strings.ReplaceAll(total[1], ",", ""), 64)
+	if !ok || err != nil {
+		return Receipt{}, false
+	}
+	r.Number, r.Net, r.Gross = number[0][1], -gross, -gross
+	r.Date, _ = time.Parse("January 2, 2006", refunded[2])
+	return checked(r)
+}
+
+var (
+	// A credit note names the invoice it is for first, then its own number.
+	amazonFor    = regexp.MustCompile(`für die\s*Rechnungsnummer\s*\n\s*[A-Z0-9]+`)
 	amazonNumber = regexp.MustCompile(`Rechnungsnummer\s*\n\s*([A-Z0-9]+)`)
 	amazonDate   = regexp.MustCompile(`/Lieferdatum\s*\n\s*(\d{1,2}\.? \p{L}+ \d{4})`)
 	amazonSeller = regexp.MustCompile(`Verkauft von\s*\n\s*([^\n]+?)\s*\n`)
-	amazonRows   = regexp.MustCompile(`USt\.\s*\n((?:\s*\d+%\s*\n\s*` + money + ` €\s*\n\s*` + money + ` €\s*\n)+)\s*USt\. Gesamt`)
-	amazonRow    = regexp.MustCompile(`(\d+)%\s*\n\s*(` + money + `) €\s*\n\s*(` + money + `) €`)
-	amazonGross  = regexp.MustCompile(`Gesamtpreis\s*\n\s*(` + money + `) €`)
+	amazonRows   = regexp.MustCompile(`USt\.\s*\n((?:\s*\d+%\s*\n\s*-?` + money + ` €\s*\n\s*-?` + money + ` €\s*\n)+)\s*USt\. Gesamt`)
+	amazonRow    = regexp.MustCompile(`(\d+)%\s*\n\s*(-?` + money + `) €\s*\n\s*(-?` + money + `) €`)
+	amazonGross  = regexp.MustCompile(`Gesamtpreis\s*\n\s*(-?` + money + `) €`)
 	amazonIntra  = regexp.MustCompile(`(?i)innergemeinschaftliche Lieferung`)
 )
 
 // readAmazon reads an invoice of Amazon's — by Amazon or a seller there: "Rechnungsnummer",
 // "Rechnungsdatum /Lieferdatum 17 November 2026", "Verkauft von", the totals by rate, "USt. %
 // Zwischensumme (ohne USt.) USt. 19% 42,30 € 8,04 € USt. Gesamt", and "Gesamtpreis 50,34 €".
+// A credit note, "Rechnungskorrektur", is the same with negative sums.
 // One rate only; at 0 % a delivery from another EU country, tax free there: bought in, here.
 func readAmazon(text string) (Receipt, bool) {
 	if !strings.Contains(strings.ToLower(text), "amazon") {
 		return Receipt{}, false
 	}
+	text = amazonFor.ReplaceAllString(text, "")
 	number, date, seller, rows, gross := amazonNumber.FindStringSubmatch(text), amazonDate.FindStringSubmatch(text),
 		amazonSeller.FindStringSubmatch(text), amazonRows.FindStringSubmatch(text), amazonGross.FindStringSubmatch(text)
 	if number == nil || date == nil || seller == nil || rows == nil || gross == nil {
@@ -360,13 +391,14 @@ func readAmazon(text string) (Receipt, bool) {
 }
 
 // AmazonNumber is the invoice number an Amazon invoice's PDF prints — the portal's downloads come
-// without XML —, whether or not its sums are read: empty if none is found.
+// without XML —, whether or not its sums are read: empty if none is found. A credit note's is its
+// own, not that of the invoice it is for.
 func AmazonNumber(data []byte) string {
 	for _, text := range []func() string{
 		func() string { t, _ := pdfdoc.Text(data, 4); return t },
 		func() string { return pdfdoc.LayoutText(data, 4) },
 	} {
-		if m := amazonNumber.FindStringSubmatch(text()); m != nil {
+		if m := amazonNumber.FindStringSubmatch(amazonFor.ReplaceAllString(text(), "")); m != nil {
 			return m[1]
 		}
 	}
@@ -409,11 +441,11 @@ func due(text string, date time.Time) time.Time {
 	return date
 }
 
-// fromFacts is the receipt an e-invoice's XML makes: an invoice in euros at one rate — the
+// fromFacts is the receipt an e-invoice's XML makes: an invoice or credit note in euros at one rate — the
 // ordinary one at 7 or 19 %, or at 0 % a delivery from another EU country, or a service from one
 // by reverse charge. Else false, and the text is read instead.
 func fromFacts(f einvoice.Facts) (Receipt, bool) {
-	if f.TypeCode != "380" || (f.Currency != "" && f.Currency != "EUR") || len(f.Taxes) != 1 {
+	if (f.TypeCode != "380" && f.TypeCode != "381") || (f.Currency != "" && f.Currency != "EUR") || len(f.Taxes) != 1 {
 		return Receipt{}, false
 	}
 	t := f.Taxes[0]
@@ -431,5 +463,8 @@ func fromFacts(f einvoice.Facts) (Receipt, bool) {
 	if r.Due.Before(r.Date) {
 		r.Due = r.Date
 	}
-	return checked(r)
+	r, ok := checked(r)
+	r = credited(r)
+	r.Credit = r.Credit || ok && f.TypeCode == "381" // a credit note's sums are positive by rights
+	return r, ok
 }

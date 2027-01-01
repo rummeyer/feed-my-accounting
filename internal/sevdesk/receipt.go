@@ -21,6 +21,7 @@ type Receipt struct {
 	Gross    float64
 	Rate     int       // the VAT rate in per cent
 	Rule     string    // sevDesk's tax rule, when not the ordinary one: RuleIntraEU and the like
+	Credit   bool      // a credit note, its sums positive: money back, booked as income
 	Due      time.Time // when it is paid: the day it names — the debit's, say — else its own
 }
 
@@ -29,6 +30,15 @@ const (
 	KindVodafoneMobile = "vodafone-mobile"
 	KindVodafoneCable  = "vodafone-cable"
 )
+
+// credited is a receipt with a negative total as the credit note it is: its sums positive.
+func credited(r Receipt) Receipt {
+	if r.Gross < 0 {
+		r.Credit = true
+		r.Net, r.Tax, r.Gross = math.Abs(r.Net), math.Abs(r.Tax), math.Abs(r.Gross)
+	}
+	return r
+}
 
 // amount is a German amount, "1.234,56".
 func amount(s string) float64 {

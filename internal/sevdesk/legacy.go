@@ -30,8 +30,8 @@ func (c *Client) Version() (string, error) {
 
 // Account is the booking account by its number, for a receipt at rate under rule: on 2.0 by
 // sevDesk's guidance (see Guide), on 1.0 the category with that number and, for a receipt
-// without German VAT but a free one, the rule's tax set.
-func (c *Client) Account(number string, rate int, rule string) (Account, error) {
+// without German VAT but a free one, the rule's tax set — a credit note's one for income.
+func (c *Client) Account(number string, rate int, rule string, credit bool) (Account, error) {
 	version, err := c.Version()
 	if err != nil {
 		return Account{}, err
@@ -44,7 +44,7 @@ func (c *Client) Account(number string, rate int, rule string) (Account, error) 
 		return Account{}, err
 	}
 	if rule != "" && rule != RuleTaxFree {
-		if account.TaxSet, err = c.TaxSet(rule); err != nil {
+		if account.TaxSet, err = c.TaxSet(rule, credit); err != nil {
 			return Account{}, err
 		}
 	}

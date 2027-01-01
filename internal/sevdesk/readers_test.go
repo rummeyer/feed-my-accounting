@@ -97,7 +97,7 @@ func TestDue(t *testing.T) {
 }
 
 // An e-invoice's XML makes a receipt at one rate: the ordinary one, or 0 % delivered from
-// another EU country; a credit note, two rates or another currency are left to the text.
+// another EU country; two rates or another currency are left to the text.
 func TestFromFacts(t *testing.T) {
 	d := time.Date(2026, 12, 17, 0, 0, 0, 0, time.Local)
 	base := einvoice.Facts{Number: "INV-1", TypeCode: "380", Date: d, Seller: "Beispiel Versand", SellerVAT: "DE000000001",
@@ -113,13 +113,11 @@ func TestFromFacts(t *testing.T) {
 	if r, ok := fromFacts(intra); !ok || r.Rule != RuleIntraEU || r.Rate != 0 {
 		t.Errorf("delivered from the EU: %+v %v", r, ok)
 	}
-	credit := base
-	credit.TypeCode = "381"
 	two := base
 	two.Taxes = append(two.Taxes, einvoice.TaxPart{Category: "S", Rate: 7})
 	wrong := base
 	wrong.Gross = 12
-	for name, f := range map[string]einvoice.Facts{"credit note": credit, "two rates": two, "sums not adding up": wrong} {
+	for name, f := range map[string]einvoice.Facts{"two rates": two, "sums not adding up": wrong} {
 		if _, ok := fromFacts(f); ok {
 			t.Errorf("%s: read", name)
 		}

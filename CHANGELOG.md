@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Credit notes booked as income** in sevDesk by its API: a *Rechnungskorrektur* of Amazon's, a
+  refund of Anthropic's or Apple's, an e-invoice that is a credit note, or any receipt read with a
+  negative total — the amount positive, on the same booking account as the expense. On sevDesk's
+  bookkeeping 1.0; on 2.0 they are mailed to the Autobox as before, with ⚠ on *Receipts*.
+
+### Fixed
+
+- **Amazon's credit note was noted under the number of the invoice it is for**, not its own.
+
 ## [2.8.0] - 2026-12-18
 
 ### Added

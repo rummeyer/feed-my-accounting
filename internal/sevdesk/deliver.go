@@ -94,12 +94,27 @@ func Deliverer(cfg *config.Config, send func(vendor string, a email.Attachment) 
 			}
 			return send(vendor, a)
 		}
-		if err := File(client, r, number, a); err != nil {
-			return err
-		}
-		DismissUnread(cfg, a.Filename)
-		return nil
+		return deliverRead(cfg, client, r, number, vendor, a, send)
 	}
+}
+
+// deliverRead files a receipt read — but a credit note on sevDesk's bookkeeping 2.0, which is
+// mailed: income on an expense account is known to work on 1.0 only.
+func deliverRead(cfg *config.Config, client *Client, r Receipt, number, vendor string, a email.Attachment, send func(string, email.Attachment) error) error {
+	if r.Credit {
+		if version, err := client.Version(); err != nil {
+			return err
+		} else if version != legacyVersion {
+			email.BooksLog.Printf("⚠ %s: a credit note, not booked by the API on sevDesk's bookkeeping %s — mailed to the Autobox instead; check it in sevDesk", a.Filename, version)
+			noteUnread(cfg, vendor, a.Filename, time.Now())
+			return send(vendor, a)
+		}
+	}
+	if err := File(client, r, number, a); err != nil {
+		return err
+	}
+	DismissUnread(cfg, a.Filename)
+	return nil
 }
 
 // Known is the receipt its maker knows, at 0 % without VAT: a flat rate's.
@@ -121,7 +136,7 @@ func File(client *Client, r Receipt, number string, a email.Attachment) error {
 		email.BooksLog.Printf("%s: in sevDesk already, as %s", a.Filename, r.Number)
 		return nil
 	}
-	account, err := client.Account(number, r.Rate, r.Rule)
+	account, err := client.Account(number, r.Rate, r.Rule, r.Credit)
 	if err != nil {
 		return err
 	}
@@ -129,11 +144,14 @@ func File(client *Client, r Receipt, number string, a email.Attachment) error {
 	if err != nil {
 		return err
 	}
-	comment := fmt.Sprintf("%s %s", r.Supplier, r.Date.Format("01/2006"))
+	comment, as := fmt.Sprintf("%s %s", r.Supplier, r.Date.Format("01/2006")), "a voucher"
+	if r.Credit {
+		comment, as = "Gutschrift "+comment, "income, a credit note"
+	}
 	if err := client.Voucher(r, account, file, comment); err != nil {
 		return err
 	}
-	email.BooksLog.Printf("%s: booked as a voucher, %s %s, %.2f € on %s %s", a.Filename, r.Supplier, r.Number, r.Gross, number, account.Name)
+	email.BooksLog.Printf("%s: booked as %s, %s %s, %.2f € on %s %s", a.Filename, as, r.Supplier, r.Number, r.Gross, number, account.Name)
 	return nil
 }
 

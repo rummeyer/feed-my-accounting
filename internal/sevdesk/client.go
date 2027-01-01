@@ -151,12 +151,25 @@ var taxSetNames = map[string]string{
 	RuleReverseEU: "reverse charge",
 }
 
-// TaxSet is the id of the tax set standing for a tax rule, for an account on sevDesk's tax types.
-func (c *Client) TaxSet(rule string) (string, error) {
+// creditSetNames are the same for a credit note, which is income: sevDesk's own set for that,
+// the same for goods and for a service by reverse charge.
+var creditSetNames = map[string]string{
+	RuleIntraEU:   "innergemeinschaftliche lieferungen 19",
+	RuleReverseEU: "innergemeinschaftliche lieferungen 19",
+}
+
+// TaxSet is the id of the tax set standing for a tax rule, for an account on sevDesk's tax
+// types; a credit note's is one offered for income.
+func (c *Client) TaxSet(rule string, credit bool) (string, error) {
 	name := taxSetNames[rule]
+	if credit {
+		name = creditSetNames[rule]
+	}
 	var sets []struct {
 		ID   json.Number `json:"id"`
 		Text string      `json:"text"`
+		// "1" if offered for income.
+		Income any `json:"showDebitVoucher"`
 	}
 	if name == "" {
 		return "", fmt.Errorf("sevDesk: no tax set for %q", rule)
@@ -167,6 +180,9 @@ func (c *Client) TaxSet(rule string) (string, error) {
 	best := int64(-1)
 	for _, set := range sets {
 		id, err := set.ID.Int64()
+		if credit && fmt.Sprint(set.Income) != "1" {
+			continue
+		}
 		if err == nil && id > best && strings.Contains(strings.ToLower(set.Text), name) {
 			best = id
 		}
@@ -245,13 +261,18 @@ func (c *Client) Filed(description string) (bool, error) {
 
 // Voucher books a receipt as an open voucher on the account — not a draft: its figures are
 // read and checked, or known — the uploaded file attached. sevDesk links it to its payment.
+// A credit note is income on the same account.
 func (c *Client) Voucher(r Receipt, account Account, file, comment string) error {
+	side := "C" // an expense
+	if r.Credit {
+		side = "D"
+	}
 	head := map[string]any{
 		"voucherDate":  r.Date.Format("02.01.2006"),
 		"supplierName": r.Supplier,
 		"description":  r.Number,
 		"status":       100,
-		"creditDebit":  "C",
+		"creditDebit":  side,
 	}
 	// sevDesk's "Fälligkeit": the day the receipt names, else its own — the travel expenses', say.
 	due := r.Due

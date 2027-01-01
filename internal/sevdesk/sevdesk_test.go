@@ -137,7 +137,8 @@ func (f *fakeSevdesk) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		total := map[string]string{"88": "0", "90": "25", "91": "99", "72": "39", "25230": "0", "1164580": "12", "1185022": "3", "25234": "23"}[r.URL.Query().Get("accountingType[id]")]
 		_, _ = io.WriteString(w, `{"objects":[],"total":`+total+`}`)
 	case r.Method == http.MethodGet && r.URL.Path == "/TaxSet":
-		_, _ = io.WriteString(w, `{"objects":[{"id":"89400","text":"Reverse Charge gem. §13b UStG"},{"id":"89402","text":"Innergemeinschaftliche Lieferungen 19%"},
+		_, _ = io.WriteString(w, `{"objects":[{"id":"89399","text":"Steuerfreie Umsätze §4 UStG","showDebitVoucher":"1"},
+			{"id":"89400","text":"Reverse Charge gem. §13b UStG","showDebitVoucher":"1"},{"id":"89402","text":"Innergemeinschaftliche Lieferungen 19%","showDebitVoucher":"1"},
 			{"id":"114908","text":"innergemeinschaftliche Lieferungen 19%"}]}`)
 	case r.Method == http.MethodGet && r.URL.Path == "/ReceiptGuidance/forAccountNumber":
 		// An object, as sevDesk sends it, not the list its API's description has.

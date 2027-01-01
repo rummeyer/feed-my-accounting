@@ -220,7 +220,7 @@ func BookOpen(client *Client, rules []config.BankRule, now time.Time) error {
 }
 
 func bookOne(client *Client, rule config.BankRule, t Transaction) error {
-	account, err := client.Account(strings.TrimSpace(rule.Account), 0, "")
+	account, err := client.Account(strings.TrimSpace(rule.Account), 0, "", false)
 	if err != nil {
 		return err
 	}

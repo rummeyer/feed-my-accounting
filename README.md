@@ -461,8 +461,14 @@ given it there.
 **E-invoices are read from their XML.** A PDF with an e-invoice inside — ZUGFeRD, Factur-X,
 XRechnung, as Amazon Business mails them — is read from that, not from its page: number, date,
 seller, net, VAT and gross exactly as the invoice states them, whatever the page looks like. One
-VAT rate per receipt, in euros; a credit note, or several rates, go to the Autobox as before.
+VAT rate per receipt, in euros; several rates go to the Autobox as before.
 Without XML the page's text is read, as always.
+
+**Credit notes are income.** Amazon's *Rechnungskorrektur*, a refund of Anthropic's or Apple's, an
+e-invoice that is a credit note, or any receipt read with a negative total is booked as income: the
+amount positive, on the same booking account as the expense, so sevDesk links it to the money
+coming in. Without German VAT it gets sevDesk's tax set *Innergemeinschaftliche Lieferungen 19%*.
+On sevDesk's bookkeeping 1.0; on 2.0 a credit note goes to the Autobox, with ⚠ on *Receipts*.
 
 The travel expenses need no reading: made here, their totals are known — each PDF is a voucher
 at 0 %, its number and day as the PDF has them.
