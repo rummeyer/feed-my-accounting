@@ -35,8 +35,10 @@
   .brand, .langs { white-space: nowrap; }
   @media (max-width: 480px) { .brand { letter-spacing: .04em; font-size: 12px; gap: 8px; } .brand img { width: 22px; height: 22px; } }
   nav.links { display: flex; gap: 22px; margin-left: auto; }
-  nav.links a { font: 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; text-decoration: none; color: var(--soft); }
+  nav.links a { font: 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; text-decoration: none; color: var(--soft); }
   nav.links a:hover { color: var(--ink); }
+  @media (max-width: 1100px) { header.top .wrap { gap: 18px; } nav.links { gap: 14px; } nav.links a { font-size: 11px; letter-spacing: .02em; } }
+  @media (max-width: 880px) { nav.links { display: none; } .langs { margin-left: auto; } }
   .langs { font: 12px var(--mono); letter-spacing: .12em; color: var(--soft); }
   .langs button { background: none; border: 0; font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; padding: 4px; }
   .langs button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
